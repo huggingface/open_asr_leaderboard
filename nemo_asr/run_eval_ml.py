@@ -15,7 +15,8 @@ from normalizer import data_utils
 from normalizer.eval_utils import normalize_compound_pairs
 from nemo.collections.asr.models import ASRModel
 from omegaconf import OmegaConf, open_dict
-from huggingface_hub import hf_hub_download
+from huggingface_hub import hf_hub_download, snapshot_download
+import glob
 import time
 
 
@@ -53,6 +54,10 @@ def main(args):
     # Load ASR model
     if args.model_id.endswith(".nemo"):
         asr_model = ASRModel.restore_from(args.model_id, map_location=device)
+    elif args.revision:
+        # ASRModel.from_pretrained takes no revision, so restore the checkpoint from the pinned snapshot
+        folder = snapshot_download(args.model_id, revision=args.revision, allow_patterns=["*.nemo"])
+        asr_model = ASRModel.restore_from(glob.glob(os.path.join(folder, "*.nemo"))[0], map_location=device)
     else:
         asr_model = ASRModel.from_pretrained(args.model_id, map_location=device)
     
@@ -77,7 +82,7 @@ def main(args):
     # Configure decoding strategy
     if "Lapillus" in args.model_id:
         # Beam search + n-gram LM decoding, as recommended in the model card
-        lm_path = hf_hub_download(args.model_id, "lm/hy_tok6_lm.nemo")
+        lm_path = hf_hub_download(args.model_id, "lm/hy_tok6_lm.nemo", revision=args.revision)
         with open_dict(asr_model.cfg.decoding):
             asr_model.cfg.decoding.strategy = "malsd_batch"
             asr_model.cfg.decoding.beam.beam_size = 4
@@ -241,6 +246,9 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--model_id", type=str, required=True, help="Model identifier. Should be loadable with NVIDIA NeMo.",
+    )
+    parser.add_argument(
+        "--revision", type=str, default=None, help="Hub revision (commit sha) of the model repo. Default: latest.",
     )
     parser.add_argument(
         "--dataset",

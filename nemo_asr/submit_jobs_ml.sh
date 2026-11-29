@@ -69,6 +69,9 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
     read -r MODEL_ID BATCH_SIZE MODEL_LANGUAGES <<< "$model_cfg"
     # Sanitize model ID for use as a folder name (e.g. "nvidia/parakeet" -> "nvidia-parakeet")
     MODEL_FOLDER="${MODEL_ID//\//-}"
+    # Pin the checkpoint (commit sha) of models evaluated with their model card's decoding.
+    REVISION_ARG=""
+    [[ "$MODEL_ID" == "davitlive5/Lapillus-v2" ]] && REVISION_ARG="--revision=b6e8646f874534ad2f6b43878031e743744afd61"
 
     MODEL_DATASET_CONFIGS=()
     for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -107,7 +110,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_ml.py \
-                    --model_id=${MODEL_ID} \
+                    --model_id=${MODEL_ID} ${REVISION_ARG} \
                     --dataset=${JOB_DATASET} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \

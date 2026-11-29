@@ -11,8 +11,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-# Reuses the omniASR (fairseq2 / omnilingual-asr) Space image; run_eval_ml.py is injected from this folder.
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-omniasr}"
+# Duplicate of the omniASR (fairseq2 / omnilingual-asr) Space, with this folder's run_eval_ml.py.
+SPACE="${SPACE:-Metric-AI/open-asr-leaderboard-ohanasr}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
@@ -26,11 +26,12 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-# ── Models: "model_id batch_size" ───────────────────────────────────────────
-# Each model entry also lists the languages selected for benchmark jobs.
+# ── Models: "model_id revision batch_size languages..." ─────────────────────
+# The revision (commit sha) pins the checkpoint and the loading code in the model repo.
+# The streaming model decodes one recording at a time, so its batch size only sets the dataset map batch.
 MODEL_CONFIGS=(
-    "Metric-AI/OhanASR-v0.1             64 hy"
-    "Metric-AI/OhanASR-Streaming-v0.1   16 hy"
+    "Metric-AI/OhanASR-v0.1             48924aa1e30c16db9eba426f245c3f7d06d41ffd 64 hy"
+    "Metric-AI/OhanASR-Streaming-v0.1   9d0e970398ee4f1a8ae5a0a4c83422508ca32c1c 16 hy"
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
@@ -48,7 +49,7 @@ filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
-    read -r MODEL_ID BATCH_SIZE MODEL_LANGUAGES <<< "$model_cfg"
+    read -r MODEL_ID REVISION BATCH_SIZE MODEL_LANGUAGES <<< "$model_cfg"
     # Sanitize model ID for use as a folder name (e.g. "Metric-AI/OhanASR-v0.1" -> "Metric-AI-OhanASR-v0.1")
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
@@ -72,7 +73,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
         CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-        echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
+        echo "Submitting job: model=${MODEL_ID}@${REVISION:0:7} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -89,6 +90,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
+                    --revision=${REVISION} \
                     --dataset=${JOB_DATASET} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \

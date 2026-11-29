@@ -28,15 +28,18 @@ SAMPLING_RATE = 16000
 MAX_AUDIO_SEC = 40  # Offline model's max audio length
 
 
-def load_ohanasr(model_id):
+def load_ohanasr(model_id, revision=None):
     """Return a function mapping a list of 16 kHz waveforms to their transcripts."""
-    folder = snapshot_download(model_id, token=True)
+    # The repo's own loading helper is imported from the snapshot, so pin it with --revision.
+    folder = snapshot_download(model_id, revision=revision, token=True)
+    print(f"Model revision: {revision or 'latest'}")
     sys.path.insert(0, folder)
 
     if "Streaming" in model_id:
         from ohanasr_streaming import StreamingTranscriber, load_model
 
         model, tokenizer = load_model(folder)
+        print(f"Model size: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B parameters")
         # Recommended settings from the model card (used for the reported scores).
         transcriber = StreamingTranscriber(
             model, tokenizer, beam=2, max_context_sec=15.0, keep_sec=5.0, lang=LANG_CODE
@@ -46,6 +49,7 @@ def load_ohanasr(model_id):
     from ohanasr import load_model
 
     pipeline = load_model(folder)
+    print(f"Model size: {sum(p.numel() for p in pipeline.model.parameters()) / 1e9:.2f}B parameters")
     return lambda waveforms: pipeline.transcribe(
         [{"waveform": w[: MAX_AUDIO_SEC * SAMPLING_RATE], "sample_rate": SAMPLING_RATE} for w in waveforms],
         lang=[LANG_CODE] * len(waveforms),
@@ -61,7 +65,7 @@ def main(args):
     # The helpers place the model on the current CUDA device (or CPU when none is available).
     if args.device >= 0:
         torch.cuda.set_device(args.device)
-    transcribe = load_ohanasr(args.model_id)
+    transcribe = load_ohanasr(args.model_id, args.revision)
 
     def benchmark(batch):
         minibatch_size = len(batch["audio"])
@@ -169,6 +173,12 @@ if __name__ == "__main__":
         type=str,
         required=True,
         help="Model identifier on Hugging Face (e.g., 'Metric-AI/OhanASR-v0.1')",
+    )
+    parser.add_argument(
+        "--revision",
+        type=str,
+        default=None,
+        help="Hub revision (commit sha) of the model repo. Default: latest.",
     )
     parser.add_argument(
         "--dataset",
