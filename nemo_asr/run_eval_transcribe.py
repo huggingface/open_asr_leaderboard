@@ -18,7 +18,7 @@ os.environ.setdefault("HF_AUDIO_DECODER_BACKEND", "soundfile")
 import numpy as np
 import soundfile as sf
 from datasets import Audio, IterableDataset, load_dataset
-import httpx
+import httpx2
 from openai import OpenAI
 from tqdm import tqdm
 
@@ -496,11 +496,11 @@ def main() -> None:
     args = parse_args()
     total_parameters = int(os.environ["MODEL_TOTAL_PARAMETERS"])
     print(f"Model size: {total_parameters / 1e9:.4f}B parameters")
-    limits = httpx.Limits(
+    limits = httpx2.Limits(
         max_connections=args.batch_size,
         max_keepalive_connections=args.batch_size,
     )
-    with httpx.Client(limits=limits) as http_client:
+    with httpx2.Client(limits=limits) as http_client:
         client = OpenAI(
             base_url=args.server_url,
             api_key="EMPTY",
