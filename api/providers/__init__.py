@@ -58,6 +58,7 @@ from . import (
     gemini_provider,
     gabsy_provider,
     gladia_provider,
+    lokutor_provider,
     meta_provider,
     microsoft_azure_provider,
     modulate_provider,
