@@ -50,17 +50,20 @@ def get_provider(model_name: str) -> tuple[APIProvider, str]:
 
 # Auto-import all provider modules so they register themselves
 from . import (
+    sonaflow_provider,
     aquavoice_provider,
     assemblyai_provider,
     elevenlabs_provider,
     fonada_provider,
     gemini_provider,
+    gabsy_provider,
     gladia_provider,
     lokutor_provider,
     meta_provider,
     microsoft_azure_provider,
     modulate_provider,
     openai_provider,
+    opusclip_provider,
     otterai_provider,
     p99lab_provider,
     reson8_provider,
