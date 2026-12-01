@@ -15,7 +15,7 @@ fi
 # ── Models: "model_id max_workers" ───────────────────────────────────────────
 MODEL_CONFIGS=(
     # "fonada/kapture-v3             16"
-    # "yoob/yoob-asr-pro-v1          16"   # de es fr it nl pt only: hy and hi return 400 unsupported_language (LANGUAGES="de es fr it nl pt")
+    # "yoob/yoob-asr-pro-v1          16"   # 47 languages supported (all current DATASET_CONFIGS): LANGUAGES="de es fr it nl pt zh hi hy"
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
     # "assembly/universal-3-5-pro    4"
@@ -33,6 +33,7 @@ MODEL_CONFIGS=(
     # "meta/muse-voice-transcribe-streaming    8"
     # "sprag/symphony                8"
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
+    # "lokutor/conv-2.0              8"
 )
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
@@ -211,6 +212,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SMALLESTAI_API_KEY="${SMALLESTAI_API_KEY:-}" \
             -e RESON8_API_KEY="${RESON8_API_KEY:-}" \
             -e AZURE_API_KEY="${AZURE_API_KEY:-}" \
+            -e LOKUTOR_API_KEY="${LOKUTOR_API_KEY:-}" \
             -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" \
             -e SPRAG_API_KEY="${SPRAG_API_KEY:-}" \
             -e SPRAG_BASE_URL="${SPRAG_BASE_URL:-}" \
