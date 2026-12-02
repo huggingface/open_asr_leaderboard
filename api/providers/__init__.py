@@ -53,6 +53,7 @@ from . import (
     sonaflow_provider,
     aquavoice_provider,
     assemblyai_provider,
+    eesi_provider,
     elevenlabs_provider,
     fonada_provider,
     gemini_provider,
