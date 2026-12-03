@@ -3,7 +3,7 @@ import argparse
 import os
 import torch
 from datasets import load_dataset
-from hojo_asr import HOJO_ASR
+from hojo_asr_fa import HOJO_ASR
 import evaluate
 from normalizer import data_utils
 from normalizer import voice_code_bench
@@ -18,7 +18,7 @@ def main(args):
     model = HOJO_ASR.load_model(args.model_id, device=args.device)
     print(f"Model size: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B parameters")
     if is_vcb:
-        # run_infer takes its generation limit from the model config (about 200 tokens by default), which cuts off
+        # run_infer takes its generation limit from the model config (500 tokens by default in V1.5), which cuts off
         # VoiceCodeBench's 35-123 s recordings, so raise it for this dataset only.
         model.config.generate["max_new_tokens"] = args.max_new_tokens
 
@@ -141,7 +141,7 @@ if __name__ == "__main__":
         "--model_id",
         type=str,
         required=True,
-        help="Model identifier. Should be loadable with qwen_asr",
+        help="Model identifier. Should be loadable with hojo_asr_fa",
     )
     parser.add_argument(
         "--dataset_path",
@@ -171,7 +171,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--batch_size",
         type=int,
-        default=16,
+        default=64,
         help="Number of samples to go through each streamed batch.",
     )
     parser.add_argument(
@@ -188,8 +188,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--max_new_tokens",
         type=int,
-        default=256,
         help="Maximum number of tokens to generate.",
+        default=500,
     )
 
     args = parser.parse_args()
