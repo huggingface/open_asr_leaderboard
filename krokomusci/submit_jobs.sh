@@ -26,8 +26,6 @@ DATASET_CONFIGS=(
     "gigaspeech gigaspeech_cleaned test"
     "voxpopuli voxpopuli_cleaned_aa test"
     "earnings22 - test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "librispeech_clean librispeech test.clean"
-    "librispeech_other librispeech test.other"
     "spgispeech spgispeech test"
     "urgent2024_noisy urgent2024 test"
     "urgent2024_clean urgent2024_clean test"
