@@ -20,6 +20,7 @@ MODEL_CONFIGS=(
     # "assembly/universal-3-5-pro    4"
     # "eesi-ai/nur-v1                2"
     # "elevenlabs/scribe_v2          8"
+    # "fish/transcribe-1-pro         5"
     # "revai/machine                 4"
     # "revai/fusion                  4"
     # "speechmatics/enhanced         4"
@@ -160,6 +161,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e ASSEMBLYAI_API_KEY="${ASSEMBLYAI_API_KEY:-}" \
             -e EESI_API_KEY="${EESI_API_KEY:-}" -e EESI_API_URL="${EESI_API_URL:-}" \
             -e ELEVENLABS_API_KEY="${ELEVENLABS_API_KEY:-}" \
+            -e FISH_API_KEY="${FISH_API_KEY:-}" \
             -e FONADA_API_KEY="${FONADA_API_KEY:-}" \
             -e REVAI_API_KEY="${REVAI_API_KEY:-}" \
             -e SPEECHMATICS_API_KEY="${SPEECHMATICS_API_KEY:-}" \
