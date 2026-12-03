@@ -101,10 +101,12 @@ if (( command_bytes >= 131072 )); then
     exit 1
 fi
 
+output_dir="$script_dir/results/$run_id"
 options=(
-    --flavor h200 --timeout 90m --name KrokoMusci-OpenASR
-    --secrets HF_TOKEN
-    --volume "hf://buckets/${RESULTS_BUCKET}:/results"
+    --image "hf.co/spaces/$space_id"
+    --flavor h200 --timeout 90m --stage inference
+    --secret HF_TOKEN --bucket "$RESULTS_BUCKET"
+    --record "$output_dir/inference-job.json"
     --env "KM_RESULTS=/results/${run_id}"
     --env KM_SPEED_RECIPE=packed-retain
     --env "KM_DATASET_CONFIGS=$dataset_configs"
@@ -127,7 +129,8 @@ if [[ "${1:-}" == --dry-run ]]; then
 fi
 
 printf 'Results directory: hf://buckets/%s/%s\n' "$RESULTS_BUCKET" "$run_id"
-hf jobs run "${options[@]}" -- "hf.co/spaces/$space_id" bash -c "$job_command"
+# Use the shared submitter so grading starts only after inference reaches COMPLETED.
+python "$upstream_dir/scripts/run_voice_code_bench_job.py" "${options[@]}" -- bash -c "$job_command"
 if (( VCB_COUNT == 0 )); then
     exit 0
 fi
@@ -152,7 +155,6 @@ else:
 PY
 
 # The suite writes into a nested run directory. Pass its exact manifest path to the shared grader.
-output_dir="$script_dir/results/$run_id"
 JOB_RECORD="$output_dir/voice-code-bench-grading-job.json" \
 VCB_JUDGE=bf16 VERIFIER_MODE=live-fill ALLOW_PARTIAL=0 SCORING_FLAVOR=h200 \
 SCORING_TIMEOUT="${SCORING_TIMEOUT:-45m}" vcb_submit_grading "$manifest"
