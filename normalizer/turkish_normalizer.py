@@ -15,8 +15,10 @@ import re
 import num2words
 
 _PERCENT = re.compile(r"%\s*(?=\d)")
-# before the casing step, so a capitalised next word (a new sentence after a year) is not read as an ordinal
-_ORDINAL = re.compile(r"\b(\d+)\.(?=\s+[a-zçğıöşü])")
+# before the casing step, so a capitalised next word (a new sentence after a year) is not read as an ordinal;
+# the lookbehind leaves a digit group after a thousands dot or a decimal comma alone ("1.000. yıl", "3,5. derece"),
+# and the word boundary one after a letter ("B2. seviye")
+_ORDINAL = re.compile(r"\b(?<![.,])(\d+)\.(?=\s+[a-zçğıöşü])")
 _APOSTROPHE = re.compile(r"(?<=\w)['’‘`´](?=\w)")
 
 

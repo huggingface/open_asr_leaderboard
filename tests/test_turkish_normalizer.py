@@ -17,6 +17,7 @@ from normalizer.data_utils import (  # noqa: E402
     BasicMultilingualTextNormalizer,
     ml_normalizer,
 )
+from normalizer.turkish_normalizer import turkish_prenormalize  # noqa: E402
 
 PAIRS = {
     # reference "İki", model "iki"; reference "Işık" lowercased to "işık", model "ışık"
@@ -46,6 +47,12 @@ def test_num2words_still_runs_for_turkish():
 
 def test_a_year_before_a_new_sentence_is_not_an_ordinal():
     assert "ikibinyirmi" in ml_normalizer("Yıl 2020. Sonra geldi.", lang="tr").split()
+
+
+def test_a_digit_group_after_a_thousands_dot_decimal_comma_or_letter_is_not_an_ordinal():
+    assert turkish_prenormalize("1.000. yıl dönümü") == "1.000. yıl dönümü"
+    assert turkish_prenormalize("3,5. derece") == "3,5. derece"
+    assert turkish_prenormalize("B2. seviye") == "B2. seviye"
 
 
 def test_an_ordinal_too_large_for_num2words_does_not_crash():
