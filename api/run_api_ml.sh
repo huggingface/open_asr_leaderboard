@@ -14,6 +14,7 @@ fi
 
 # ── Models: "model_id max_workers" ───────────────────────────────────────────
 MODEL_CONFIGS=(
+    # "U2/U2-ASR                     8"  # LANGUAGES="de it pt es fr"
     # "fonada/kapture-v3             16"
     # "yoob/yoob-asr-pro-v1          16"   # 47 languages supported (all current DATASET_CONFIGS): LANGUAGES="de es fr it nl pt zh hi hy"
     # "openai/gpt-transcribe 16"
@@ -195,6 +196,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         docker run --rm \
             --user "$(id -u):$(id -g)" \
             -e HF_TOKEN="${HF_TOKEN:-}" \
+            -e U2_ASR_API_KEY \
             -e HF_HOME=/tmp/hf_home \
             -e HF_DATASETS_CACHE="${DATASETS_CACHE_DIR}" \
             -e NUMBA_CACHE_DIR=/tmp/numba_cache \
