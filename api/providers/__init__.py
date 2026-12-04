@@ -66,6 +66,7 @@ from . import (
     modulate_provider,
     openai_provider,
     opusclip_provider,
+    oruk_provider,
     otterai_provider,
     p99lab_provider,
     reson8_provider,
