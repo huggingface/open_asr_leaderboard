@@ -68,7 +68,7 @@ async def exchange(pcm, language, key):
         close_timeout=5,
         max_size=1024 * 1024,
         compression=None,
-        ping_timeout=60,
+        ping_timeout=None,
     ) as ws:
         await ws.send(json.dumps(start))
 
