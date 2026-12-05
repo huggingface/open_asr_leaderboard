@@ -17,6 +17,7 @@ from .eval_utils import (
     read_manifest,
     write_manifest,
 )
+from .polish_normalizer import polish_prenormalize
 
 
 def is_target_text_in_range(ref):
@@ -30,6 +31,13 @@ def is_target_text_in_range(ref):
 # lang= is passed to the multilingual normalizer. Multi-word entries are
 # supported (matched on whitespace boundaries). Currently empty
 FILLER_WORDS = {}
+
+# Language-specific fixes applied to the raw text before the generic path. Unlike
+# _language_normalizers, which replace the generic path, these keep num2words and
+# the filler removal.
+LANGUAGE_PRENORMALIZERS = {
+    "pl": polish_prenormalize,
+}
 
 
 class MultilingualNormalizer(BasicMultilingualTextNormalizer):
@@ -89,6 +97,9 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
         if language_normalizer is not None:
             return language_normalizer(s)
 
+        prenormalize = LANGUAGE_PRENORMALIZERS.get(lang)
+        if prenormalize is not None:
+            s = prenormalize(s)
         s = super().__call__(s)
         if lang is not None:
             s = self._remove_fillers(s, lang)
