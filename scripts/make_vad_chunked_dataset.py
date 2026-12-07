@@ -2,15 +2,19 @@
 """Split a long-audio dataset into chunks shorter than 30 s, as a "chunked" config of
 the same dataset repo, scored like ArtificialAnalysis/Earnings22-Cleaned-AA-chunked.
 
-Each parent recording is cut into contiguous chunks that cover it whole (no audio is
-dropped). The cuts are placed in pauses found by Silero VAD, at the quietest point of
-the pause (the one nearest its middle, among those within 1 dB of the quietest: a long
-pause can hold a ring or a noise in its middle), chosen by
-dynamic programming: as few chunks as possible, each shorter than --max_seconds, and
-among those, the longest total pause at the cuts. When Silero's default pauses (at
-least 100 ms) cannot cut a recording that way, its shorter pauses (at least 30 ms,
-segments not padded) are added as candidates for that recording; with none, the
-script stops with an error rather than cut inside speech.
+Each parent recording is cut in pauses found by Silero VAD, chosen by dynamic
+programming: as few chunks as possible, each shorter than --max_seconds; among
+those, no chunk shorter than MIN_CHUNK_SECONDS where it can be helped; then the
+longest pauses at the cuts. Only one cut per pause. Each cut is at the quietest
+point of its pause (the one nearest its middle, among those within 1 dB of the
+quietest: a long pause can hold a ring or a noise in its middle). The stretches of
+silence are left out of the chunks: in a pause, its longest run (at least 1 s, at
+least 0.25 s from the speech) at the background level of the line; Silero misses
+quiet speech, so the rest of a pause is kept. The silence at the start and end of a
+recording is left out the same way. When Silero's default pauses (at least 100 ms)
+cannot cut a recording that way, its shorter pauses (at least 30 ms, segments not
+padded) are added as candidates for that recording; with none, the script stops
+with an error rather than cut inside speech.
 
 The chunks carry no transcript: at scoring time their predictions are joined per
 parent and scored against the parent's transcript (see CHUNKED_DATASETS in
@@ -22,8 +26,8 @@ Output, to upload into the parent dataset repo next to its default config:
         chunk_end_seconds, duration, pause_at_end_seconds, language, audio (FLAC
         at the parent's sample rate, in the parquet like the default config)
 The `configs:` block and the card section to add to the parent's README.md are
-printed, with a check of every cut: the sound level around it against the level
-of speech in the same recording.
+printed, with a check of every chunk edge inside the recording: the sound level
+around it against the level of speech in the same recording.
 
 Usage:
     python scripts/make_vad_chunked_dataset.py \\
@@ -53,9 +57,18 @@ LEVEL_WINDOW_SECONDS = 0.1
 # quietest level a point nearer the middle of the pause may be.
 QUIET_STEP_SECONDS = 0.025
 QUIET_TOLERANCE_DB = 1.0
-# A pause longer than this also offers a cut in each stretch of this length, so that
-# a silence longer than --max_seconds can be cut more than once.
-LONG_PAUSE_SECONDS = 10.0
+# Silero misses quiet speech (the far end of a call), so a pause is left out of the
+# chunks only where the sound stays at the line's background level: within
+# QUIET_ABOVE_BACKGROUND_DB of the recording's BACKGROUND_PERCENTILE level, for at
+# least LEFT_OUT_MIN_SECONDS in a row, and at least EDGE_MARGIN_SECONDS from the
+# speech (for the soft ends of words). The rest of a pause stays in the chunks.
+QUIET_ABOVE_BACKGROUND_DB = 6.0
+BACKGROUND_PERCENTILE = 10
+LEFT_OUT_MIN_SECONDS = 1.0
+EDGE_MARGIN_SECONDS = 0.25
+# A chunk shorter than this (a few words cut off at the start or end of a call) is
+# avoided when the same number of chunks allows it.
+MIN_CHUNK_SECONDS = 5.0
 # A cut whose level is less than this far below the recording's median speech
 # level is reported as suspicious.
 MIN_LEVEL_DROP_DB = 10.0
@@ -89,55 +102,104 @@ def quiet_point(audio, lo, hi, window, step):
     return min(quiet, key=lambda c: abs(c - middle))
 
 
-def pauses(speech, audio, sample_rate):
-    """(cut, pause length) candidates for every pause between two speech segments, in
-    samples: the quietest point of the pause, and of each LONG_PAUSE_SECONDS stretch
-    of a longer pause."""
+def quiet_frames(audio, sample_rate):
+    """Whether each QUIET_STEP_SECONDS frame of the recording is at the background
+    level, and the frame step in samples."""
     window = int(LEVEL_WINDOW_SECONDS * sample_rate)
     step = int(QUIET_STEP_SECONDS * sample_rate)
-    stretch = int(LONG_PAUSE_SECONDS * sample_rate)
-    candidates = set()
+    levels = np.array([level_db(audio, c, window) for c in range(step // 2, len(audio), step)])
+    background = np.percentile(levels, BACKGROUND_PERCENTILE)
+    return levels <= background + QUIET_ABOVE_BACKGROUND_DB, step
+
+
+def longest_quiet_run(quiet, step, lo, hi):
+    """The longest run of quiet frames inside [lo, hi), in samples, or None."""
+    best, run_start = None, None
+    first, last = -(-lo // step), hi // step
+    for k in range(first, last + 1):
+        if k < last and quiet[k]:
+            run_start = k if run_start is None else run_start
+        elif run_start is not None:
+            if best is None or k - run_start > best[1] - best[0]:
+                best = (run_start, k)
+            run_start = None
+    # The centers of its first and last frames, where the level is quiet.
+    return None if best is None else (best[0] * step + step // 2, (best[1] - 1) * step + step // 2)
+
+
+def edges(speech, audio, sample_rate):
+    """Candidate chunk edges of a recording, in samples, as (end, start, pause): the
+    chunk before a cut ends at `end`, the chunk after it starts at `start` (equal
+    when the pause is cut once at its quietest point, apart when its quiet part is
+    left out), `pause` is the pause length. The first item only gives the start of
+    the first chunk, the last one only the end of the last chunk (both with a pause
+    of 0)."""
+    window = int(LEVEL_WINDOW_SECONDS * sample_rate)
+    step = int(QUIET_STEP_SECONDS * sample_rate)
+    margin = int(EDGE_MARGIN_SECONDS * sample_rate)
+    left_out_min = int(LEFT_OUT_MIN_SECONDS * sample_rate)
+    quiet, frame = quiet_frames(audio, sample_rate)
+
+    def left_out(lo, hi):  # the quiet part of [lo, hi) to leave out, or None
+        run = longest_quiet_run(quiet, frame, lo, hi)
+        return run if run is not None and run[1] - run[0] >= left_out_min else None
+
+    first, last = speech[0]["start"], speech[-1]["end"]
+    head = left_out(0, first - margin)
+    head = head[1] if head is not None and head[0] < frame else 0
+    tail = left_out(last + margin, len(audio))
+    tail = tail[0] if tail is not None and tail[1] >= len(audio) - 2 * frame else len(audio)
+    candidates = [(head, head, 0)]
     for a, b in zip(speech, speech[1:]):
         lo, hi = a["end"], b["start"]
-        pause = hi - lo
-        candidates.add((quiet_point(audio, lo, hi, window, step), pause))
-        if pause > stretch:
-            for start in range(lo, hi, stretch):
-                end = min(start + stretch, hi)
-                candidates.add((quiet_point(audio, start, end, window, step), pause))
-    return sorted((c, pause) for c, pause in candidates if 0 < c < len(audio))
+        run = left_out(lo + margin, hi - margin)
+        if run is not None:
+            end, start = run
+        else:
+            end = start = quiet_point(audio, lo, hi, window, step)
+        candidates.append((end, start, hi - lo))
+    candidates.append((tail, tail, 0))
+    return candidates
 
 
-def best_cuts(candidates, num_samples, max_samples):
-    """Chunk boundaries (0 and num_samples included) through the candidate cuts.
+def best_cuts(candidates, max_samples, min_samples):
+    """The chunks [(start, end, pause at the end)] through the candidate edges.
 
-    candidates: (position, pause length) sorted by position. Minimizes the number of
-    chunks, each strictly shorter than max_samples, then maximizes the total pause
-    length at the cuts. Returns [(position, pause length)] or None when no such
-    cutting exists.
+    candidates: (end, start, pause) sorted by position, as edges() gives them; a
+    chunk runs from the `start` of one to the `end` of a later one. Minimizes the
+    number of chunks, each strictly shorter than max_samples, then the number of
+    chunks shorter than min_samples, then maximizes the sum of the log pause
+    lengths at the cuts (so every cut is pushed to a long pause, rather than one
+    very long pause making up for short ones). Returns None when no such cutting
+    exists.
     """
-    points = [(0, 0)] + list(candidates) + [(num_samples, 0)]
-    # best[j] = (chunks, -total pause, previous point) of the best cutting of
-    # [0, points[j]] that ends with a cut at points[j].
-    best = [None] * len(points)
-    best[0] = (0, 0, None)
-    for j in range(1, len(points)):
-        position, pause = points[j]
+    # best[j] = (chunks, short chunks, -sum of log pauses, previous candidate) of the
+    # best cutting of the recording up to a cut at candidates[j].
+    best = [None] * len(candidates)
+    best[0] = (0, 0, 0.0, None)
+    for j in range(1, len(candidates)):
+        end, _, pause = candidates[j]
+        gain = np.log(pause) if j < len(candidates) - 1 else 0.0
         for i in range(j - 1, -1, -1):
-            if position - points[i][0] >= max_samples:
+            length = end - candidates[i][1]
+            if length >= max_samples:
                 break
             if best[i] is None:
                 continue
-            score = (best[i][0] + 1, best[i][1] - pause, i)
-            if best[j] is None or score[:2] < best[j][:2]:
+            score = (best[i][0] + 1, best[i][1] + (length < min_samples), best[i][2] - gain, i)
+            if best[j] is None or score[:3] < best[j][:3]:
                 best[j] = score
     if best[-1] is None:
         return None
-    cuts, j = [], len(points) - 1
+    path, j = [], len(candidates) - 1
     while j is not None:
-        cuts.append(j)
-        j = best[j][2]
-    return [points[j] for j in reversed(cuts)]
+        path.append(j)
+        j = best[j][3]
+    path.reverse()
+    return [
+        (candidates[i][1], candidates[j][0], candidates[j][2] if j < len(candidates) - 1 else 0)
+        for i, j in zip(path, path[1:])
+    ]
 
 
 def level_db(audio, center, window):
@@ -163,19 +225,21 @@ def chunk_recording(audio, sample_rate, vad_model, max_seconds):
         raise ValueError(f"Silero VAD needs 16 or 8 kHz audio, got {sample_rate} Hz")
     samples = torch.from_numpy(audio)
     max_samples = int(max_seconds * sample_rate)
+    min_samples = int(MIN_CHUNK_SECONDS * sample_rate)
     speech = get_speech_timestamps(samples, vad_model, sampling_rate=sample_rate)
-    candidates = pauses(speech, audio, sample_rate)
-    cuts = best_cuts(candidates, len(audio), max_samples)
-    short_pauses = cuts is None
+    if not speech:
+        raise ValueError("No speech found")
+    chunks = best_cuts(edges(speech, audio, sample_rate), max_samples, min_samples)
+    short_pauses = chunks is None
     if short_pauses:
-        fine = get_speech_timestamps(samples, vad_model, sampling_rate=sample_rate, **SHORT_PAUSES)
-        candidates = sorted(set(candidates) | set(pauses(fine, audio, sample_rate)))
-        cuts = best_cuts(candidates, len(audio), max_samples)
-    if cuts is None:
+        # The finer segmentation replaces the default one: its pauses include the
+        # default ones (it merges less), and its segments are the ones cut around.
+        speech = get_speech_timestamps(samples, vad_model, sampling_rate=sample_rate, **SHORT_PAUSES)
+        chunks = best_cuts(edges(speech, audio, sample_rate), max_samples, min_samples)
+    if chunks is None:
         raise ValueError(
             f"A stretch of speech longer than {max_seconds:g} s has no pause to cut in"
         )
-    chunks = [(a, b, pause_b) for (a, _), (b, pause_b) in zip(cuts, cuts[1:])]
     return chunks, speech, short_pauses
 
 
@@ -210,9 +274,13 @@ def card_additions(rows, max_seconds):
 The calls of the default config cut into chunks shorter than {max_seconds:g} s, for
 models limited to {max_seconds:g} s of audio, scored like
 [Earnings22-Cleaned-AA-chunked](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA-chunked).
-Each call is cut into as few contiguous chunks as possible, covering the whole
-call, with every cut in the middle of a pause found by Silero VAD (the longest
-pauses when there is a choice). Chunks have no transcript: the chunk predictions
+Each call is cut into as few chunks as possible, every cut in a pause found by
+Silero VAD: one cut per pause, the longest pauses when there is a choice, and no
+chunk shorter than {MIN_CHUNK_SECONDS:g} s where it can be helped. A pause is
+cut at its quietest point, unless it holds at least {LEFT_OUT_MIN_SECONDS:g} s of
+silence at the background level of the line (at least {EDGE_MARGIN_SECONDS:g} s
+from the speech): then that silence is left out, as is the silence at the start and
+end of a call. Chunks have no transcript: the chunk predictions
 are joined per `parent_id` (in `chunk_index` order) and scored against the call's
 transcript in the default config.
 
@@ -232,21 +300,27 @@ def main(args):
     config_dir = os.path.join(args.out_dir, CONFIG_NAME)
     os.makedirs(config_dir, exist_ok=True)
 
-    rows, drops = [], []
+    rows, drops, parent_seconds = [], [], 0.0
     for sample in dataset:
         audio, sample_rate = sf.read(io.BytesIO(sample["audio"]["bytes"]), dtype="float32")
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
         parent_id = sample["id"]
+        parent_seconds += len(audio) / sample_rate
         chunks, speech, short_pauses = chunk_recording(audio, sample_rate, vad_model, args.max_seconds)
         if short_pauses:
             print(f"{parent_id}: cut with the shorter pauses")
         window = int(LEVEL_WINDOW_SECONDS * sample_rate)
         speech_db = speech_level_db(audio, speech, window)
+        previous_end = None
         for index, (start, end, pause) in enumerate(chunks):
-            if end < len(audio):
-                drop = speech_db - level_db(audio, end, window)
-                drops.append((drop, parent_id, end / sample_rate))
+            for edge in (start, end):
+                if 0 < edge < len(audio) and edge != previous_end:
+                    if any(seg["start"] < edge < seg["end"] for seg in speech):
+                        raise AssertionError(f"{parent_id}: chunk edge in speech at {edge / sample_rate:.2f} s")
+                    drop = speech_db - level_db(audio, edge, window)
+                    drops.append((drop, parent_id, edge / sample_rate))
+            previous_end = end
             rows.append({
                 "id": f"{parent_id}_chunk_{index}",
                 "parent_id": parent_id,
@@ -269,12 +343,17 @@ def main(args):
     print(f"Add to the body of the parent's README.md:\n\n{section}\n")
     print(f"{len(rows)} chunks from {len({r['parent_id'] for r in rows})} recordings, "
           f"max {max(r['duration'] for r in rows):.2f} s -> {args.out_dir}")
+    kept = sum(r["duration"] for r in rows)
+    short = sum(r["duration"] < MIN_CHUNK_SECONDS for r in rows)
+    print(f"{kept / 60:.1f} of {parent_seconds / 60:.1f} min kept; "
+          f"{short} chunks shorter than {MIN_CHUNK_SECONDS:g} s")
     if drops:
         values = np.array([d for d, _, _ in drops])
         pause_values = np.array([r["pause_at_end_seconds"] for r in rows if r["pause_at_end_seconds"]])
-        print(f"{len(drops)} cuts: level below speech median {values.min():.1f} dB at least, "
+        print(f"{len(drops)} chunk edges: level below speech median {values.min():.1f} dB at least, "
               f"{np.median(values):.1f} dB median; pause at the cut "
               f"{pause_values.min():.2f} s at least, {np.median(pause_values):.2f} s median")
+        print(f"  {int(np.sum(values < MIN_LEVEL_DROP_DB))} under {MIN_LEVEL_DROP_DB:g} dB below speech:")
         for drop, parent_id, seconds in sorted(drops)[:5]:
             flag = "  <- under the threshold" if drop < MIN_LEVEL_DROP_DB else ""
             print(f"  {parent_id} at {seconds:.2f} s: {drop:.1f} dB below speech{flag}")
