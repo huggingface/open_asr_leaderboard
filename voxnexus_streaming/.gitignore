@@ -1,0 +1,4 @@
+results/
+voxnexus-results/
+__pycache__/
+*.pyc

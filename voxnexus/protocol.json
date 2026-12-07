@@ -1,0 +1,132 @@
+{
+  "model": "voxnexusai/VoxNexus-ASR-en-24M-v1",
+  "model_revision": "3cba5130733e322232590b03c31762eb635064a8",
+  "official_code_revision": "cea6c491699709041dcc16da057133857c439ff9",
+  "dataset_pins": {
+    "hf-audio/open-asr-leaderboard": "de79e57adf9983993bcc72586d7313460825f5eb",
+    "ArtificialAnalysis/Earnings22-Cleaned-AA": "5999936ee3d8d3cde160e3c65a8cc6ff5b7c5276",
+    "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked": "27f7d0056d593231974a752ce03c1e965da69b3f",
+    "VoiceArena/MonsoonASR-Open-ASR-leaderboard-en-IN": "bc1da7b42ef6e2853123c97bf6d22067e4802d11",
+    "besimple-ai/voice-code-bench": "bef2824f83ef1c796f3e79731a3b0741708730df"
+  },
+  "dataset_aliases": {
+    "VoiceArena/Monsoon_en_IN_test": "VoiceArena/MonsoonASR-Open-ASR-leaderboard-en-IN"
+  },
+  "batch_size": 256,
+  "batch_policy": "length_safe",
+  "mode": "offline",
+  "modes": [
+    "offline"
+  ],
+  "groups": [
+    {
+      "name": "public7",
+      "runner_sha256": "8d94849be352ac6be71cc89eae362c530aab6bd5ec4f5a6ffccb0bd701955b47",
+      "batch_geometry_sha256": "1ea162db155c7a146365035eea92870b20fa62a67b14b598477d72fd7fb572ab",
+      "worker_sha256": "faab1080f4afd7a955da7a3967734fa4c68bc9c2ea522a87aaff2bad259245df",
+      "datasets": [
+        {
+          "name": "ami_cleaned",
+          "repo": "hf-audio/open-asr-leaderboard",
+          "config": "ami_cleaned",
+          "split": "test",
+          "raw_rows": 7805,
+          "revision": "de79e57adf9983993bcc72586d7313460825f5eb"
+        },
+        {
+          "name": "earnings22_cleaned_aa_chunked",
+          "repo": "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked",
+          "config": "",
+          "split": "test",
+          "raw_rows": 341
+        },
+        {
+          "name": "gigaspeech_cleaned",
+          "repo": "hf-audio/open-asr-leaderboard",
+          "config": "gigaspeech_cleaned",
+          "split": "test",
+          "raw_rows": 18768,
+          "revision": "de79e57adf9983993bcc72586d7313460825f5eb"
+        },
+        {
+          "name": "spgispeech",
+          "repo": "hf-audio/open-asr-leaderboard",
+          "config": "spgispeech",
+          "split": "test",
+          "raw_rows": 39341,
+          "revision": "de79e57adf9983993bcc72586d7313460825f5eb"
+        },
+        {
+          "name": "urgent2024",
+          "repo": "hf-audio/open-asr-leaderboard",
+          "config": "urgent2024",
+          "split": "test",
+          "raw_rows": 1000,
+          "revision": "de79e57adf9983993bcc72586d7313460825f5eb"
+        },
+        {
+          "name": "urgent2024_clean",
+          "repo": "hf-audio/open-asr-leaderboard",
+          "config": "urgent2024_clean",
+          "split": "test",
+          "raw_rows": 1000,
+          "revision": "de79e57adf9983993bcc72586d7313460825f5eb"
+        },
+        {
+          "name": "monsoon_en_in",
+          "repo": "VoiceArena/Monsoon_en_IN_test",
+          "config": "",
+          "split": "test",
+          "raw_rows": 2102,
+          "revision": "bc1da7b42ef6e2853123c97bf6d22067e4802d11"
+        }
+      ]
+    },
+    {
+      "name": "long_and_vox",
+      "runner_sha256": "6553d5f31c4098b64818f819d23d4380ebcc18873ce5aecef48a2f21b2a7395e",
+      "batch_geometry_sha256": "137e2764491a0aec9d8e8fe7ccc7e2da23e4397a35c929aff93c29add8de880a",
+      "worker_sha256": "dc331ae514dab3c9f62e4b4bbfb11f3c638c45cbc5269c4a26657aaa02d2c9b6",
+      "datasets": [
+        {
+          "name": "voice_code_bench",
+          "repo": "besimple-ai/voice-code-bench",
+          "config": "default",
+          "split": "test",
+          "raw_rows": 300
+        },
+        {
+          "name": "voxpopuli_cleaned_aa",
+          "repo": "hf-audio/open-asr-leaderboard",
+          "config": "voxpopuli_cleaned_aa",
+          "split": "test",
+          "raw_rows": 628,
+          "revision": "de79e57adf9983993bcc72586d7313460825f5eb"
+        }
+      ]
+    }
+  ],
+  "official_files": {
+    "scripts/run_voice_code_bench_job.py": "c04930b3366c3f263befd3861a62407a85f46ffc783174353d50b4eceae6b005",
+    "scripts/score_voice_code_bench_job.py": "6705fadeb8964e2e6ed42383484661ca401ebf75b67f3a2e0dc4122fe0b79926",
+    "scripts/submit_utils.sh": "63bac43f50d7981db1491142cfd616ac072fee6822bd738d3d41ba17cdf7747c",
+    "scripts/summarize_voice_code_bench.py": "5e73424142e384a525deb52f9807bf4dda1a3eb846abfcc7869efb9b721b531b",
+    "requirements/requirements_voice_code_bench_scoring.txt": "7bfe1b639ce1aea99b465346e89b117e3d63b678f8a5224045c4c2c45d4d56b8",
+    "normalizer/voice_code_bench_judge.py": "b180d4fd5182b6b76a3d326d8b5c81fe0ee8b11feba8f1deb9932b2fa93900c2",
+    "normalizer/english_abbreviations.py": "52997cc963e0bd6568d15554ad8d5fb0759f20f361483632a22f90d2d0e07db1",
+    "normalizer/model_ids.py": "abce7d186a24eab17a63d7c7886a402b2e46c020a5b9f60b64c4e31813cd2290",
+    "normalizer/voice_code_bench_prompt.txt": "1ff6c2d1227a710c85b60a4dfba2c4c4faf095cec6729b8676438f71d8a7e589",
+    "normalizer/__init__.py": "9495cdd65d667c3b37bbdb6f413e6ee303dcbfc96a91d1fe5f56c3ee6ac299bd",
+    "normalizer/chinese_normalizer.py": "88ffca9278b3783f35309cc523809baa832e112a94cc9c602d199ba0815b0112",
+    "normalizer/normalizer.py": "49110dd122205f5205cf286dde5ee1a27d55da1633c3034329c3f9bc806ca303",
+    "normalizer/voice_code_bench.py": "9d51165f3559ab39c8e38ebff2ecc24cf154d183f629d38b026e2098593b1d35",
+    "normalizer/armenian_normalizer.py": "d5a985c74784088fa85e5a15669d859a61841b805d05ce2e50b7b68007985b10",
+    "normalizer/eval_utils.py": "c169e8150b7e88ca7ab809876266f2cf9105c15e4e525991947b697aae297f28",
+    "normalizer/data_utils.py": "d833a6a86dcc3563e5c8d6d5c0a01eba0e4968288f790d92d4db644046eb140e"
+  },
+  "schema_version": 2,
+  "image": {
+    "dockerfile_sha256": "0e6b684bdf11e5886ffe679f3b11d67dba89c2533a05cd4b6342217c2d726111"
+  },
+  "provider": "cuda"
+}

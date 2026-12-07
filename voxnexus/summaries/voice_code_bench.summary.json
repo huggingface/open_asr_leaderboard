@@ -1,0 +1,4791 @@
+{
+  "model_id": "voxnexusai/VoxNexus-ASR-en-24M-v1",
+  "dataset": "besimple-ai/voice-code-bench",
+  "dataset_revision": "bef2824f83ef1c796f3e79731a3b0741708730df",
+  "complete_test_split": true,
+  "ctem": {
+    "percent": 69.23076923076923,
+    "higher_is_better": true,
+    "correct_entities": 1026,
+    "total_entities": 1482,
+    "recordings": 300,
+    "task_success_percent": 20.0,
+    "judge": {
+      "id": "qwen3_8_27b_full_and_segments_v1",
+      "model": "Qwen/Qwen3.8-27B",
+      "config_digest": "c6d8bcc694e3d3df87a2a7bbce6935c359776e7b21cac0cae2f3e318e0393a0a",
+      "revision": "8c0b3d30f3ae96f5c7f774de704bf0ada83e422a"
+    }
+  },
+  "wer": {
+    "percent": 8.15,
+    "higher_is_better": false,
+    "ins": 275,
+    "del": 1013,
+    "sub": 1715,
+    "recordings_scored": 300,
+    "recordings_excluded": 0,
+    "normalizer": "normalizer.data_utils.normalizer (English), as for the other short-form sets"
+  },
+  "rtfx": 154.1576,
+  "by_entity_type": {
+    "account_or_record_number": {
+      "total": 65,
+      "correct": 32,
+      "ctem_percent": 49.23076923076923
+    },
+    "acronym_or_initialism": {
+      "total": 85,
+      "correct": 75,
+      "ctem_percent": 88.23529411764706
+    },
+    "cli_flag": {
+      "total": 44,
+      "correct": 30,
+      "ctem_percent": 68.18181818181819
+    },
+    "code_symbol": {
+      "total": 35,
+      "correct": 27,
+      "ctem_percent": 77.14285714285714
+    },
+    "command": {
+      "total": 50,
+      "correct": 10,
+      "ctem_percent": 20.0
+    },
+    "currency_amount": {
+      "total": 75,
+      "correct": 70,
+      "ctem_percent": 93.33333333333333
+    },
+    "date": {
+      "total": 89,
+      "correct": 87,
+      "ctem_percent": 97.75280898876404
+    },
+    "domain_term": {
+      "total": 20,
+      "correct": 18,
+      "ctem_percent": 90.0
+    },
+    "email_address": {
+      "total": 65,
+      "correct": 10,
+      "ctem_percent": 15.384615384615385
+    },
+    "environment_variable": {
+      "total": 35,
+      "correct": 32,
+      "ctem_percent": 91.42857142857143
+    },
+    "file_path": {
+      "total": 51,
+      "correct": 15,
+      "ctem_percent": 29.41176470588235
+    },
+    "ip_address": {
+      "total": 25,
+      "correct": 21,
+      "ctem_percent": 84.0
+    },
+    "measurement": {
+      "total": 61,
+      "correct": 61,
+      "ctem_percent": 100.0
+    },
+    "percentage": {
+      "total": 50,
+      "correct": 49,
+      "ctem_percent": 98.0
+    },
+    "person_or_team_name": {
+      "total": 18,
+      "correct": 18,
+      "ctem_percent": 100.0
+    },
+    "phone_extension": {
+      "total": 30,
+      "correct": 30,
+      "ctem_percent": 100.0
+    },
+    "phone_number": {
+      "total": 60,
+      "correct": 55,
+      "ctem_percent": 91.66666666666667
+    },
+    "plain_number": {
+      "total": 65,
+      "correct": 65,
+      "ctem_percent": 100.0
+    },
+    "port_number": {
+      "total": 30,
+      "correct": 26,
+      "ctem_percent": 86.66666666666667
+    },
+    "postal_address": {
+      "total": 40,
+      "correct": 11,
+      "ctem_percent": 27.5
+    },
+    "product_code": {
+      "total": 90,
+      "correct": 54,
+      "ctem_percent": 60.0
+    },
+    "reference_id": {
+      "total": 150,
+      "correct": 79,
+      "ctem_percent": 52.666666666666664
+    },
+    "spelled_sequence": {
+      "total": 97,
+      "correct": 75,
+      "ctem_percent": 77.31958762886597
+    },
+    "time": {
+      "total": 60,
+      "correct": 51,
+      "ctem_percent": 85.0
+    },
+    "url": {
+      "total": 62,
+      "correct": 3,
+      "ctem_percent": 4.838709677419355
+    },
+    "version": {
+      "total": 30,
+      "correct": 22,
+      "ctem_percent": 73.33333333333333
+    }
+  },
+  "recordings": [
+    {
+      "audio_id": "contact_routing_001",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "contact_routing_002",
+      "correct_entities": 1,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "phone_number",
+          "role": "callback_number",
+          "canonical": "415-555-0101"
+        },
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "tara.voss@besimple.ai"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_003",
+      "correct_entities": 5,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "team_email",
+          "canonical": "billing-ops@acme-care.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_004",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "contact_routing_005",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "owner_email",
+          "canonical": "mari_sol@westline-cases.example.com"
+        },
+        {
+          "type": "postal_address",
+          "role": "office_address",
+          "canonical": "1373 Briar Road, Floor 12, Albany, NY 12207"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_006",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "backup_email",
+          "canonical": "night.queue+kim@harborcare.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_007",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "requester_name_spelling",
+          "canonical": "D E V I Y E R"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_008",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "pia-mor@brightdesk.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_009",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "requester_name_spelling",
+          "canonical": "A N S R E L L"
+        },
+        {
+          "type": "email_address",
+          "role": "team_email",
+          "canonical": "support+routing@code-lab.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_010",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "contact_routing_011",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "owner_email",
+          "canonical": "oma.reid+handoff@kinley.example.org"
+        },
+        {
+          "type": "postal_address",
+          "role": "office_address",
+          "canonical": "1892 Elmwick Drive, Suite 305, Seattle, WA 98101"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_012",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "requester_name_spelling",
+          "canonical": "Y A R A B B A S"
+        },
+        {
+          "type": "email_address",
+          "role": "backup_email",
+          "canonical": "afterhours-yar@mail.besimple.ai"
+        },
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "2065 Fairholt Parkway, Building B, Boulder, CO 80302"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_013",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "phone_number",
+          "role": "callback_number",
+          "canonical": "503-555-0111"
+        },
+        {
+          "type": "email_address",
+          "role": "callback_email",
+          "canonical": "ilan-mori@riverbend.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_014",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "customer_name_spelling",
+          "canonical": "E V A N Q U E L L"
+        },
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "2238 Grayfen Loop, Unit L4, Tucson, AZ 85701"
+        },
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "ellen.cho+aappeal@mailbox-route.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_015",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "contact_routing_016",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "mailing_address",
+          "canonical": "2411 Harborwyn Way, Floor 13, Portland, OR 97205"
+        },
+        {
+          "type": "email_address",
+          "role": "confirmation_email",
+          "canonical": "miro-vale@brightworks.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_017",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "owner_email",
+          "canonical": "orla.tove@personal-mail.example.net"
+        },
+        {
+          "type": "postal_address",
+          "role": "office_address",
+          "canonical": "2584 Ivyford Plaza, Unit H4, Cambridge, MA 02139"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_018",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "backup_email",
+          "canonical": "tess.wynn@access-mail.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_019",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "requester_name_spelling",
+          "canonical": "T E S S V A L E Z"
+        },
+        {
+          "type": "email_address",
+          "role": "callback_email",
+          "canonical": "veda-lark@cedar-relay.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_020",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "2930 Kestrel Avenue, Suite 118, Savannah, GA 31405"
+        },
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "rafiq.nair@contact-routing.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_021",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "phone_number",
+          "role": "team_phone",
+          "canonical": "602-555-0119"
+        },
+        {
+          "type": "email_address",
+          "role": "team_email",
+          "canonical": "claims-intake+rush@ops.besimple.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_022",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "mailing_address",
+          "canonical": "3103 Larkspur Road, Unit T7, Tampa, FL 33602"
+        },
+        {
+          "type": "email_address",
+          "role": "confirmation_email",
+          "canonical": "zev-cairn@cedarpost.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_023",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "contact_routing_024",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "requester_name_spelling",
+          "canonical": "Z E V P R Y C E"
+        },
+        {
+          "type": "phone_number",
+          "role": "after_hours_number",
+          "canonical": "267-555-0122"
+        },
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "3449 Norridge Lane, Suite 644, Rochester, NY 14620"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_025",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "requester_name_spelling",
+          "canonical": "F A Y E N O L L"
+        },
+        {
+          "type": "email_address",
+          "role": "callback_email",
+          "canonical": "hana-dale@springdesk.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_026",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "3622 Oakmere Drive, Suite 193, Austin, TX 78745"
+        },
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "lane.parker+care@diverseemail.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_027",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "team_email",
+          "canonical": "inventory.control@auroramail.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_028",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "mailing_address",
+          "canonical": "3795 Pineholt Parkway, Suite 311, Chicago, IL 60618"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_029",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "owner_email",
+          "canonical": "nico.ellis@personal-mail.example.net"
+        },
+        {
+          "type": "postal_address",
+          "role": "office_address",
+          "canonical": "3968 Quartz Loop, Suite 109, Seattle, WA 98115"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_030",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "backup_email",
+          "canonical": "rafi.neri@support.besimple.com"
+        },
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "4141 Rillhaven Way, Suite 748, Denver, CO 80211"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_031",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "contact_routing_032",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "customer_name_spelling",
+          "canonical": "P R I Y A V A L E"
+        },
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "4314 Solace Plaza, Suite 90, Tucson, AZ 85719"
+        },
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "nina.ortiz@routingmail.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_033",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "team_email",
+          "canonical": "tax.compliance+west@fieldnote.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_034",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "customer_name_spelling",
+          "canonical": "T A L I Q U E L L"
+        },
+        {
+          "type": "postal_address",
+          "role": "mailing_address",
+          "canonical": "4487 Tamarack Boulevard, Suite 115, Portland, OR 97214"
+        },
+        {
+          "type": "email_address",
+          "role": "confirmation_email",
+          "canonical": "yanisolis@routeleaf.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_035",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "owner_email",
+          "canonical": "anya.sato@access-mail.example.org"
+        },
+        {
+          "type": "postal_address",
+          "role": "office_address",
+          "canonical": "4660 Umber Avenue, Floor 19, Cambridge, MA 02139"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_036",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "4833 Valecrest Road, Dock 4, Raleigh, NC 27609"
+        },
+        {
+          "type": "time",
+          "role": "callback_window",
+          "canonical": "1:12-2:12 AM ET"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_037",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "requester_name_spelling",
+          "canonical": "E V A N R E L L"
+        },
+        {
+          "type": "email_address",
+          "role": "callback_email",
+          "canonical": "galen-yost@openbridge.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_038",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "customer_name_spelling",
+          "canonical": "C L E O U L R I C H"
+        },
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "5006 Willowmere Street, Suite 121, Atlanta, GA 30318"
+        },
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "ops.kelsey+west@diverseemail.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_039",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "team_email",
+          "canonical": "fraud-ops.queue@relay.besimple.ai"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_040",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "mailing_address",
+          "canonical": "5179 Yarrow Lane, Floor 25, Miami Beach, FL 33139"
+        },
+        {
+          "type": "email_address",
+          "role": "confirmation_email",
+          "canonical": "kei-rowe@lumenpost.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_041",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "owner_email",
+          "canonical": "miro.sage@personal-mail.example.com"
+        },
+        {
+          "type": "postal_address",
+          "role": "office_address",
+          "canonical": "5352 Aster Drive, Unit F7, San Diego, CA 92104"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_042",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "5525 Briar Parkway, Suite 127, Brooklyn, NY 11215"
+        },
+        {
+          "type": "time",
+          "role": "callback_window",
+          "canonical": "4:21-5:21 PM PT"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_043",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "callback_email",
+          "canonical": "tess-arden@cleverwaydesk.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_044",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "5698 Cobalt Loop, Suite 8B, Dallas, TX 75206"
+        },
+        {
+          "type": "email_address",
+          "role": "primary_email",
+          "canonical": "hanna.choi@contact-routing.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "contact_routing_045",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "team_email",
+          "canonical": "claims.resolution@casebridge.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_001",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "npm run deploy --target staging"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_002",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "iptables -A INPUT -s 10.41.8.9 -j DROP"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_003",
+      "correct_entities": 5,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "config_path",
+          "canonical": "config/network/zone-east.yaml"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_004",
+      "correct_entities": 1,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "test_command",
+          "canonical": "npm test -- --grep auth"
+        },
+        {
+          "type": "file_path",
+          "role": "test_file",
+          "canonical": "src/billing/__tests__/ledger.test.ts"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_005",
+      "correct_entities": 3,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "user_email",
+          "canonical": "lio.quill@access-mail.example.org"
+        },
+        {
+          "type": "url",
+          "role": "admin_url",
+          "canonical": "https://admin.partscrate.besimple.ai/users/invite/batch-7"
+        },
+        {
+          "type": "cli_flag",
+          "role": "provision_flag",
+          "canonical": "--role"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_006",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "healthcheck_url",
+          "canonical": "https://health.partscrate.example.net/probes/checkout/live"
+        },
+        {
+          "type": "file_path",
+          "role": "report_path",
+          "canonical": "reports/release/v2.8.1.json"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_007",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "cli_flag",
+          "role": "rollback_flag",
+          "canonical": "--rollback"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_008",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "kubectl rollout status deploy/payment-api"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_009",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "aws wafv2 update-ip-set --name blocklist"
+        },
+        {
+          "type": "url",
+          "role": "status_url",
+          "canonical": "https://status.greyhaven.example.org/incidents/GHV-1425"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_010",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "technical_it_dev_011",
+      "correct_entities": 1,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "test_command",
+          "canonical": "pnpm vitest run src/billing/ledger.test.ts"
+        },
+        {
+          "type": "file_path",
+          "role": "test_file",
+          "canonical": "tests/auth/login.spec.ts"
+        },
+        {
+          "type": "code_symbol",
+          "role": "failing_symbol",
+          "canonical": "auth_token_cache"
+        },
+        {
+          "type": "url",
+          "role": "issue_url",
+          "canonical": "https://issues.fixledger.example.com/browse/LEDGER-1527"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_012",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "user_email",
+          "canonical": "anya-lane@craftmail.example.net"
+        },
+        {
+          "type": "url",
+          "role": "admin_url",
+          "canonical": "https://admin.stocklane.example.org/accounts/scim/setup"
+        },
+        {
+          "type": "file_path",
+          "role": "credentials_path",
+          "canonical": ".env.provision.local"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_013",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "healthcheck_url",
+          "canonical": "https://health.stocklane.example.com/warehouse/api/ready"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_014",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "technical_it_dev_015",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "gcloud run deploy checkout-api --region us-central1"
+        },
+        {
+          "type": "cli_flag",
+          "role": "dry_run_flag",
+          "canonical": "--dry-run"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_016",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "kubectl cordon node-17"
+        },
+        {
+          "type": "port_number",
+          "role": "affected_port",
+          "canonical": "15555"
+        },
+        {
+          "type": "url",
+          "role": "status_url",
+          "canonical": "https://status.fixledger.example.net/incidents/LEDGER-1663"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_017",
+      "correct_entities": 2,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "environment_variable",
+          "role": "network_env_var",
+          "canonical": "EDGE_GATEWAY_IP"
+        },
+        {
+          "type": "file_path",
+          "role": "config_path",
+          "canonical": "ops/router.d/tenant-7.json"
+        },
+        {
+          "type": "command",
+          "role": "network_command",
+          "canonical": "dig edge.internal.atlas +short"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_018",
+      "correct_entities": 2,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "test_command",
+          "canonical": "pytest tests/claims/test_parser.py -k denial"
+        },
+        {
+          "type": "file_path",
+          "role": "test_file",
+          "canonical": "test/clinic/referral_test.py"
+        },
+        {
+          "type": "code_symbol",
+          "role": "failing_symbol",
+          "canonical": "UserInviteFlow"
+        },
+        {
+          "type": "url",
+          "role": "issue_url",
+          "canonical": "https://issues.freightforge.example.org/tickets/FF-1765"
+        },
+        {
+          "type": "version",
+          "role": "package_version",
+          "canonical": "v1.0.0"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_019",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "user_email",
+          "canonical": "samira.ops+scim@bench.besimple.com"
+        },
+        {
+          "type": "url",
+          "role": "admin_url",
+          "canonical": "https://admin.polargate.example.com/tenants/northstar/scim"
+        },
+        {
+          "type": "cli_flag",
+          "role": "provision_flag",
+          "canonical": "--provision-user"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_020",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "healthcheck_url",
+          "canonical": "https://health.polargate.example.net/probes/admin/ready"
+        },
+        {
+          "type": "command",
+          "role": "validation_command",
+          "canonical": "curl -f https://status.atlas.com/health"
+        },
+        {
+          "type": "cli_flag",
+          "role": "config_flag",
+          "canonical": "--settings-file"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_021",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "cli_flag",
+          "role": "rollback_flag",
+          "canonical": "--revert-last"
+        },
+        {
+          "type": "command",
+          "role": "migration_command",
+          "canonical": "rails db:migrate VERSION=20260506124"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_022",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "npm run deploy -- --target staging --change-ticket CHG-2620"
+        },
+        {
+          "type": "version",
+          "role": "release_version",
+          "canonical": "v5.7.3"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_023",
+      "correct_entities": 1,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "iptables -A INPUT -s 10.41.8.9 .j DROP -m comment --comment INC-8141"
+        },
+        {
+          "type": "port_number",
+          "role": "affected_port",
+          "canonical": "6143"
+        },
+        {
+          "type": "url",
+          "role": "status_url",
+          "canonical": "https://status.depotmesh.example.com/incidents/DEPOT-1901"
+        },
+        {
+          "type": "time",
+          "role": "incident_time",
+          "canonical": "8:50 PM PT"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_024",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "ip_address",
+          "role": "gateway_ip",
+          "canonical": "203.0.113.24"
+        },
+        {
+          "type": "port_number",
+          "role": "service_port",
+          "canonical": "59663"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_025",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "test_command",
+          "canonical": "npm test -- --grep auth --runInBand"
+        },
+        {
+          "type": "code_symbol",
+          "role": "failing_symbol",
+          "canonical": "parseClaimId"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_026",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "user_email",
+          "canonical": "dima-yost@patchbay.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_027",
+      "correct_entities": 2,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "healthcheck_url",
+          "canonical": "https://health.pinevector.example.org/probes/search/ready"
+        },
+        {
+          "type": "command",
+          "role": "validation_command",
+          "canonical": "python scripts/check_release.py --strict --channel canary"
+        },
+        {
+          "type": "file_path",
+          "role": "report_path",
+          "canonical": "reports/release/canary-summary.json"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_028",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "migration_file",
+          "canonical": "migrations/20260506_add_claim_index.sql"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_029",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "kubectl rollout status deploy/payment-api --timeout=90s"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_030",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "aws wafv2 update-ip-set --name blocklist --lock-token WAF-9729"
+        },
+        {
+          "type": "url",
+          "role": "status_url",
+          "canonical": "https://status.skylineops.example.org/incidents/SKY-2139"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_031",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "config_path",
+          "canonical": "/etc/edge/proxy.toml"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_032",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "technical_it_dev_033",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "admin_url",
+          "canonical": "https://admin.gearroute.example.com/workspaces/fleetwest/roles"
+        },
+        {
+          "type": "cli_flag",
+          "role": "provision_flag",
+          "canonical": "--role"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_034",
+      "correct_entities": 0,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "version",
+          "role": "release_version",
+          "canonical": "v6.13.13"
+        },
+        {
+          "type": "url",
+          "role": "healthcheck_url",
+          "canonical": "https://health.gearroute.example.com/probes/orders/live"
+        },
+        {
+          "type": "command",
+          "role": "validation_command",
+          "canonical": "npm run validate -- --config release.json --profile staging"
+        },
+        {
+          "type": "cli_flag",
+          "role": "config_flag",
+          "canonical": "--config-path"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_035",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "migration_file",
+          "canonical": "migrations/2026_05_add_claim_status.yaml"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_036",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "gcloud run deploy checkout-api --region us-central1 --tag canary"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_037",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "kubectl cordon node-17 --dry-run=server"
+        },
+        {
+          "type": "url",
+          "role": "status_url",
+          "canonical": "https://status.cobaltgrid.example.net/incidents/COBALT-2377"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_038",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "ip_address",
+          "role": "gateway_ip",
+          "canonical": "203.0.113.29"
+        },
+        {
+          "type": "file_path",
+          "role": "config_path",
+          "canonical": "config/gateways/west-region.json"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_039",
+      "correct_entities": 1,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "test_command",
+          "canonical": "pytest tests/claims/test_parser.py -k denial --maxfail=1"
+        },
+        {
+          "type": "file_path",
+          "role": "test_file",
+          "canonical": "tests/claims/denial_parser_test.py"
+        },
+        {
+          "type": "code_symbol",
+          "role": "failing_symbol",
+          "canonical": "parseDenialCode"
+        },
+        {
+          "type": "url",
+          "role": "issue_url",
+          "canonical": "https://issues.toolharbor.example.org/browse/TOOLS-2479"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_040",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "user_email",
+          "canonical": "arun.patel+ops@opsmail.example.net"
+        },
+        {
+          "type": "url",
+          "role": "admin_url",
+          "canonical": "https://admin.shelflogic.example.org/accounts/linden/sso"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_041",
+      "correct_entities": 1,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "version",
+          "role": "release_version",
+          "canonical": "v2.1.1"
+        },
+        {
+          "type": "url",
+          "role": "healthcheck_url",
+          "canonical": "https://health.shelflogic.example.com/probes/inventory/ready"
+        },
+        {
+          "type": "command",
+          "role": "validation_command",
+          "canonical": "curl -f https://status.atlas.com/health --retry 3"
+        },
+        {
+          "type": "file_path",
+          "role": "report_path",
+          "canonical": "artifacts/healthcheck/summary.csv"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_042",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "migration_file",
+          "canonical": "db/migrate/20260506_add_payroll_code.rb"
+        },
+        {
+          "type": "command",
+          "role": "migration_command",
+          "canonical": "rails db:migrate VERSION=202605061204 SCOPE=payroll"
+        },
+        {
+          "type": "url",
+          "role": "dashboard_url",
+          "canonical": "https://console.summitdesk.example.com/dashboard-url/2649"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_043",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "npm run deploy -- --target staging --change-ticket CHG-8443"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_044",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "iptables -A INPUT -s 10.41.8.9 -j DROP -m comment --comment INC-4964"
+        },
+        {
+          "type": "url",
+          "role": "status_url",
+          "canonical": "https://status.toolharbor.example.net/incidents/TOOLS-2615"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_045",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "technical_it_dev_046",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "cli_flag",
+          "role": "test_filter_flag",
+          "canonical": "--changedSince"
+        },
+        {
+          "type": "file_path",
+          "role": "test_file",
+          "canonical": "tests/auth/session-expiry.spec.ts"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_047",
+      "correct_entities": 2,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "user_email",
+          "canonical": "veda.rowe@inbox-route.example.net"
+        },
+        {
+          "type": "url",
+          "role": "admin_url",
+          "canonical": "https://admin.signalpost.besimple.ai/orgs/careline/scim"
+        },
+        {
+          "type": "cli_flag",
+          "role": "provision_flag",
+          "canonical": "--provision-user"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_048",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "version",
+          "role": "release_version",
+          "canonical": "v1.8.48"
+        },
+        {
+          "type": "url",
+          "role": "healthcheck_url",
+          "canonical": "https://health.signalpost.example.org/probes/mailer/live"
+        },
+        {
+          "type": "command",
+          "role": "validation_command",
+          "canonical": "python scripts/check_release.py --strict --channel stable"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_049",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "cli_flag",
+          "role": "rollback_flag",
+          "canonical": "--rollback-to"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_050",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "deploy_command",
+          "canonical": "kubectl rollout status deploy/payment-api --timeout=120s"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_051",
+      "correct_entities": 2,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "aws wafv2 update-ip-set --name blocklist --lock-token WAF-6552"
+        },
+        {
+          "type": "ip_address",
+          "role": "affected_ip",
+          "canonical": "192.0.2.32"
+        },
+        {
+          "type": "url",
+          "role": "status_url",
+          "canonical": "https://status.crateflow.example.com/incidents/CRATE-2853"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_052",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "config_path",
+          "canonical": "config/edge/proxy-overrides.toml"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_053",
+      "correct_entities": 2,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "test_command",
+          "canonical": "pnpm vitest run src/billing/ledger.test.ts --updateSnapshot"
+        },
+        {
+          "type": "file_path",
+          "role": "test_file",
+          "canonical": "tests/billing/refund-ledger.spec.ts"
+        },
+        {
+          "type": "url",
+          "role": "issue_url",
+          "canonical": "https://issues.routepilot.example.com/browse/ROUTE-2955"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_054",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "user_email",
+          "canonical": "jules-cade@orbitqueue.example.com"
+        },
+        {
+          "type": "url",
+          "role": "admin_url",
+          "canonical": "https://admin.deltaforge.example.net/teams/payroll/invites"
+        }
+      ]
+    },
+    {
+      "audio_id": "technical_it_dev_055",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "retail_logistics_order_001",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "customer_email",
+          "canonical": "dima.reed@ordertrail.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_002",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "customer_email",
+          "canonical": "faye-holt@marketlane.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_003",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "warehouse_address",
+          "canonical": "6217 Fairholt Boulevard, Apartment 2A, Fort Collins, CO 80521"
+        },
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://stock.cedarcart.example.net/warehouses/austin-38/cycle-count"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_004",
+      "correct_entities": 1,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "service_address",
+          "canonical": "6390 Grayfen Avenue, Suite 305, Flagstaff, AZ 86001"
+        },
+        {
+          "type": "url",
+          "role": "warranty_url",
+          "canonical": "https://inventory.boxedger.example.org/warranty/claims/WTY-1221"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_005",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "warehouse_address",
+          "canonical": "6563 Harborwyn Road, Building B, Eugene, OR 97401"
+        },
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://orders.fairtrail.example.com/warehouses/atx/bin-audit"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_006",
+      "correct_entities": 5,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "ship_to_address",
+          "canonical": "6736 Ivyford Street, Unit L4, Amherst, MA 01002"
+        },
+        {
+          "type": "url",
+          "role": "subscription_url",
+          "canonical": "https://billing.fairtrail.example.net/subscriptions/box-438/current"
+        },
+        {
+          "type": "time",
+          "role": "delivery_window",
+          "canonical": "4:09-5:09 PM PT"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_007",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "tracking_url",
+          "canonical": "https://tracking.meridianlog.example.org/parcels/MER-1323"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_008",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "return_portal_url",
+          "canonical": "https://returns.parcelnest.besimple.com/rma/PN-1357/label"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_009",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://inventory.cartdock.example.com/stockroom/BAY-3/exceptions"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_010",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "warranty_url",
+          "canonical": "https://warranty.supplydock.example.com/claims/screen-1391"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_011",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "warehouse_address",
+          "canonical": "7601 Norridge Way, Unit T7, New York, NY 10024"
+        },
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://inventory.cargoplaza.example.net/counts/SEA-25/reorder"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_012",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "ship_to_address",
+          "canonical": "7774 Oakmere Plaza, Suite 181, El Paso, TX 79912"
+        },
+        {
+          "type": "url",
+          "role": "subscription_url",
+          "canonical": "https://subscriptions.cloudwharf.example.org/accounts/box-714/window"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_013",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "postal_address",
+          "role": "ship_to_address",
+          "canonical": "7947 Pineholt Boulevard, Suite 644, Evanston, IL 60201"
+        },
+        {
+          "type": "url",
+          "role": "tracking_url",
+          "canonical": "https://tracking.stockvault.example.net/orders/SV-1493"
+        },
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-OLV-4832"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_014",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "return_portal_url",
+          "canonical": "https://return.packriver.example.org/portal/RMA-1493"
+        },
+        {
+          "type": "product_code",
+          "role": "serial_number",
+          "canonical": "SN-7KX-9042"
+        },
+        {
+          "type": "spelled_sequence",
+          "role": "serial_suffix_spelling",
+          "canonical": "L D V 1 1 1"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_015",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://inventory.supplydock.example.com/warehouse/denver-1527"
+        },
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-HX9-4L"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_016",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "warranty_url",
+          "canonical": "https://warranty.frostline.example.net/claims/freezer-1561"
+        },
+        {
+          "type": "product_code",
+          "role": "model_number",
+          "canonical": "MDL-LUNA-73"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_017",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "item_code",
+          "canonical": "ITM-CBL-210"
+        },
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://inventory.harborstock.example.org/aisles/WZ-37/shortages"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_018",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "subscription_url",
+          "canonical": "https://subscriptions.tradelane.example.com/accounts/TL-1629/shipments"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_019",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "tracking_url",
+          "canonical": "https://tracking.cartparts.besimple.ai/orders/CP-1663"
+        },
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-RVR-2049"
+        },
+        {
+          "type": "spelled_sequence",
+          "role": "recipient_name_spelling",
+          "canonical": "A R L O S A G E"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_020",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "return_portal_url",
+          "canonical": "https://returns.harborstock.example.com/rma/HS-1697/photos"
+        },
+        {
+          "type": "spelled_sequence",
+          "role": "serial_suffix_spelling",
+          "canonical": "O S W 1 1 4"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_021",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "bin_location",
+          "canonical": "BIN-C14-S2"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_022",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "warranty_url",
+          "canonical": "https://warranty.partgrid.example.org/claims/hinge-1765"
+        },
+        {
+          "type": "acronym_or_initialism",
+          "role": "warranty_status",
+          "canonical": "WTY-OPEN"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_023",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "item_code",
+          "canonical": "ITM-VALVE-63"
+        },
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://inventory.shelfrun.example.net/audit/WZ-64"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_024",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "subscription_url",
+          "canonical": "https://subscriptions.cityloom.example.org/accounts/CL-1833/boxes"
+        },
+        {
+          "type": "product_code",
+          "role": "item_code",
+          "canonical": "ITM-BOX-537"
+        },
+        {
+          "type": "spelled_sequence",
+          "role": "recipient_name_spelling",
+          "canonical": "E Z R A P E N N"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_025",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "tracking_url",
+          "canonical": "https://tracking.trailmarker.example.com/orders/TM-1867"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_026",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "return_portal_url",
+          "canonical": "https://returns.shelfrun.example.net/rma/SR-1901"
+        },
+        {
+          "type": "acronym_or_initialism",
+          "role": "return_reason_code",
+          "canonical": "RMA-MIS"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_027",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://inventory.cartparts.example.org/stock/bin-D9-18"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_028",
+      "correct_entities": 0,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "warranty_url",
+          "canonical": "https://warranty.canyonparts.example.com/claims/pump-1969"
+        },
+        {
+          "type": "product_code",
+          "role": "device_serial",
+          "canonical": "DEV-VENT-44"
+        },
+        {
+          "type": "product_code",
+          "role": "model_number",
+          "canonical": "MDL-AERO-19"
+        },
+        {
+          "type": "acronym_or_initialism",
+          "role": "warranty_status",
+          "canonical": "WTY-CLOSED"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_029",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "item_code",
+          "canonical": "ITM-HOSE-44"
+        },
+        {
+          "type": "url",
+          "role": "inventory_url",
+          "canonical": "https://inventory.lakeroute.example.net/counts/west-2105"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_030",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "subscription_url",
+          "canonical": "https://subscriptions.baycart.besimple.com/accounts/BC-2037/renewal"
+        },
+        {
+          "type": "product_code",
+          "role": "item_code",
+          "canonical": "ITM-CART-12"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_031",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "tracking_url",
+          "canonical": "https://tracking.spareshelf.example.net/orders/SS-2071"
+        },
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-PRK-319"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_032",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "return_portal_url",
+          "canonical": "https://returns.lakeroute.example.org/rma/LR-2105/inspection"
+        },
+        {
+          "type": "acronym_or_initialism",
+          "role": "return_reason_code",
+          "canonical": "RMA-WRONG"
+        },
+        {
+          "type": "product_code",
+          "role": "serial_number",
+          "canonical": "SN-K8R-2001"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_033",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-TOTE-640"
+        },
+        {
+          "type": "product_code",
+          "role": "bin_location",
+          "canonical": "BIN-E2-11"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_034",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "acronym_or_initialism",
+          "role": "warranty_status",
+          "canonical": "WTY-PENDING"
+        },
+        {
+          "type": "product_code",
+          "role": "device_serial",
+          "canonical": "DEV-KETTLE-12"
+        },
+        {
+          "type": "product_code",
+          "role": "model_number",
+          "canonical": "MDL-VR-127"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_035",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "item_code",
+          "canonical": "ITM-LABEL-09"
+        },
+        {
+          "type": "acronym_or_initialism",
+          "role": "warehouse_zone",
+          "canonical": "COLD2"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_036",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "acronym_or_initialism",
+          "role": "shipping_method",
+          "canonical": "GND"
+        },
+        {
+          "type": "product_code",
+          "role": "item_code",
+          "canonical": "ITM-LINER-233"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_037",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "retail_logistics_order_038",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "serial_number",
+          "canonical": "SN-DV8-2349"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_039",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-DV8-2349"
+        },
+        {
+          "type": "product_code",
+          "role": "bin_location",
+          "canonical": "BIN-F3-07"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_040",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "acronym_or_initialism",
+          "role": "warranty_status",
+          "canonical": "WTY-REVIEW"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_041",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "retail_logistics_order_042",
+      "correct_entities": 7,
+      "total_entities": 7,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "retail_logistics_order_043",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-INK-2639"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_044",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "serial_number",
+          "canonical": "SN-PB7-2697"
+        },
+        {
+          "type": "currency_amount",
+          "role": "refund_amount",
+          "canonical": "$129.99"
+        }
+      ]
+    },
+    {
+      "audio_id": "retail_logistics_order_045",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_001",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "invoice_file",
+          "canonical": "receipts/stripe/ch_8492.json"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_002",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "receipt_file",
+          "canonical": "returns/RMA-2910/photo_2.jpg"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_003",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "budget_file",
+          "canonical": "finance/budgets/ops_q3.xlsx"
+        },
+        {
+          "type": "spelled_sequence",
+          "role": "department_name_spelling",
+          "canonical": "L I O W A R D"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_004",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_005",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "tax_file",
+          "canonical": "efile/state/ca_return_441.json"
+        },
+        {
+          "type": "spelled_sequence",
+          "role": "entity_name_spelling",
+          "canonical": "P R I Y A N O L L"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_006",
+      "correct_entities": 8,
+      "total_entities": 8,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_007",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "invoice_file",
+          "canonical": "invoices/exports/northwind_april.json"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_008",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "receipt_file",
+          "canonical": "receipts/chargebacks/ch_9081.jpg"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_009",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "acronym_or_initialism",
+          "role": "cost_center",
+          "canonical": "FP&A"
+        },
+        {
+          "type": "file_path",
+          "role": "budget_file",
+          "canonical": "budgets/field_ops/q3_variance.xlsx"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_010",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "payroll_file",
+          "canonical": "payroll/exports/week_42.tsv"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_011",
+      "correct_entities": 2,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "tax_file",
+          "canonical": "tax/filings/oregon_q4.json"
+        },
+        {
+          "type": "code_symbol",
+          "role": "tax_rule_key",
+          "canonical": "state_surtax_rate"
+        },
+        {
+          "type": "version",
+          "role": "tax_schema_version",
+          "canonical": "v3.14.4"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_012",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "version",
+          "role": "portfolio_version",
+          "canonical": "v5.16.26"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_013",
+      "correct_entities": 1,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "invoice_file",
+          "canonical": "invoices/may/INV-48291.pdf"
+        },
+        {
+          "type": "code_symbol",
+          "role": "ledger_key",
+          "canonical": "cash_receipt_batch"
+        },
+        {
+          "type": "version",
+          "role": "billing_system_version",
+          "canonical": "v5.16.46"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_014",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "environment_variable",
+          "role": "payment_env_var",
+          "canonical": "PAYMENT_GATEWAY_KEY"
+        },
+        {
+          "type": "command",
+          "role": "lookup_command",
+          "canonical": "grep -R \"CLM-42A\" logs/"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_015",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "budget_file",
+          "canonical": "planning/capex/BR-4820.csv"
+        },
+        {
+          "type": "code_symbol",
+          "role": "budget_key",
+          "canonical": "dept_capex_limit"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_016",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_017",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "tax_file",
+          "canonical": "forms/w9/vendor_1902.pdf"
+        },
+        {
+          "type": "reference_id",
+          "role": "filing_reference",
+          "canonical": "941X-OR-2026-Q2"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_018",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "statement_file",
+          "canonical": "statements/wires/western_april.csv"
+        },
+        {
+          "type": "reference_id",
+          "role": "transfer_reference",
+          "canonical": "WIRE/NY-884029"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_019",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_020",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "environment_variable",
+          "role": "payment_env_var",
+          "canonical": "CARD_VAULT_ENV"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_021",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_022",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "payroll_case",
+          "canonical": "PR-05-17-6420"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_023",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "code_symbol",
+          "role": "tax_rule_key",
+          "canonical": "apportionment_ratio"
+        },
+        {
+          "type": "reference_id",
+          "role": "filing_reference",
+          "canonical": "TAX-CA-SUI-5529"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_024",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "rebalance_command",
+          "canonical": "python rebalance.py --portfolio PRT-4821"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_025",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "export_command",
+          "canonical": "node tools/export.js --format csv"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_026",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "cli_flag",
+          "role": "dispute_flag",
+          "canonical": "--reason-code"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_027",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "budget_request",
+          "canonical": "CAPEX-NW-0826"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_028",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "payroll_export_command",
+          "canonical": "python payroll/export.py --period 2026-10"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_029",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "cli_flag",
+          "role": "tax_flag",
+          "canonical": "--efile-check"
+        },
+        {
+          "type": "reference_id",
+          "role": "filing_reference",
+          "canonical": "FILE-1099-NEC-8044"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_030",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "cli_flag",
+          "role": "rebalance_flag",
+          "canonical": "--target-allocation"
+        },
+        {
+          "type": "reference_id",
+          "role": "transfer_reference",
+          "canonical": "XFER-APR26-0914"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_031",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "invoice_id",
+          "canonical": "INV-2026-0418"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_032",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "receipt_file",
+          "canonical": "receipts/travel/meal_1845.jpg"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_033",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_034",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "employee_id",
+          "canonical": "EID-74-2189"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_035",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_036",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "transfer_reference",
+          "canonical": "FEDREF-77710-44"
+        },
+        {
+          "type": "file_path",
+          "role": "statement_file",
+          "canonical": "statements/audit/cash_recon.pdf"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_037",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "invoice_id",
+          "canonical": "INV-MAY-77501"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "customer_account",
+          "canonical": "CUST-04-778129"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_038",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "receipt_file",
+          "canonical": "receipts/refunds/rma_2041.png"
+        }
+      ]
+    },
+    {
+      "audio_id": "finance_billing_039",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "finance_billing_040",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "employee_id",
+          "canonical": "EMP-NYC-04291"
+        },
+        {
+          "type": "reference_id",
+          "role": "payroll_case",
+          "canonical": "WAGE-CASE-3902"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_001",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_002",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_003",
+      "correct_entities": 5,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "domain_term",
+          "role": "clinical_diagnosis",
+          "canonical": "severe hyperkalemia"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_004",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_005",
+      "correct_entities": 5,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "file_path",
+          "role": "preauth_form_path",
+          "canonical": "claims/prior-auth/member_8302.json"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_006",
+      "correct_entities": 5,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "patient_name_spelling",
+          "canonical": "O L I N W A R D"
+        },
+        {
+          "type": "email_address",
+          "role": "patient_email",
+          "canonical": "tali.sol@access-mail.example.org"
+        },
+        {
+          "type": "file_path",
+          "role": "portal_log_path",
+          "canonical": "logins/portal/login-2026-05-06.jsonl"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_007",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "patient_name_spelling",
+          "canonical": "P I A R O O K"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_008",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_009",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_010",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_011",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "member_id",
+          "canonical": "MBR-CA-44092"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_012",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "portal_ticket",
+          "canonical": "PT-LOGIN-4408"
+        },
+        {
+          "type": "email_address",
+          "role": "patient_email",
+          "canonical": "galen.fox@data.besimple.ai"
+        },
+        {
+          "type": "time",
+          "role": "login_time",
+          "canonical": "12:20 PM PT"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_013",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_014",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_015",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "lab_order_id",
+          "canonical": "LR-CK-1180"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_016",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_017",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "product_code",
+          "role": "procedure_code",
+          "canonical": "CPT-93000"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_018",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "patient_email",
+          "canonical": "dara.yost+portal@patientmail.example.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_019",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "patient_name_spelling",
+          "canonical": "O R L A R E L L"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_020",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "spelled_sequence",
+          "role": "provider_name_spelling",
+          "canonical": "A N I L P R Y C E"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_021",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "lab_order_id",
+          "canonical": "LAB-RR-2026-771"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_022",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_023",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_024",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "portal_ticket",
+          "canonical": "PORT-RESET-2186"
+        },
+        {
+          "type": "email_address",
+          "role": "patient_email",
+          "canonical": "mila.arden+clinic@clinicmail.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_025",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_026",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_027",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_028",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_029",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_030",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "patient_email",
+          "canonical": "noah.reed+lab@healthmail.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_031",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_032",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "member_id",
+          "canonical": "HCN-CA-1198"
+        }
+      ]
+    },
+    {
+      "audio_id": "healthcare_admin_033",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_034",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "healthcare_admin_035",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "preauth_id",
+          "canonical": "PA-2026-731"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_001",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "case_number",
+          "canonical": "24-CV-1182"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_002",
+      "correct_entities": 1,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "claim_number",
+          "canonical": "CLM-GL-2026-1842"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "POL-HO3-CA-88421"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_003",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "AUTO-NY-7710-04"
+        },
+        {
+          "type": "reference_id",
+          "role": "endorsement_request",
+          "canonical": "END-HO3-7712"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_004",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_005",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "compliance_case",
+          "canonical": "CMP-HIPAA-042"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "APP-CA-772904"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_006",
+      "correct_entities": 8,
+      "total_entities": 8,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_007",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_008",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "claim_number",
+          "canonical": "AUTO-CA-7749"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_009",
+      "correct_entities": 2,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "POL-GL-26-118"
+        },
+        {
+          "type": "reference_id",
+          "role": "endorsement_request",
+          "canonical": "POL-END-0426-A"
+        },
+        {
+          "type": "currency_amount",
+          "role": "premium_change",
+          "canonical": "$347.50"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_010",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_011",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_012",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "benefits_case",
+          "canonical": "SNAP-26-1184"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "APP-OR-55Q1"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_013",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "case_number",
+          "canonical": "3:26-CV-01877"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_014",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "BOP-5091-AZ"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_015",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "POL-UM-7742"
+        },
+        {
+          "type": "reference_id",
+          "role": "endorsement_request",
+          "canonical": "ENDORSE-CA-119"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_016",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "time",
+          "role": "hearing_time",
+          "canonical": "2:15 PM CT"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_017",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "CASEAPP-7710"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_018",
+      "correct_entities": 3,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "benefits_case",
+          "canonical": "SSI-REDET-4092"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "A-2026-88421"
+        },
+        {
+          "type": "currency_amount",
+          "role": "monthly_benefit",
+          "canonical": "$1248.14"
+        },
+        {
+          "type": "date",
+          "role": "eligibility_date",
+          "canonical": "April 12, 2027"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_019",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "phone_number",
+          "role": "client_phone",
+          "canonical": "475-555-0155"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_020",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_021",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_022",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "docket_number",
+          "canonical": "DCK-OR-1180"
+        },
+        {
+          "type": "reference_id",
+          "role": "exhibit_label",
+          "canonical": "EXHIBIT-C-9"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_023",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "compliance_case",
+          "canonical": "CASE-FOIA-884"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "APP-TX-4098"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_024",
+      "correct_entities": 6,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "BEN-APPL-1190"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_025",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "case_number",
+          "canonical": "CIV-2025-7784"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_026",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_027",
+      "correct_entities": 0,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "FLOOD-09-8841"
+        },
+        {
+          "type": "reference_id",
+          "role": "endorsement_request",
+          "canonical": "E-RIDER-26-04"
+        },
+        {
+          "type": "date",
+          "role": "effective_date",
+          "canonical": "September 5, 2027"
+        },
+        {
+          "type": "currency_amount",
+          "role": "premium_change",
+          "canonical": "$30.70"
+        },
+        {
+          "type": "percentage",
+          "role": "rate_change",
+          "canonical": "6.3%"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_028",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_029",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "compliance_case",
+          "canonical": "SEC-REG-144A"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "AID-WA-73004"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_030",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "benefits_case",
+          "canonical": "MEDI-CAL-51Q"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "APP-Q51-2026"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_031",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "legal_insurance_government_032",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "CYB-4402-Q"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_033",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "POL-WA-771904"
+        },
+        {
+          "type": "reference_id",
+          "role": "endorsement_request",
+          "canonical": "END-BOP-9013"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_034",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "docket_number",
+          "canonical": "DKT-NTC-3902"
+        },
+        {
+          "type": "reference_id",
+          "role": "exhibit_label",
+          "canonical": "EX-L-44"
+        }
+      ]
+    },
+    {
+      "audio_id": "legal_insurance_government_035",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "compliance_case",
+          "canonical": "CMP-FINRA-09"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "applicant_id",
+          "canonical": "BENE-8840-Z"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_001",
+      "correct_entities": 1,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "registration_id",
+          "canonical": "REG-2026-FA-0831"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "student_id",
+          "canonical": "SID-2026-77104"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_002",
+      "correct_entities": 3,
+      "total_entities": 3,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "education_workplace_003",
+      "correct_entities": 4,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "facilities_ticket",
+          "canonical": "FAC-REQ-7782"
+        },
+        {
+          "type": "domain_term",
+          "role": "facilities_service",
+          "canonical": "air handler preventive maintenance"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_004",
+      "correct_entities": 2,
+      "total_entities": 3,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "training_record",
+          "canonical": "TRN-SAFETY-0426"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_005",
+      "correct_entities": 5,
+      "total_entities": 6,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "url",
+          "role": "meeting_url",
+          "canonical": "https://meetings.opsyard.example.com/meeting-url/1221"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_006",
+      "correct_entities": 3,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "helpdesk_ticket",
+          "canonical": "HELP-EDU-9251"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "employee_id",
+          "canonical": "STAFF-CA-3198"
+        },
+        {
+          "type": "email_address",
+          "role": "requester_email",
+          "canonical": "rafi-keel@staffpost.example.net"
+        },
+        {
+          "type": "product_code",
+          "role": "asset_tag",
+          "canonical": "IT-CHROME-4412"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_007",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "registration_id",
+          "canonical": "CRN-11842"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_008",
+      "correct_entities": 0,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "employee_id",
+          "canonical": "EMP-UX-5520"
+        },
+        {
+          "type": "reference_id",
+          "role": "hr_case",
+          "canonical": "I-9-REVIEW-204"
+        },
+        {
+          "type": "spelled_sequence",
+          "role": "employee_name_spelling",
+          "canonical": "N O R A Q U I L L"
+        },
+        {
+          "type": "email_address",
+          "role": "employee_email",
+          "canonical": "yani.brooks@inbox-route.example.org"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_009",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "education_workplace_010",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "education_workplace_011",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "meeting_id",
+          "canonical": "ROOM-120B-BOOK"
+        },
+        {
+          "type": "url",
+          "role": "meeting_url",
+          "canonical": "https://meetings.schoolbridge.example.com/meeting-url/1425"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_012",
+      "correct_entities": 3,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "helpdesk_ticket",
+          "canonical": "HD-WIFI-4410"
+        },
+        {
+          "type": "email_address",
+          "role": "requester_email",
+          "canonical": "evan-pryce@campusrelay.example.com"
+        },
+        {
+          "type": "product_code",
+          "role": "asset_tag",
+          "canonical": "AV-PRJ-7720"
+        },
+        {
+          "type": "time",
+          "role": "support_window",
+          "canonical": "7:42-8:42 AM MT"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_013",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "registration_id",
+          "canonical": "ADD-DROP-77K"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_014",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "employee_id",
+          "canonical": "EMP-OR-8840"
+        },
+        {
+          "type": "email_address",
+          "role": "employee_email",
+          "canonical": "kei.omar@staffloop.example.net"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_015",
+      "correct_entities": 4,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "facilities_ticket",
+          "canonical": "HVAC-BLDG-C-91"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_016",
+      "correct_entities": 2,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "training_record",
+          "canonical": "CERT-OSHA-118"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "employee_id",
+          "canonical": "WORKDAY-11762"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_017",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "meeting_id",
+          "canonical": "CAL-INV-8840"
+        },
+        {
+          "type": "url",
+          "role": "meeting_url",
+          "canonical": "https://meetings.workgrid.example.com/meeting-url/1621"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_018",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "helpdesk_ticket",
+          "canonical": "SIS-TKT-771"
+        },
+        {
+          "type": "email_address",
+          "role": "requester_email",
+          "canonical": "reva-cove@learningloop.example.org"
+        },
+        {
+          "type": "product_code",
+          "role": "asset_tag",
+          "canonical": "FAC-KIOSK-118"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_019",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "education_workplace_020",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "employee_email",
+          "canonical": "xavi.quell@voice.besimple.com"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_021",
+      "correct_entities": 5,
+      "total_entities": 5,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "education_workplace_022",
+      "correct_entities": 3,
+      "total_entities": 4,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "employee_id",
+          "canonical": "STAFF-BLDG7-15"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_023",
+      "correct_entities": 3,
+      "total_entities": 5,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "meeting_id",
+          "canonical": "MTG-QBR-2026"
+        },
+        {
+          "type": "url",
+          "role": "meeting_url",
+          "canonical": "https://admin.campusgrid.example.net/meeting-url/1833"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_024",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "email_address",
+          "role": "requester_email",
+          "canonical": "carmen.desk+records@schoolmail.example.net"
+        },
+        {
+          "type": "acronym_or_initialism",
+          "role": "support_queue",
+          "canonical": "SQ80"
+        }
+      ]
+    },
+    {
+      "audio_id": "education_workplace_025",
+      "correct_entities": 4,
+      "total_entities": 4,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "dense_mixed_stress_001",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "kubectl cordon node-17 --dry-run=server"
+        },
+        {
+          "type": "port_number",
+          "role": "affected_port",
+          "canonical": "27910"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_002",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "order_id",
+          "canonical": "ORD-893-44B"
+        },
+        {
+          "type": "product_code",
+          "role": "serial_number",
+          "canonical": "SN-9NN-377"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_003",
+      "correct_entities": 4,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "member_id",
+          "canonical": "MBR-TX-65009"
+        },
+        {
+          "type": "reference_id",
+          "role": "claim_number",
+          "canonical": "CLM-MED-8842"
+        },
+        {
+          "type": "reference_id",
+          "role": "preauth_id",
+          "canonical": "PA-ORTHO-1180"
+        },
+        {
+          "type": "product_code",
+          "role": "procedure_code",
+          "canonical": "CPT-99213"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_004",
+      "correct_entities": 7,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "POL-LA-44018"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_005",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "change_request",
+          "canonical": "CHG-INC-4410"
+        },
+        {
+          "type": "reference_id",
+          "role": "invoice_id",
+          "canonical": "AP-INV-4402"
+        },
+        {
+          "type": "command",
+          "role": "cutover_command",
+          "canonical": "./cutover.sh --window tonight"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_006",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "tracking_id",
+          "canonical": "9400-1000-0000-8842-1107"
+        },
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-RVR-493"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_007",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "iptables -A INPUT -s 10.41.8.9 -j DROP -m comment --comment INC-3033"
+        },
+        {
+          "type": "ip_address",
+          "role": "affected_ip",
+          "canonical": "192.0.2.37"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_008",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "tracking_id",
+          "canonical": "1Z-7710-WA-42"
+        },
+        {
+          "type": "product_code",
+          "role": "serial_number",
+          "canonical": "SN-ZT9-0725"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_009",
+      "correct_entities": 7,
+      "total_entities": 7,
+      "task_success": true,
+      "missed": []
+    },
+    {
+      "audio_id": "dense_mixed_stress_010",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "case_number",
+          "canonical": "CASE-LA-26-184"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "CGL-8842-77"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_011",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "invoice_id",
+          "canonical": "INV-7741-APR"
+        },
+        {
+          "type": "command",
+          "role": "cutover_command",
+          "canonical": "./cutover.sh --window tonight --ticket CHG-6059"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_012",
+      "correct_entities": 5,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "warehouse_claim",
+          "canonical": "WHS-CLM-7742"
+        },
+        {
+          "type": "product_code",
+          "role": "sku",
+          "canonical": "SKU-DV4-0841"
+        },
+        {
+          "type": "product_code",
+          "role": "lot_number",
+          "canonical": "LOT-24B-899"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_013",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "incident_id",
+          "canonical": "SEV2-INC-7710"
+        },
+        {
+          "type": "command",
+          "role": "mitigation_command",
+          "canonical": "iptables -A INPUT -s 10.41.8.9 -j DROP -m comment --comment INC-8100"
+        },
+        {
+          "type": "time",
+          "role": "incident_time",
+          "canonical": "2:44 PM PT"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_014",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "order_id",
+          "canonical": "WEB-CL-7710"
+        },
+        {
+          "type": "reference_id",
+          "role": "return_id",
+          "canonical": "RMA-WH2-441"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_015",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "account_or_record_number",
+          "role": "medical_record_number",
+          "canonical": "CHART-006521"
+        },
+        {
+          "type": "reference_id",
+          "role": "preauth_id",
+          "canonical": "PA-MRI-4402"
+        },
+        {
+          "type": "reference_id",
+          "role": "appointment_id",
+          "canonical": "APPT-JUL11-330"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_016",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "docket_number",
+          "canonical": "DCK-SEA-884"
+        },
+        {
+          "type": "account_or_record_number",
+          "role": "policy_number",
+          "canonical": "POL-SEA-2026-09"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_017",
+      "correct_entities": 4,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "change_request",
+          "canonical": "CHG-PAY-2026-07"
+        },
+        {
+          "type": "reference_id",
+          "role": "invoice_id",
+          "canonical": "INV-2026-0918"
+        },
+        {
+          "type": "command",
+          "role": "cutover_command",
+          "canonical": "./cutover.sh --window tonight --ticket CHG-3185"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_018",
+      "correct_entities": 6,
+      "total_entities": 8,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "warehouse_claim",
+          "canonical": "WHC-DAMAGE-09"
+        },
+        {
+          "type": "currency_amount",
+          "role": "claim_amount",
+          "canonical": "$3201.91"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_019",
+      "correct_entities": 5,
+      "total_entities": 7,
+      "task_success": false,
+      "missed": [
+        {
+          "type": "reference_id",
+          "role": "incident_id",
+          "canonical": "INC-2026-05-441"
+        },
+        {
+          "type": "time",
+          "role": "incident_time",
+          "canonical": "4:09 PM PT"
+        }
+      ]
+    },
+    {
+      "audio_id": "dense_mixed_stress_020",
+      "correct_entities": 8,
+      "total_entities": 8,
+      "task_success": true,
+      "missed": []
+    }
+  ],
+  "artifacts": {
+    "bucket": null,
+    "manifest": null,
+    "ctem_report": null,
+    "judge_responses": null
+  }
+}
