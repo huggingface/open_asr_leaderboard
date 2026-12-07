@@ -230,7 +230,7 @@ def parse_args() -> Namespace:
         parser.error(
             "Expected finite 0 < min_audio_seconds <= opt_audio_seconds <= max_audio_seconds."
         )
-    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path):
+    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         parser.error(
             "Do not truncate a chunked dataset: WER requires complete parent sessions."
         )
@@ -669,7 +669,7 @@ def main() -> None:
         extra_fields = None
         if is_vcb:
             extra_fields = {key: results[key] for key in voice_code_bench.MANIFEST_KEYS}
-        elif data_utils.is_chunked_dataset(args.dataset_path):
+        elif data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
             extra_fields = {key: results[key] for key in data_utils.CHUNK_METADATA_KEYS}
 
         manifest = Path(

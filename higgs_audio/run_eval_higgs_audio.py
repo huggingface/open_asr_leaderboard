@@ -148,7 +148,7 @@ def main(args):
         remove_columns=["audio"],
     )
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
 
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb

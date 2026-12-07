@@ -45,7 +45,7 @@ FILLER_PATTERNS = {
         r"e+h+",     # eh, ehh
         r"h+m+",     # hm, hmm, hhm
         r"h+u+m+",   # hum, humm
-        r"m{2,}",    # mm, mmm
+        r"m{3,}",    # mmm, mmmm ("mm" stays: messieurs, millimètres)
         r"m+h+m*",   # mh, mhm, mmhm
         r"p+f+",     # pf, pff, pfff
         r"be+n",     # ben, been
@@ -61,19 +61,38 @@ FILLER_PATTERNS = {
 # ("14h30" -> "quatorzehtrente", "1er" -> "uner").
 _FR_VOWELS = "aàâäæeéèêëiîïoôöœuùûüyhAÀÂÄÆEÉÈÊËIÎÏOÔÖŒUÙÛÜYH"
 FRENCH_SPOKEN_FORMS = [
-    # Clock times: "14h30", "14 h 30", "14h".
-    (re.compile(r"\b(\d{1,2})\s?h\s?(\d{2})\b"), r"\1 heures \2"),
-    (re.compile(r"\b(\d{1,2})\s?h\b"), r"\1 heures"),
     # Percent: "10 %", "10%", "pourcent" -> "pour cent".
     (re.compile(r"\s*%"), " pour cent"),
     (re.compile(r"\bpourcent\b", re.IGNORECASE), "pour cent"),
     # Spoken reductions before a consonant ("j'suis" -> "je suis"); the standard
-    # elision before a vowel or h ("j'ai", "l'heure", "l'œuvre") stays.
+    # elision before a vowel, an h or a number ("j'ai", "l'heure", "l'œuvre",
+    # "l'11 mai" read "l'onze mai") stays.
     (
-        re.compile(rf"\b(j|c|d|qu|n|s|m|t|l)'(?![{_FR_VOWELS}])", re.IGNORECASE),
+        re.compile(rf"\b(j|c|d|qu|n|s|m|t|l)'(?![{_FR_VOWELS}\d])", re.IGNORECASE),
         lambda m: {"qu": "que"}.get(m.group(1).lower(), m.group(1).lower() + "e") + " ",
     ),
 ]
+# Typographic apostrophes, read as "'" by the rules above ("j’suis").
+FRENCH_APOSTROPHES = str.maketrans({"\u2019": "'", "\u02bc": "'"})
+# Clock times: "14h30", "14 h 30", "14H30", "1h". The hour is written out here,
+# feminine and with "heure" in the singular for 0 and 1 ("une heure", "vingt et
+# une heures"), as a spelled-out reference reads; the minutes are left to the
+# number step.
+FRENCH_CLOCK_TIME = re.compile(r"\b(\d{1,2})\s?[hH](?:\s?(\d{2}))?\b")
+
+
+def _french_clock_time(match):
+    hours = int(match.group(1))
+    words = num2words.num2words(hours, lang="fr").replace("-", " ")
+    if words.endswith("un"):
+        words += "e"
+    words += " heure" if hours <= 1 else " heures"
+    return f"{words} {match.group(2)}" if match.group(2) else words
+
+
+# Languages whose num2words output joins a number's parts with hyphens that the
+# spelled-out reference loses to the base normalization.
+NUMBER_HYPHENS_AS_SPACES = {"fr"}
 # Digit ordinals: "1er" / "1re" / "1ère", then "2e", "2ème", "2nd"...
 FRENCH_FIRST_ORDINALS = re.compile(r"\b1(er|re|ère)\b")
 FRENCH_ORDINALS = re.compile(r"\b(\d+)(e|è|ème|eme|nd|nde)\b")
@@ -97,6 +116,8 @@ FRENCH_TITLES = {
 }
 _FRENCH_TITLES_PATTERN = re.compile(r"(?<!\S)(" + "|".join(FRENCH_TITLES) + r")(?!\S)")
 def french_spoken_forms(text):
+    text = text.translate(FRENCH_APOSTROPHES)
+    text = FRENCH_CLOCK_TIME.sub(_french_clock_time, text)
     for pattern, replacement in FRENCH_SPOKEN_FORMS:
         text = pattern.sub(replacement, text)
     text = FRENCH_FIRST_ORDINALS.sub(
@@ -158,12 +179,13 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
         # Join space-separated thousand groups (e.g. "10 000" -> "10000")
         text = re.sub(r"(\d)\s+(\d{3})\b", r"\1\2", text)
 
-        # Convert remaining digit sequences to words. num2words joins the parts of
-        # a number with hyphens ("quatre-vingt-dix-sept"), which the base
+        # Convert remaining digit sequences to words. In French, num2words joins the
+        # parts of a number with hyphens ("quatre-vingt-dix-sept"), which the base
         # normalization has already turned into spaces in the spelled-out form.
         def _replace(m):
             try:
-                return num2words.num2words(int(m.group()), lang=lang).replace("-", " ")
+                words = num2words.num2words(int(m.group()), lang=lang)
+                return words.replace("-", " ") if lang in NUMBER_HYPHENS_AS_SPACES else words
             except Exception:
                 return m.group()
 
@@ -300,9 +322,20 @@ def is_chunked_dataset(dataset_path, config_name=None):
     return _chunked_config(dataset_path, config_name) is not None
 
 
+def requested_config(args):
+    """The dataset config a run asks for: --config_name, or --dataset in the scripts
+    that name the config that way (load_data passes it to load_dataset)."""
+    return getattr(args, "config_name", None) or getattr(args, "dataset", None)
+
+
 def load_chunked_data(args, config_name=None):
-    """Load a chunked dataset, attaching each chunk's parent transcript as `text`."""
+    """Load a chunked dataset, attaching each chunk's parent transcript as `text`.
+
+    config_name is the config of args.dataset_path that holds the chunks (None for
+    a repo that holds only chunks, such as Earnings22-Cleaned-AA-chunked).
+    """
     config = _chunked_config(args.dataset_path, config_name)
+    chunks_config = config_name if config["config_name"] else None
 
     parent_dataset = load_dataset(
         config["parent_dataset_path"], split=args.split, token=True
@@ -310,7 +343,7 @@ def load_chunked_data(args, config_name=None):
     parent_text = {sample["id"]: get_text(sample) for sample in parent_dataset}
 
     dataset = load_dataset(
-        args.dataset_path, config["config_name"], split=args.split, token=True
+        args.dataset_path, chunks_config, split=args.split, token=True
     )
 
     # Audio is not referenced by the metadata file, so fetch it separately.
@@ -345,7 +378,7 @@ def load_data(args):
 
     if voice_code_bench.is_voice_code_bench(args.dataset_path):
         return voice_code_bench.load_data(args)
-    config_name = getattr(args, "dataset", None)
+    config_name = requested_config(args)
     if is_chunked_dataset(args.dataset_path, config_name):
         return load_chunked_data(args, config_name)
     
