@@ -55,8 +55,9 @@ MODEL_CONFIGS=(
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# "eslo-telephony fr" and "accueil-ubs fr" (French telephony) are standalone
-# single-config repos too (BrunoHays/eslo-telephony-fr, BrunoHays/accueil-ubs-fr);
+# "eslo-telephony fr" and "accueil-ubs fr" (French telephony calls) use the
+# "chunked" config of the standalone repos BrunoHays/eslo-telephony-fr and
+# BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
     "fleurs de"
@@ -122,14 +123,14 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             CONFIG_ARG="--language=${LANGUAGE}"
             CONFIG_NAME="(none)"
         elif [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
-            # Standalone single-config French telephony repos — no --config_name.
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks).
             if [[ "$DATASET" == "eslo-telephony" ]]; then
                 JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
             else
                 JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
             fi
-            CONFIG_ARG="--language=${LANGUAGE}"
-            CONFIG_NAME="(none)"
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"

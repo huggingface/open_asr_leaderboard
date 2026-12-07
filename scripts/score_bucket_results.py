@@ -87,7 +87,7 @@ ML_EXTRA_FAMILIES = {"fr": ["ml_fr_telephony"]}
 # Standalone single-config repos (manifest names do not follow "<prefix>_<lang>_test"):
 # {language: (table label, [(column label, substring of the manifest name)])}.
 ML_EXTRA_TABLES = {
-    "fr": ("telephony", [("ESLO Telephony", "eslo-telephony-fr"), ("Accueil UBS", "accueil-ubs-fr")]),
+    "fr": ("telephony", [("ESLO Telephony", "eslo-telephony-fr_chunked"), ("Accueil UBS", "accueil-ubs-fr_chunked")]),
 }
 
 

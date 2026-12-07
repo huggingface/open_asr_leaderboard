@@ -820,17 +820,17 @@ def score_results(
         )
         FAMILY_CONFIGS.append((f"ml_{lang}", f"_{lang}_test", header, col_map))
 
-    # French telephony (call-center) sets: standalone single-config repos
-    # (BrunoHays/eslo-telephony-fr, BrunoHays/accueil-ubs-fr), so their results
-    # files do not follow the `<dataset>_<lang>_test` pattern of the families above.
+    # French telephony (call-center) sets: the "chunked" config of the standalone repos
+    # BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr, so their results files
+    # do not follow the `<dataset>_<lang>_test` pattern of the families above.
     FAMILY_CONFIGS.append(
         (
             "ml_fr_telephony",
             None,
             "model,RTFx,ESLO Telephony WER,Accueil UBS WER",
             {
-                "eslo-telephony-fr": ("ESLO Telephony WER", None),
-                "accueil-ubs-fr": ("Accueil UBS WER", None),
+                "eslo-telephony-fr_chunked": ("ESLO Telephony WER", None),
+                "accueil-ubs-fr_chunked": ("Accueil UBS WER", None),
             },
         )
     )
