@@ -27,7 +27,7 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
 # job (so normalizer changes take effect without updating the HF Space).
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
@@ -35,6 +35,19 @@ MODEL_CONFIGS=(
     "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi"
     "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi"
     "vinai/PhoWhisper-large             64 vi"
+    # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
+    # Each model is evaluated only on its own language. Models with Whisper's tokenizer
+    # (is_multilingual=True) get language/task from this script; models with a
+    # language-specific tokenizer (fr, hy, hi, zh) carry language/task in their generation_config.
+    "BuzzASR/german                     64 de"
+    "BuzzASR/french                     64 fr"
+    "BuzzASR/italian                    64 it"
+    "BuzzASR/spanish                    64 es"
+    "BuzzASR/portuguese                 64 pt"
+    "BuzzASR/dutch                      64 nl"
+    "BuzzASR/armenian                   64 hy"
+    "BuzzASR/hindi                      64 hi"
+    "BuzzASR/mandarin                   64 zh"
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──

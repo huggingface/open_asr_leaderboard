@@ -27,6 +27,8 @@ DATASET_CONFIGS=(
     "mls nl ${ML_DATASET_PATH} mls_nl default ${ML_CONCURRENCY}"
     "fleurs zh ${ML_DATASET_PATH} fleurs_zh fleurs ${ML_CONCURRENCY}"
     "aishell1 zh ${ML_DATASET_PATH} aishell1_zh default ${ML_CONCURRENCY}"
+    "fleurs vi ${ML_DATASET_PATH} fleurs_vi fleurs ${ML_CONCURRENCY}"
+    "mcv vi ${ML_DATASET_PATH} mcv_vi default ${ML_CONCURRENCY}"
     "monsoon hi VoiceArena/Monsoon_hi_test - monsoon_hi ${ML_CONCURRENCY}"
 )
 

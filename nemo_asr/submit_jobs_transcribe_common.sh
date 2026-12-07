@@ -71,6 +71,9 @@ submit_hf_job() {
     local job_name=${safe_label//[._]/-}
     local log_file="${SUBMISSION_LOG_DIR}/${safe_label}.log"
     local namespace_args=()
+    local startup_timeout=1800
+    # The FP8 FlashInfer kernel build can exceed the standard startup timeout.
+    [[ "$MODEL_ID" == *-FP8 ]] && startup_timeout=5400
     [[ -n "${ORG_NAME}" ]] && namespace_args=(--namespace "${ORG_NAME}")
 
     hf jobs run \
@@ -82,7 +85,7 @@ submit_hf_job() {
         --env TOKENIZERS_PARALLELISM=false \
         --env MODEL_ID="${MODEL_ID}" \
         --env SPECULATIVE="${SPECULATIVE}" \
-        --env SERVER_START_TIMEOUT_S="${SERVER_START_TIMEOUT_S:-1800}" \
+        --env SERVER_START_TIMEOUT_S="${SERVER_START_TIMEOUT_S:-$startup_timeout}" \
         "${namespace_args[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
         "hf.co/spaces/${SPACE}" \
