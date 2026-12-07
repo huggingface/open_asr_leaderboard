@@ -34,7 +34,7 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Chinese
+# German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Turkish
 # all others are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
     "fleurs de"
@@ -55,6 +55,7 @@ DATASET_CONFIGS=(
     "mls it"
     "mls pt"
     "mls nl"
+    "fleurs tr"
 )
 
 # ── Submit one job per model/dataset/language combination ───────────────────

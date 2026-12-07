@@ -54,6 +54,7 @@ DATASET_CONFIGS=(
     "mls it"
     "mls pt"
     "mls nl"
+    "fleurs tr"
 )
 
 # Optional: restrict this run to specific datasets and/or languages, matched
