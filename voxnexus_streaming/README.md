@@ -36,12 +36,13 @@ and uses 1.5s final tail padding. Its encoder uses 48 output frames per step and
 192 left-context frames at the highest-rate encoder stack (C48/L192). The graph
 input has 109 feature frames and advances 96 frames per step. Requested batch
 size is 256; final batches and native-ready subsets may be smaller. One inference
-thread and one warmup batch are used.
+thread and one warmup batch are used. Warmup uses 3.2 seconds of synthetic
+silence, independent of the test data, and is excluded from RTFx timing.
 
 `protocol.json` pins the model, datasets, official evaluation sources, and runtime
 files. The official loader, normalizer, scorer, and BF16 judge are unmodified.
-The maximum H200 batch size was not separately swept; acceptance of batch 256
-is requested as an exception to the maximum-batch guideline.
+The reported runs use batch 256 (an upper bound for offline subgroups); this is
+not a claim that 256 is the maximum H200 batch size.
 
 ## Reproduction
 
@@ -55,14 +56,19 @@ hf auth login
 bash voxnexus_streaming/submit_jobs.sh --dry-run
 ```
 
-Accept the model terms using the account that will run the evaluation. Build and
-push an image to your registry, then use its immutable digest:
+The public [HF evaluation Space](https://huggingface.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval) hosts the shared Docker build and both evaluation configurations. Its CPU app
+only serves configuration files; evaluations run as separate H200 Jobs. The
+launcher defaults to `hf.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval:latest`.
+Both modes use the same dependency image; the launcher supplies the selected
+mode's pinned protocol and runtime to the Job.
+
+Accept the model terms using the account that will run the evaluation. For an
+immutable image reference, pull the public Space image and capture its digest:
 
 ```bash
-docker build -t ghcr.io/YOUR-ORG/voxnexus-asr:release voxnexus
-docker push ghcr.io/YOUR-ORG/voxnexus-asr:release
-docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/YOUR-ORG/voxnexus-asr:release
-export VOXNEXUS_IMAGE=ghcr.io/YOUR-ORG/voxnexus-asr@sha256:YOUR_DIGEST
+export SPACE_IMAGE=hf.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval:latest
+docker pull "$SPACE_IMAGE"
+export VOXNEXUS_IMAGE="$(docker inspect --format='{{index .RepoDigests 0}}' "$SPACE_IMAGE")"
 export ORG_NAME=YOUR_ORG
 export RESULTS_BUCKET=YOUR_ORG/YOUR_BUCKET
 export HF_TOKEN
@@ -75,5 +81,8 @@ and be writable. `--dry-run` checks the local payload; `--dry-run --check-online
 also checks Hub access metadata. Reuse the same run directory to observe a saved
 Job instead of submitting another one. For an uncertain submission, inspect the
 saved intent and reconcile the Job ID before resuming.
+
+Alternatively, build the same image with `docker build -t YOUR_IMAGE voxnexus`,
+push it to your registry, and set `VOXNEXUS_IMAGE` to its immutable digest.
 
 Organization: [X](https://x.com/VoxNexusAI) · [LinkedIn](https://www.linkedin.com/company/voxnexus-ai/posts/).

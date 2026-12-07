@@ -42,6 +42,8 @@ class ProtocolTests(unittest.TestCase):
         payload = json.loads(result.stdout)
         self.assertEqual(payload["mode"], "streaming")
         self.assertEqual(payload["jobs_submitted"], 0)
+        self.assertEqual(payload["image"]["reference"],
+                         "hf.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval:latest")
 
     def test_cross_mode_batch_policies_are_rejected(self):
         for mode, policy in [("offline", "fixed"), ("streaming", "length_safe")]:

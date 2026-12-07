@@ -3,6 +3,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PACKAGE_DIR="${VOXNEXUS_PACKAGE_DIR:-${SCRIPT_DIR}}"
 WORK_DIR="${VOXNEXUS_RUN_DIR:-${PACKAGE_DIR}/results}"
+# Public HF Space shared by the offline and streaming configurations.
+export VOXNEXUS_IMAGE="${VOXNEXUS_IMAGE:-hf.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval:latest}"
 ARGS=()
 DRY_RUN=0
 CHECK_ONLINE=0
