@@ -282,26 +282,28 @@ def normalize(batch):
 
 # Chunked datasets provide one reference transcript per parent session instead of
 # one per chunk. Maps the chunked dataset (repo, or "repo:config" when the chunks
-# are a config of the parent repo) to the repo holding the transcripts.
+# are a config of the parent repo) to the repo holding the transcripts. audio_dir is
+# the folder of the chunks' audio files when the metadata does not hold the audio,
+# None when the chunks carry it in an `audio` column.
 CHUNKED_DATASETS = {
     "artificialanalysis/earnings22-cleaned-aa-chunked": {
         "parent_dataset_path": "ArtificialAnalysis/Earnings22-Cleaned-AA",
         "config_name": None,
         "audio_dir": "audio",
     },
-    # French telephony calls (20 s to 5 min): their "chunked" config splits them on
-    # Silero VAD pauses into chunks of at most 30 s (scripts/make_vad_chunked_dataset.py)
+    # French telephony calls (20 s to 5 min): their "chunked" config cuts them in
+    # Silero VAD pauses into chunks shorter than 30 s (scripts/make_vad_chunked_dataset.py)
     # so that models limited to 30 s inputs (Whisper, ...) can transcribe them. The
     # default config of the same repo holds the full calls and their transcripts.
     "brunohays/eslo-telephony-fr:chunked": {
         "parent_dataset_path": "BrunoHays/eslo-telephony-fr",
         "config_name": "chunked",
-        "audio_dir": "chunked/audio",
+        "audio_dir": None,
     },
     "brunohays/accueil-ubs-fr:chunked": {
         "parent_dataset_path": "BrunoHays/accueil-ubs-fr",
         "config_name": "chunked",
-        "audio_dir": "chunked/audio",
+        "audio_dir": None,
     },
 }
 
@@ -346,13 +348,6 @@ def load_chunked_data(args, config_name=None):
         args.dataset_path, chunks_config, split=args.split, token=True
     )
 
-    # Audio is not referenced by the metadata file, so fetch it separately.
-    audio_root = snapshot_download(
-        repo_id=args.dataset_path,
-        repo_type="dataset",
-        allow_patterns=[f"{config['audio_dir']}/*"],
-    )
-
     missing = sorted(set(dataset["parent_id"]) - set(parent_text))
     if missing:
         raise ValueError(
@@ -360,13 +355,26 @@ def load_chunked_data(args, config_name=None):
             f"id(s) {missing}. The chunked and parent datasets are out of sync."
         )
 
-    def attach_audio_and_text(sample):
-        sample["audio"] = os.path.join(
-            audio_root, config["audio_dir"], sample["file_name"]
+    audio_root = None
+    if config["audio_dir"] is not None:
+        # Audio is not referenced by the metadata file, so fetch it separately.
+        audio_root = snapshot_download(
+            repo_id=args.dataset_path,
+            repo_type="dataset",
+            allow_patterns=[f"{config['audio_dir']}/*"],
         )
+
+    def attach_audio_and_text(sample):
+        if audio_root is not None:
+            sample["audio"] = os.path.join(
+                audio_root, config["audio_dir"], sample["file_name"]
+            )
         sample["text"] = parent_text[sample["parent_id"]]
         return sample
 
+    if audio_root is None:
+        # The chunks carry their audio: leave it undecoded while the text is attached.
+        dataset = dataset.cast_column("audio", Audio(decode=False))
     dataset = dataset.map(attach_audio_and_text, load_from_cache_file=False)
     dataset = dataset.cast_column("audio", Audio())
 
