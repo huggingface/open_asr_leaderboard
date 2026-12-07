@@ -36,7 +36,7 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
 # job (so normalizer changes take effect without updating the HF Space).
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size" ───────────────────────────────────────────
 MODEL_IDs=(
@@ -46,7 +46,7 @@ MODEL_IDs=(
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Hindi
+# German, French, Italian, Spanish, Portuguese, Dutch, Hindi, Vietnamese
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all others are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
@@ -56,11 +56,13 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs vi"
     "mcv de"
     "mcv es"
     "mcv fr"
     "mcv it"
     "mcv nl"
+    "mcv vi"
     "mls es"
     "mls fr"
     "mls it"
@@ -98,6 +100,10 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
+        ATTN_ARG=""
+        # Use the attention backend from the Vietnamese H200 rerun.
+        [[ "$LANGUAGE" == "vi" ]] && ATTN_ARG="--attn_implementation=eager"
+
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
@@ -119,6 +125,7 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
                     --device=0 \
                     --batch_size=${BATCH_SIZE} \
                     --max_eval_samples=-1 \
+                    ${ATTN_ARG} \
                     --max_new_tokens=${MAX_NEW_TOKENS} &&
                 mkdir -p /results/${MODEL_FOLDER} &&
                 cp results/*.jsonl /results/${MODEL_FOLDER}/

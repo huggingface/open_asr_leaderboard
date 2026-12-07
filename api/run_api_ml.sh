@@ -81,6 +81,7 @@ DATASET_CONFIGS=(
 # LANGUAGES filters whatever DATASETS left by language, matched against the
 # second field. E.g.:
 #   DATASETS="HF_English_Private_Set" MODEL="modulate/vfast 25" bash <this script>
+#   DATASETS="fleurs:vi mcv:vi" MODEL="provider/model 8" bash <this script>
 #   LANGUAGES="nl" MODEL="modulate/multilingual 25" bash <this script>
 #   DATASETS="fleurs mcv" LANGUAGES="nl de" bash <this script>
 #   DATASETS="fleurs:de mls:it" bash <this script>
