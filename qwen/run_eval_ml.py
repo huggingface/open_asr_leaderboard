@@ -21,6 +21,7 @@ LANGUAGE_NAMES = {
     "pt": "Portuguese",
     "nl": "Dutch",
     "zh": "Chinese",
+    "tr": "Turkish",
 }
 
 def main(args):

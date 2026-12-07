@@ -26,6 +26,7 @@ MODEL_LANGUAGE_CODES = {
     "nl": "nld",
     "hy": "hye",
     "hi": "hin",
+    "tr": "tur",
 }
 
 

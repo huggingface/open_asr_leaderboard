@@ -32,8 +32,8 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh"
-    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh tr"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh tr"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer
     # (is_multilingual=True) get language/task from this script; models with a
@@ -50,7 +50,7 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi
+# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Turkish
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
@@ -75,6 +75,7 @@ DATASET_CONFIGS=(
     "mls pt"
     "mls nl"
     "monsoon hi"
+    "fleurs tr"
 )
 
 # Optional: restrict this run to specific datasets and/or languages, matched

@@ -55,6 +55,7 @@ DATASET_CONFIGS=(
     "fleurs zh"
     "aishell1 zh"
     "monsoon hi"
+    "fleurs tr"
 )
 
 # Optional: restrict this run to specific datasets and/or languages, matched

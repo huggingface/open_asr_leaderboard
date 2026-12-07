@@ -798,6 +798,7 @@ def score_results(
         "hi": ["Monsoon"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
+        "tr": ["fleurs"],
     }
     ML_DATASET_LABELS = {
         "fleurs": "FLEURS",
