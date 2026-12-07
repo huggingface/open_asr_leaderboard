@@ -66,7 +66,7 @@ Accept the model terms using the account that will run the evaluation. For an
 immutable image reference, pull the public Space image and capture its digest:
 
 ```bash
-export SPACE_IMAGE=hf.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval:latest
+export SPACE_IMAGE=registry.hf.space/voxnexusai-open-asr-leaderboard-voxnexus-en-eval:latest
 docker pull "$SPACE_IMAGE"
 export VOXNEXUS_IMAGE="$(docker inspect --format='{{index .RepoDigests 0}}' "$SPACE_IMAGE")"
 export ORG_NAME=YOUR_ORG
