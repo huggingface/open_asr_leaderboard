@@ -18,6 +18,7 @@ MODEL_CONFIGS=(
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
     # "assembly/universal-3-5-pro    4"
+    # "eesi-ai/nur-v1                2"
     # "elevenlabs/scribe_v2          8"
     # "revai/machine                 4"
     # "revai/fusion                  4"
@@ -36,6 +37,8 @@ MODEL_CONFIGS=(
     # "gladia/solaria-3             20"
     # "meta/muse-voice-transcribe    8"
     # "meta/muse-voice-transcribe-streaming    8"
+    # "mistral/voxtral-mini-transcribe-3       8"
+    # "mistral/voxtral-small-transcribe-3      8"
     # "soniox/stt-async-v5           20"
     # "gemini/gemini-3.5-transcribe  8"
     # "sophea/asr-k1                 16"
@@ -47,6 +50,8 @@ MODEL_CONFIGS=(
     # "SperoAI/odesa-1-pro             8"
     # "SperoAI/odesa-1-fast            8"
     # "SperoAI/odesa-1-mini            8"
+    # "lokutor/conv-2.0              8"
+    # "gabsy/gabsy-ear               8"
 )
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
@@ -130,6 +135,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             # SPGISpeech references remove some repetitions, so disable Azure's verbatim prompt.
             PROMPT_ARG="--prompt="
         fi
+        if [[ "$MODEL_ID" == "gabsy/gabsy-ear" && "$DATASET" == "spgispeech" ]]; then
+            # SPGISpeech references leave out repetitions and filler words: Gabsy's clean transcript mode.
+            PROMPT_ARG="--prompt=clean"
+        fi
 
         docker run --rm \
             --user "$(id -u):$(id -g)" \
@@ -147,10 +156,12 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e META_FILE_MODE="${META_FILE_MODE:-}" \
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
             -e META_STREAMING_PACE="${META_STREAMING_PACE:-}" \
+            -e MISTRAL_API_KEY="${MISTRAL_API_KEY:-}" -e MISTRAL_API_URL="${MISTRAL_API_URL:-}" \
             -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
             -e ASSEMBLYAI_API_KEY="${ASSEMBLYAI_API_KEY:-}" \
+            -e EESI_API_KEY="${EESI_API_KEY:-}" -e EESI_API_URL="${EESI_API_URL:-}" \
             -e ELEVENLABS_API_KEY="${ELEVENLABS_API_KEY:-}" \
             -e FONADA_API_KEY="${FONADA_API_KEY:-}" \
             -e REVAI_API_KEY="${REVAI_API_KEY:-}" \
@@ -160,6 +171,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SMALLESTAI_API_KEY="${SMALLESTAI_API_KEY:-}" \
             -e RESON8_API_KEY="${RESON8_API_KEY:-}" \
             -e AZURE_API_KEY="${AZURE_API_KEY:-}" \
+            -e LOKUTOR_API_KEY="${LOKUTOR_API_KEY:-}" \
             -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" \
             -e SPRAG_API_KEY="${SPRAG_API_KEY:-}" \
             -e SPRAG_BASE_URL="${SPRAG_BASE_URL:-}" \
@@ -167,6 +179,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e OPUSCLIP_API_KEY="${OPUSCLIP_API_KEY:-}" -e OPUSCLIP_API_URL="${OPUSCLIP_API_URL:-}" \
             -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
+            -e GABSY_API_KEY="${GABSY_API_KEY:-}" -e GABSY_API_URL="${GABSY_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \

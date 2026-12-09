@@ -24,6 +24,7 @@ class MicrosoftAzureProvider(APIProvider):
         "pt": "pt-PT",
         "nl": "nl-NL",
         "zh": "zh-CN",
+        "vi": "vi-VN",
         "hi": "hi-IN",
         "hy": "hy-AM",
     }

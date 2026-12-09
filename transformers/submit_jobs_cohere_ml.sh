@@ -26,7 +26,7 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
 # job (so normalizer changes take effect without updating the HF Space).
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 MODEL_CONFIGS=(
     "CohereLabs/cohere-transcribe-03-2026      64"
@@ -42,11 +42,13 @@ DATASET_CONFIGS=(
     "fleurs nl"
     "fleurs zh"
     "aishell1 zh"
+    "fleurs vi"
     "mcv de"
     "mcv es"
     "mcv fr"
     "mcv it"
     "mcv nl"
+    "mcv vi"
     "mls es"
     "mls fr"
     "mls it"
