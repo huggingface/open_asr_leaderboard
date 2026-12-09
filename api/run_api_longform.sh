@@ -17,6 +17,7 @@ fi
 MODEL_CONFIGS=(
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-5-pro    4"
+    # "assembly/assemblyai-stt-3-7   4"
     # "elevenlabs/scribe_v2          2"
     # "reson8/resonant-1             4"
     # "OtterAI/speech-v3.1          6"
