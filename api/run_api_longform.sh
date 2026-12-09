@@ -20,6 +20,7 @@ MODEL_CONFIGS=(
     # "elevenlabs/scribe_v2          2"
     # "reson8/resonant-1             4"
     # "OtterAI/speech-v3.1          6"
+    # "yoob/yoob-asr-pro-v1          2"
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────
