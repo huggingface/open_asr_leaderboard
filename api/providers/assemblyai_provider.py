@@ -5,6 +5,12 @@ import assemblyai as aai
 
 from . import APIProvider, PermanentError, register
 
+# Transcription mode (the checklist's one per-dataset exception), for assemblyai-stt-3-7 only: verbatim by default
+# (the model's API default, disfluencies=true: keeps repetitions, stutters, false starts and filler words); prompt
+# "clean" sets disfluencies=false (the convention of SPGISpeech's references). run_api.sh sets it for spgispeech only.
+# Otherwise the model takes no prompt.
+MODE_VARIANTS = {"assemblyai-stt-3-7"}
+
 
 @register("assembly")
 class AssemblyAIProvider(APIProvider):
@@ -15,9 +21,18 @@ class AssemblyAIProvider(APIProvider):
         sample: dict,
         use_url: bool = False,
         language: str = "en",
+        prompt: Optional[str] = None,
     ) -> str:
         aai.settings.api_key = os.getenv("ASSEMBLYAI_API_KEY")
         transcriber = aai.Transcriber()
+
+        if prompt not in (None, ""):
+            if model_variant not in MODE_VARIANTS or prompt != "clean":
+                raise PermanentError(
+                    f"assembly/{model_variant} takes no prompt other than the transcription mode 'clean'"
+                    if model_variant in MODE_VARIANTS
+                    else f"assembly/{model_variant} takes no prompt"
+                )
 
         # Models like "universal-3-pro" use the newer speech_models (list) API
         MULTI_MODEL_VARIANTS = {"universal-3-pro", "universal-3-5-pro", "assemblyai-stt-3-7"}
@@ -26,6 +41,8 @@ class AssemblyAIProvider(APIProvider):
                 speech_models=[model_variant],
                 language_code=language,
             )
+            if model_variant in MODE_VARIANTS:
+                config.disfluencies = prompt != "clean"
         else:
             config = aai.TranscriptionConfig(
                 speech_model=model_variant,
