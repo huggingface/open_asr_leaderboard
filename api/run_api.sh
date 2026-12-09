@@ -47,6 +47,9 @@ MODEL_CONFIGS=(
     # "p99lab/audrey-1                 64"
     # "opusclip/steno-v1-preview     32"
     # "yoob/yoob-asr-pro-v1          16"
+    # "SperoAI/odesa-1-pro             8"
+    # "SperoAI/odesa-1-fast            8"
+    # "SperoAI/odesa-1-mini            8"
     # "lokutor/conv-2.0              8"
     # "gabsy/gabsy-ear               8"
 )
@@ -175,6 +178,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e P99LAB_API_KEY="${P99LAB_API_KEY:-}" -e P99LAB_API_URL="${P99LAB_API_URL:-}" \
             -e OPUSCLIP_API_KEY="${OPUSCLIP_API_KEY:-}" -e OPUSCLIP_API_URL="${OPUSCLIP_API_URL:-}" \
             -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
+            -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e GABSY_API_KEY="${GABSY_API_KEY:-}" -e GABSY_API_URL="${GABSY_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \

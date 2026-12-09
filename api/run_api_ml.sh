@@ -34,6 +34,7 @@ MODEL_CONFIGS=(
     # "meta/muse-voice-transcribe-streaming    8"
     # "sprag/symphony                8"
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
+    # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
 )
 
@@ -209,6 +210,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e REVAI_API_KEY="${REVAI_API_KEY:-}" \
             -e SOPHEA_API_KEY="${SOPHEA_API_KEY:-}" -e SOPHEA_API_URL="${SOPHEA_API_URL:-}" \
             -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
+            -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e SPEECHMATICS_API_KEY="${SPEECHMATICS_API_KEY:-}" \
             -e AQUAVOICE_API_KEY="${AQUAVOICE_API_KEY:-}" \
             -e ZOOM_API_KEY="${ZOOM_API_KEY:-}" \

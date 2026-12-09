@@ -64,6 +64,7 @@ from . import (
     microsoft_azure_provider,
     mistral_provider,
     modulate_provider,
+    odesa_provider,
     openai_provider,
     opusclip_provider,
     otterai_provider,

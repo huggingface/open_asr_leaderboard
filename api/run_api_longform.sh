@@ -19,6 +19,7 @@ MODEL_CONFIGS=(
     # "assembly/universal-3-5-pro    4"
     # "elevenlabs/scribe_v2          2"
     # "reson8/resonant-1             4"
+    # "SperoAI/odesa-1-pro             4"
     # "OtterAI/speech-v3.1          6"
 )
 
@@ -80,6 +81,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e RESON8_API_KEY="${RESON8_API_KEY:-}" \
             -e AZURE_API_KEY="${AZURE_API_KEY:-}" \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
+            -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL -e OTTERAI_LONG_FORM=1 \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
