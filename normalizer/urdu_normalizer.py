@@ -32,7 +32,7 @@ class UrduTextNormalizer:
             return ""
         text = unicodedata.normalize("NFKC", str(value)).lower().translate(_LETTER_MAP)
         result = []
-        for char in text:
+        for index, char in enumerate(text):
             if char in _CONTROL_AS_SPACE:
                 result.append(" ")
                 continue
@@ -44,6 +44,14 @@ class UrduTextNormalizer:
             category = unicodedata.category(char)
             if category.startswith("M"):  # vowels and Quranic annotation marks
                 continue
+            if char in {"-", "\u2212", ".", "\u066b"} and text[index + 1 : index + 2].isdecimal():
+                if char in {"-", "\u2212"}:
+                    if not result or result[-1].isspace():
+                        result.append("-")
+                        continue
+                elif index > 0 and text[index - 1].isdecimal():
+                    result.append(".")
+                    continue
             if category.startswith("P") or category.startswith("S") or category.startswith("C"):
                 result.append(" ")
                 continue

@@ -38,3 +38,25 @@ def test_urdu_idempotent_and_script_preservation():
 def test_urdu_retains_hamza_and_distinguishes_bari_yeh():
     n = UrduTextNormalizer()
     assert n("مسئلہ اور گئے") == "مسئلہ اور گئے"
+
+
+def test_urdu_preserves_the_sign_of_a_negative_number():
+    n = UrduTextNormalizer()
+    assert n("−۵") == "-5"
+    assert n("۵") == "5"
+    assert n("درجہ (-۵)") == "درجہ -5"
+    assert n("-5") == "-5"
+
+
+def test_urdu_preserves_decimal_separators_between_digits():
+    n = UrduTextNormalizer()
+    assert n("۳٫۵") == n("3.5") == "3.5"
+    assert n("3 5") == "3 5"
+    assert n("−۳٫۵٪") == "-3.5"
+
+
+def test_urdu_keeps_range_and_ordinal_tokenization():
+    n = UrduTextNormalizer()
+    assert n("3-5") == "3 5"
+    assert n("11ویں") == "11ویں"
+    assert n("درجہ -") == "درجہ"
