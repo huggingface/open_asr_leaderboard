@@ -57,7 +57,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1             16"
     # "reson8/resonant-1-flash       16"
     # "reson8/rumble-2               16"
-    # "odesa/odesa-1-pro             8"
+    # "SperoAI/odesa-1-pro             8"
 )
 
 # ── Datasets: "name split [dataset_path]" ─────────────────────────────────────

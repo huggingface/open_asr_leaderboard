@@ -33,7 +33,7 @@ MODEL_CONFIGS=(
     # "meta/muse-voice-transcribe-streaming    8"
     # "sprag/symphony                8"
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
-    # "odesa/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
+    # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
 )
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"

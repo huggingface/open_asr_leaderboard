@@ -19,7 +19,7 @@ MODEL_CONFIGS=(
     # "assembly/universal-3-5-pro    4"
     # "elevenlabs/scribe_v2          2"
     # "reson8/resonant-1             4"
-    # "odesa/odesa-1-pro             4"
+    # "SperoAI/odesa-1-pro             4"
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────

@@ -59,7 +59,7 @@ def _chunk_bounds(audio: np.ndarray) -> list[int]:
     return bounds
 
 
-@register("odesa")
+@register("SperoAI")
 class OdesaProvider(APIProvider):
     def _post(
         self,
@@ -119,8 +119,8 @@ class OdesaProvider(APIProvider):
             raise ValueError("ODESA_API_KEY environment variable not set")
         if model_variant not in VARIANT_MODELS:
             raise PermanentError(
-                f"Unknown Odesa model 'odesa/{model_variant}'. Known: "
-                + ", ".join(f"odesa/{m}" for m in VARIANT_MODELS)
+                f"Unknown Odesa model 'SperoAI/{model_variant}'. Known: "
+                + ", ".join(f"SperoAI/{m}" for m in VARIANT_MODELS)
             )
 
         if use_url:

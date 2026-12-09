@@ -44,9 +44,9 @@ MODEL_CONFIGS=(
     # "p99lab/audrey-1                 64"
     # "opusclip/steno-v1-preview     32"
     # "yoob/yoob-asr-pro-v1          16"
-    # "odesa/odesa-1-pro             8"
-    # "odesa/odesa-1-fast            8"
-    # "odesa/odesa-1-mini            8"
+    # "SperoAI/odesa-1-pro             8"
+    # "SperoAI/odesa-1-fast            8"
+    # "SperoAI/odesa-1-mini            8"
 )
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
