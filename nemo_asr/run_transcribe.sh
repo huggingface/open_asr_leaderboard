@@ -20,7 +20,7 @@ MODEL_REVISION="$(PYTHONPATH="${SCRIPT_DIR}:${PYTHONPATH:-}" "${PYTHON_BIN}" -c 
 if [[ "${MODEL_ID}" == *-FP8 ]]; then
     MODEL_CACHE_DIR="${MODEL_CACHE_DIR:-/tmp/transcribe-model-fp8}"
     GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.85}"
-    MAX_NUM_SEQS="${MAX_NUM_SEQS:-64}"
+    MAX_NUM_SEQS="${MAX_NUM_SEQS:-192}"
     LIMIT_MM_PER_PROMPT='{"audio":{"count":1,"length":57600000}}'
     export VLLM_DISABLED_KERNELS="${VLLM_DISABLED_KERNELS:-FlashInferFP8ScaledMMLinearKernel}"
 else
