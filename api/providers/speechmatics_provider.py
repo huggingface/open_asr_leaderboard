@@ -1,10 +1,29 @@
+"""Speechmatics batch transcription via the speechmatics-batch SDK.
+
+Jobs are submitted with synchronous transcription (``wait``): the server holds
+the request open and returns the transcript in the same response, so a short
+clip needs a single round trip. Jobs still running when the wait elapses, such
+as long-form recordings, fall back to polling.
+"""
+
 import os
+import threading
 from typing import Optional
 
-from speechmatics.models import ConnectionSettings, BatchTranscriptionConfig, FetchData
-from speechmatics.batch_client import BatchClient
-from httpx import HTTPStatusError
-from requests_toolbelt import MultipartEncoder
+from speechmatics.batch import (
+    AuthenticationError,
+    BatchError,
+    Client,
+    FetchData,
+    FormatType,
+    JobConfig,
+    JobError,
+    JobStatus,
+    JobType,
+    TranscriptionConfig,
+    TransportError,
+)
+from speechmatics.batch import TimeoutError as SpeechmaticsTimeoutError
 
 from . import APIProvider, PermanentError, register
 
@@ -12,6 +31,55 @@ from . import APIProvider, PermanentError, register
 LANGUAGE_CODES = {
     "zh": "cmn",
 }
+
+# Multilingual models: they take language "multi" with the expected language as
+# a hint, and apply smart formatting by default (they accept enable_entities only
+# for advanced entity detection).
+MULTILINGUAL_MODELS = {"melia-1"}
+
+# How long the submit request may block waiting for the job to finish (capped server-side).
+SYNC_WAIT_SECONDS = 60
+
+# Overall limit when polling after the sync wait. Long-form recordings run up to
+# about an hour, which the SDK's default timeout of one hour does not leave room for.
+JOB_TIMEOUT_SECONDS = 3 * 3600
+
+# A single client is shared by all worker threads, so that requests reuse pooled
+# connections instead of opening a new TLS connection for every sample.
+_client: Optional[Client] = None
+_client_lock = threading.Lock()
+
+
+def _get_client(api_key: str) -> Client:
+    global _client
+    with _client_lock:
+        if _client is None:
+            _client = Client(api_key=api_key)
+        return _client
+
+
+def _transcription_config(model: str, language: str) -> TranscriptionConfig:
+    language = LANGUAGE_CODES.get(language, language)
+    if model in MULTILINGUAL_MODELS:
+        return TranscriptionConfig(
+            model=model, language="multi", language_hints=[language]
+        )
+    return TranscriptionConfig(model=model, language=language, enable_entities=True)
+
+
+def _status_code(error: Exception) -> Optional[int]:
+    """HTTP status code of the transport error behind an SDK error, if any."""
+    cause = error.__cause__
+    return cause.status_code if isinstance(cause, TransportError) else None
+
+
+def _fetch_failed(client: Client, job_id: str) -> bool:
+    """Whether a job failed because Speechmatics could not download its audio URL."""
+    try:
+        errors = client.get_job_info(job_id, wait=0).errors
+    except Exception:
+        return False
+    return bool(errors) and "failed to fetch file" in errors[-1].message
 
 
 @register("speechmatics")
@@ -28,63 +96,44 @@ class SpeechmaticsProvider(APIProvider):
         if not api_key:
             raise ValueError("SPEECHMATICS_API_KEY environment variable not set")
 
-        settings = ConnectionSettings(
-            url="https://asr.api.speechmatics.com/v2", auth_token=api_key
+        audio_url = sample["row"]["audio"][0]["src"] if use_url else None
+        config = JobConfig(
+            type=JobType.TRANSCRIPTION,
+            fetch_data=FetchData(url=audio_url) if audio_url else None,
+            transcription_config=_transcription_config(model_variant, language),
         )
-        with BatchClient(settings) as client:
-            config = BatchTranscriptionConfig(
-                language=LANGUAGE_CODES.get(language, language),
-                enable_entities=True,
-                operating_point=model_variant,
+
+        client = _get_client(api_key)
+        job_id = None
+        try:
+            job = client.submit_job(
+                None if audio_url else audio_file_path,
+                config=config,
+                wait=SYNC_WAIT_SECONDS,
+                format_type=FormatType.TXT,
             )
+            job_id = job.id
 
-            job_id = None
-            audio_url = None
-            try:
-                if use_url:
-                    audio_url = sample["row"]["audio"][0]["src"]
-                    config.fetch_data = FetchData(url=audio_url)
-                    multipart_data = MultipartEncoder(
-                        fields={"config": config.as_config().encode("utf-8")}
-                    )
-                    response = client.send_request(
-                        "POST",
-                        "jobs",
-                        data=multipart_data.to_string(),
-                        headers={"Content-Type": multipart_data.content_type},
-                    )
-                    job_id = response.json()["id"]
-                else:
-                    job_id = client.submit_job(audio_file_path, config)
+            if job.status == JobStatus.DONE:
+                if job.transcript is not None:
+                    return job.transcript
+                return client.get_transcript(job_id, format_type=FormatType.TXT)
 
-                transcript = client.wait_for_completion(
-                    job_id, transcription_format="txt"
-                )
-                return transcript
-            except HTTPStatusError as e:
-                if e.response.status_code == 401:
-                    raise ValueError(
-                        "Invalid Speechmatics API credentials"
-                    ) from e
-                elif e.response.status_code == 400:
-                    raise ValueError(
-                        f"Speechmatics API responded with 400 Bad request: {e.response.text}"
-                    )
-                raise e
-            except Exception as e:
-                if job_id is not None:
-                    status = client.check_job_status(job_id)
-                    if (
-                        audio_url is not None
-                        and "job" in status
-                        and "errors" in status["job"]
-                        and isinstance(status["job"]["errors"], list)
-                        and len(status["job"]["errors"]) > 0
-                    ):
-                        errors = status["job"]["errors"]
-                        if "message" in errors[-1] and "failed to fetch file" in errors[-1]["message"]:
-                            raise PermanentError(f"could not fetch URL {audio_url}, not retrying") from e
-
-                raise Exception(
-                    f"Speechmatics transcription failed: {str(e)}"
+            return client.wait_for_completion(
+                job_id, format_type=FormatType.TXT, timeout=JOB_TIMEOUT_SECONDS
+            )
+        except AuthenticationError as e:
+            raise ValueError("Invalid Speechmatics API credentials") from e
+        except BatchError as e:
+            if _status_code(e) == 400:
+                # The API rejected the job (Bad request): retrying the same request cannot succeed.
+                raise PermanentError(
+                    f"Speechmatics API responded with 400 Bad request: {e.__cause__}"
                 ) from e
+            raise RuntimeError(f"Speechmatics API error: {e}") from e
+        except (JobError, SpeechmaticsTimeoutError) as e:
+            if audio_url and job_id and _fetch_failed(client, job_id):
+                raise PermanentError(
+                    f"Could not fetch URL {audio_url}, not retrying"
+                ) from e
+            raise RuntimeError(f"Speechmatics transcription failed: {e}") from e

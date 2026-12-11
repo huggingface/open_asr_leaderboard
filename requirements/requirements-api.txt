@@ -1,7 +1,6 @@
 dotenv
-speechmatics-python
+speechmatics-batch>=1.2.0
 assemblyai
 openai
 elevenlabs
 rev-ai
-requests-toolbelt
