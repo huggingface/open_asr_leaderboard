@@ -6,6 +6,7 @@ from datasets import Audio, IterableDataset, load_dataset
 from huggingface_hub import snapshot_download
 from normalizer import (
     ArmenianTextNormalizer,
+    NepaliTextNormalizer,
     BasicMultilingualTextNormalizer,
     EnglishTextNormalizer,
 )
@@ -44,6 +45,7 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
         super().__init__(remove_diacritics)
         self._language_normalizers = {
             "hy": ArmenianTextNormalizer(),
+            "ne": NepaliTextNormalizer(),
             "zh": ChineseTextNormalizer(),
         }
         # Pre-compile filler patterns. Each filler word is passed through the

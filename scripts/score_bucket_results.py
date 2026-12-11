@@ -53,7 +53,7 @@ from normalizer.eval_utils import (
 )
 
 # Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon) benchmarks.
-ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi"]
+ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ne"]
 
 # Dataset families selectable via --family, and the language each is scored with.
 # Families not listed in FAMILY_LANGUAGES are scored with the English normalizer;
@@ -79,6 +79,7 @@ ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # Chinese on FLEURS and AISHELL-1 (with CER, see CER_LANGUAGES).
 ML_SEPARATE_LANGUAGES = {
     "hi": [("Monsoon", "Monsoon")],
+    "ne": [("ne_fleurs", "ne_np")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
 }
 
@@ -95,9 +96,9 @@ def _language_row(model_results: dict, language: str, datasets: list):
     """(per-dataset WERs, average WER, pooled RTFx) of one language, or None."""
     wers, timed = [], []
     for _label, prefix in datasets:
-        match = next(
-            (v for k, v in model_results.items() if f"{prefix}_{language}_test" in k), None
-        )
+        manifest_name = "ne_np_test" if language == "ne" and prefix == "ne_np" else f"{prefix}_{language}_test"
+
+        match = next((v for k, v in model_results.items() if manifest_name in k), None)
         wers.append(match["wer"] if match else None)
         if match:
             timed.append(match)
