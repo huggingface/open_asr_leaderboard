@@ -18,6 +18,7 @@ MODEL_CONFIGS=(
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
     # "assembly/universal-3-5-pro    4"
+    # "assembly/assemblyai-stt-3-7   24"
     # "eesi-ai/nur-v1                2"
     # "elevenlabs/scribe_v2          8"
     # "revai/machine                 4"
@@ -134,6 +135,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         if [[ "$MODEL_ID" == "microsoft/azure-speech-09-2026" && "$DATASET" == "spgispeech" ]]; then
             # SPGISpeech references remove some repetitions, so disable Azure's verbatim prompt.
             PROMPT_ARG="--prompt="
+        fi
+        if [[ "$MODEL_ID" == "assembly/assemblyai-stt-3-7" && "$DATASET" == "spgispeech" ]]; then
+            # SPGISpeech references leave out repetitions and filler words: disfluencies=false.
+            PROMPT_ARG="--prompt=clean"
         fi
         if [[ "$MODEL_ID" == "gabsy/gabsy-ear" && "$DATASET" == "spgispeech" ]]; then
             # SPGISpeech references leave out repetitions and filler words: Gabsy's clean transcript mode.
