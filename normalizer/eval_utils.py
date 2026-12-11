@@ -33,7 +33,9 @@ def score_oiwer(manifest: list, language_name: str):
         lattice (one slot per word).
 
     voi_oiwer applies its own indicnlp-based normalization internally, so no
-    external normalizer should be applied beforehand.
+    external normalizer should be applied beforehand. It also lowercases the
+    hypothesis and the reference, so casing never affects the score; the
+    hypothesis is lowercased explicitly below to make that visible here.
 
     Returns (err_rate, total_ins, total_del, total_sub) with err_rate in [0, 1].
     """
@@ -57,7 +59,7 @@ def score_oiwer(manifest: list, language_name: str):
                 reference_lists = [[word] for word in str(text).split()]
 
         _score, _h, _r, _ops, (ins, dele, sub), ref_words, _meta, _std = oiwer(
-            hypothesis=datum["pred_text"],
+            hypothesis=datum["pred_text"].lower(),
             reference_lists=reference_lists,
             input_language=language_name,
         )
