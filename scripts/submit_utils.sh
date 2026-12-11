@@ -55,8 +55,8 @@ local_normalizer_inject() {
     local b64
     b64=$(tar --exclude='__pycache__' --exclude='*.pyc' \
               --exclude='normalizer/voice_code_bench_judge.py' --exclude='normalizer/voice_code_bench_prompt.txt' \
-              -czf - -C "${SUBMIT_UTILS_REPO_ROOT}" normalizer | base64 | tr -d '\n')
-    printf '%s' "echo '${b64}' | base64 -d | tar ${*:+$* }-xzf - -C /app &&"
+              -cJf - -C "${SUBMIT_UTILS_REPO_ROOT}" normalizer | base64 | tr -d '\n')
+    printf '%s' "echo '${b64}' | base64 -d | tar ${*:+$* }-xJf - -C /app &&"
 }
 
 # filter_only_datasets [FIELD]
