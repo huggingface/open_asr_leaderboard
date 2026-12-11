@@ -1,0 +1,10 @@
+{
+  "model_id": "voxnexusai/VoxNexus-ASR-en-24M-v1",
+  "License": "VoxNexus ASR Community License 1.0",
+  "Size (B)": 0.024281699,
+  "# Languages": 1,
+  "Encoder": "Zipformer2",
+  "Decoder": "RNN-T transducer",
+  "Training data disclosure": "Not fully disclosed",
+  "model_revision": "3cba5130733e322232590b03c31762eb635064a8"
+}
