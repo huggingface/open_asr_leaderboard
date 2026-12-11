@@ -32,6 +32,7 @@ MODEL_IDs=(
     "Musci-research/Musci-ASR-qwen-1019-hf"
     "oruk/orukqwen-asr-1.7b"
     "oruk/oruk-fourier-2b"
+    "SperoAI/odesa-1-mini"
 )
 
 # ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────

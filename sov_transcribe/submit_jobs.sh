@@ -33,6 +33,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # Keep in sync with submit_jobs_private.sh and submit_jobs_ml.sh.
 MODEL_CONFIGS=(
     "salesforce-sovereign-intelligence/SOV-Transcribe-1 505d8fae243924c0d8acdc622f7f0abab344eba3 ${BATCH_SIZE:-256}"
+    "SperoAI/odesa-1-fast 8fb38e0b0135a1f42e670a4498c3804eb406cd54 ${BATCH_SIZE:-256}"
 )
 
 # ── Datasets: "name split [dataset_path]" ─────────────────────────────────────
