@@ -173,7 +173,7 @@ def main(args):
         remove_columns=["audio"],
     )
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
 
     all_results = {
         "audio_length_s": [],

@@ -214,7 +214,7 @@ def prepare_inputs(args, audio_dir):
 
     dataset = data_utils.load_data(args)
     dataset = dataset.cast_column("audio", replace(dataset.features["audio"], decode=False))
-    chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     multilingual = getattr(args, "multilingual", False)
     audio_dir = Path(audio_dir).resolve()
@@ -277,7 +277,7 @@ def results_from_rows(rows, elapsed, dataset_path):
 def write_results(args, all_results):
     from normalizer import data_utils, voice_code_bench
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     extra_fields = (
         {key: all_results[key] for key in voice_code_bench.MANIFEST_KEYS}
         if voice_code_bench.is_voice_code_bench(args.dataset_path)

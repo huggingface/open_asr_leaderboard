@@ -400,7 +400,7 @@ def evaluate(
         * len(all_results),
         "generation_loop_cleanup_applied": [True] * len(all_results),
     }
-    if data_utils.is_chunked_dataset(args.dataset_path):
+    if data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         extra_fields.update(
             parent_id=[result.parent_id for result in all_results],
             chunk_index=[result.chunk_index for result in all_results],
