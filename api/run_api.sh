@@ -13,6 +13,7 @@ fi
 
 # ── Models: "model_id max_workers" ───────────────────────────────────────────
 MODEL_CONFIGS=(
+    # "U2/U2-ASR                     8"
     # "Sonaflow/bessel-consensus3-r1 10"
     # "fonada/kapture-v3             16"
     # "openai/gpt-transcribe 16"
@@ -143,6 +144,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         docker run --rm \
             --user "$(id -u):$(id -g)" \
             -e HF_TOKEN="${HF_TOKEN:-}" \
+            -e U2_ASR_API_KEY \
             -e BESSEL_API_KEY="${BESSEL_API_KEY:-}" \
             -e BESSEL_API_URL="${BESSEL_API_URL:-}" \
             -e SOPHEA_API_KEY="${SOPHEA_API_KEY:-}" -e SOPHEA_API_URL="${SOPHEA_API_URL:-}" \
