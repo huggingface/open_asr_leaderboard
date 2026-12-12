@@ -32,6 +32,7 @@ MODEL_IDs=(
     "Musci-research/Musci-ASR-qwen-1019-hf"
     "oruk/orukqwen-asr-1.7b"
     "oruk/oruk-fourier-2b"
+    "AISpeech/aispeech-ASR-1206-hf"
 )
 
 # ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
@@ -81,13 +82,13 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
             echo "ERROR: batch_size missing for '${DATASET} ${SPLIT}' in DATASET_CONFIGS" >&2
             exit 1
         fi
-        # oruk/oruk-fourier-2b uses num_beams=3 in generation_config.json (3x audio
-        # encoder batch expansion); cap batch_size at 64 to fit comfortably on H200.
-        if [[ "${MODEL_ID}" == "oruk/oruk-fourier-2b" && "${EFFECTIVE_BATCH_SIZE}" -gt 64 ]]; then
+        # oruk/oruk-fourier-2b and AISpeech/aispeech-ASR-1206-hf use num_beams=3 in generation_config.json
+        # (3x audio encoder batch expansion); cap batch_size at 64 to fit comfortably on H200.
+        if [[ ("${MODEL_ID}" == "oruk/oruk-fourier-2b" || "${MODEL_ID}" == "AISpeech/aispeech-ASR-1206-hf") && "${EFFECTIVE_BATCH_SIZE}" -gt 64 ]]; then
             EFFECTIVE_BATCH_SIZE=64
         fi
         # VoiceCodeBench clips run 35-123 s, so batch 64 runs out of GPU memory with beam search; use 16.
-        if [[ "${MODEL_ID}" == "oruk/oruk-fourier-2b" && "${DATASET_PATH}" == "${VCB_DATASET_PATH}" && "${EFFECTIVE_BATCH_SIZE}" -gt 16 ]]; then
+        if [[ ("${MODEL_ID}" == "oruk/oruk-fourier-2b" || "${MODEL_ID}" == "AISpeech/aispeech-ASR-1206-hf") && "${DATASET_PATH}" == "${VCB_DATASET_PATH}" && "${EFFECTIVE_BATCH_SIZE}" -gt 16 ]]; then
             EFFECTIVE_BATCH_SIZE=16
         fi
 
