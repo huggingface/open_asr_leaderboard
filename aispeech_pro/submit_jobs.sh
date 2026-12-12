@@ -34,7 +34,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # ── Models: "model_id revision batch_size" ───────────────────────────────────
 # Pins the immutable Hub commit SHA of the 20.39B BF16 ensemble repo.
 MODEL_CONFIGS=(
-    "AISpeech/aispeech-ASR-pro-1212-hf ${MODEL_REVISION:-0cd64ef2056d61589629efc2f3c31c5a6268b8be} ${BATCH_SIZE:-256}"
+    "AISpeech/aispeech-ASR-pro-1212-hf ${MODEL_REVISION:-e4e9de5365f2aca13bab5e7f2efc0293d59c65a6} ${BATCH_SIZE:-256}"
 )
 
 # ── Datasets: "name split [dataset_path]" ─────────────────────────────────────
@@ -94,7 +94,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
-                pip install -q onnxruntime-gpu einops pyyaml &&
+                pip install -q 'onnxruntime-gpu==1.26.0' einops pyyaml &&
                 PYTHONPATH=/app python run_eval.py \
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
