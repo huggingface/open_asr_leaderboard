@@ -17,6 +17,8 @@ RUN_ID=${RUN_ID:-fast-gpu-asr-ml-$(date -u +%Y%m%dT%H%M%S)}
 
 MODEL_CONFIGS=(
     "nvidia/parakeet-tdt-0.6b-v3 parakeet parakeet-tdt-0.6b-v3.nemo transducer_modified_beam_search 6 192 3 (fast-gpu-asr)"
+    "qvac/TranscribePsy2-0.6B parakeet TranscribePsy2-0.6B.nemo transducer_modified_beam_search 4 192 3 (fast-gpu-asr)"
+    "qvac/TranscribePsy2-250M-EU-sub parakeet TranscribePsy2-250M-EU-sub.nemo transducer_modified_beam_search 6 192 3 (fast-gpu-asr)"
 )
 
 # Dataset configuration name and split. Configuration names are
