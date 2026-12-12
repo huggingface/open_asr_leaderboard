@@ -1,0 +1,14 @@
+torch>=2.5.1
+transformers>=5.27.0
+safetensors>=0.4.5
+huggingface_hub>=0.28.0
+datasets>=3.2.0,<4.0.0
+soundfile>=0.12.1
+librosa>=0.10.2
+evaluate>=0.4.3
+jiwer>=3.0.4
+kaldialign>=0.9.3
+num2words>=0.5.13
+regex>=2024.0.0
+jsonschema>=4.20.0
+tqdm>=4.66.0
