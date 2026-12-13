@@ -27,13 +27,14 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
 # job (so normalizer changes take effect without updating the HF Space).
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh"
-    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur"
+    "vinai/PhoWhisper-large             64 vi"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer
     # (is_multilingual=True) get language/task from this script; models with a
@@ -50,7 +51,7 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi
+# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese, Urdu
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
@@ -60,7 +61,9 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs vi"
     "fleurs hy"
+    "fleurs ur"
     "mcv hy"
     "fleurs zh"
     "aishell1 zh"
@@ -69,6 +72,7 @@ DATASET_CONFIGS=(
     "mcv fr"
     "mcv it"
     "mcv nl"
+    "mcv vi"
     "mls es"
     "mls fr"
     "mls it"
@@ -115,7 +119,12 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            if [[ "$LANGUAGE" == "ur" ]]; then
+                JOB_DATASET="google/fleurs"
+                CONFIG_NAME="ur_pk"
+            else
+                CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            fi
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
