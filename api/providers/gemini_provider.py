@@ -20,6 +20,7 @@ LANGUAGE_CODES = {
     "hi": "hi-IN",
     "hy": "hy-AM",
     "zh": "cmn-Hans-CN",
+    "vi": "vi-VN",
 }
 
 

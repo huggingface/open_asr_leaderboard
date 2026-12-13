@@ -57,6 +57,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1             16"
     # "reson8/resonant-1-flash       16"
     # "reson8/rumble-2               16"
+    # "SperoAI/odesa-1-pro             8"
 )
 
 # ── Datasets: "name split [dataset_path]" ─────────────────────────────────────
@@ -123,6 +124,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             --secrets AQUAVOICE_API_KEY="$AQUAVOICE_API_KEY" \
             --secrets ZOOM_API_KEY="$ZOOM_API_KEY" \
             --secrets AZURE_API_KEY="$AZURE_API_KEY" \
+            --secrets ODESA_API_KEY="$ODESA_API_KEY" \
             --env AZURE_REGION="$AZURE_REGION" \
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
