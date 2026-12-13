@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Submit HF Jobs: one job per model evaluates every selected dataset on one GPU, the
-# models in parallel. The image is the private Docker Space built by push_space.sh.
-# Usage: SPACE=<org>/<name> HF_TOKEN=hf_... bash cohere/submit_jobs.sh
+# models in parallel. The image is the public Docker Space hf-audio/open-asr-leaderboard-cohere.
+# Usage: HF_TOKEN=hf_... bash cohere/submit_jobs.sh
 #        ONLY_DATASETS="ami_cleaned voice-code-bench" ... bash cohere/submit_jobs.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -13,7 +13,6 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$SCRIPT_DIR/config.sh"
 
 : "${HF_TOKEN:?Set HF_TOKEN: it reads the Space and the models, and writes the results bucket.}"
-: "${SPACE:?Set SPACE=<org>/<name>, the private Docker Space built by cohere/push_space.sh.}"
 # The bucket must be writable with HF_TOKEN; use hf-audio/asr_leaderboard_multilingual for SUITES=multilingual.
 RESULTS_BUCKET=${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}
 FLAVOR=${FLAVOR:-h200}
@@ -21,7 +20,6 @@ TIMEOUT=${TIMEOUT:-8h}
 ORG_NAME=${ORG_NAME:-}
 PYTHON=${PYTHON:-python}
 SUITES=${SUITES:-public}
-ENGINE_CACHE=/app/engines
 export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 select_datasets
 
@@ -60,7 +58,7 @@ job_command() {
     printf '%s\n' "$LOCAL_NORMALIZER_INJECT" "$LOCAL_SCRIPT_INJECT" true
     cat <<'JOB'
 if [[ $(cat /app/FAST_GPU_ASR_COMMIT) != "$FAST_GPU_ASR_COMMIT" ]]; then
-    echo "The Space has fast-gpu-asr $(cat /app/FAST_GPU_ASR_COMMIT), not $FAST_GPU_ASR_COMMIT; rerun cohere/push_space.sh." >&2
+    echo "The Space has fast-gpu-asr $(cat /app/FAST_GPU_ASR_COMMIT), not $FAST_GPU_ASR_COMMIT." >&2
     exit 1
 fi
 export FAST_GPU_ASR_COMMIT LEADERBOARD_COMMIT
@@ -97,10 +95,6 @@ submit_job() {
 
 for label in "${MODEL_LABELS[@]}"; do
     model_settings "$label"
-    if [[ -n $MODEL_DIR ]]; then
-        echo "MODEL_DIR_* is for local runs; HF Jobs load the Hub revision." >&2
-        exit 2
-    fi
     mkdir -p "$RESULTS_ROOT/$label"
     echo "Submitting $MODEL_ID: ${#DATASETS[@]} datasets in one job; output in $RESULTS_ROOT/$label/job.log"
     submit_job "$label" &

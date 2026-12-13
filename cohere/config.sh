@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
-# Shared configuration for run_suite.sh, submit_jobs.sh, push_space.sh and score_voice_code_bench.sh.
+# Shared configuration for submit_jobs.sh.
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-OASR_ROOT=${OASR_ROOT:-"$HOME/.cache/open_asr_leaderboard/cohere"}
-ENGINE_CACHE=${ENGINE_CACHE:-"$OASR_ROOT/engines"}
+ENGINE_CACHE=${ENGINE_CACHE:-/app/engines}
 RUN_ID=${RUN_ID:-"cohere-$(date -u +%Y%m%dT%H%M%S)"}
 RESULTS_ROOT=${RESULTS_ROOT:-"$REPO_ROOT/cohere/results/$RUN_ID"}
 
 LEADERBOARD_COMMIT=${LEADERBOARD_COMMIT:-$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo uncommitted)}
-FAST_GPU_ASR_REPOSITORY=https://github.com/julianmack-cohere/fast-gpu-asr.git
 FAST_GPU_ASR_COMMIT=${FAST_GPU_ASR_COMMIT:-6ecd2d5c7a3dca12d9dbfe0c5e776fc64a6072b5}
-FAST_GPU_ASR_SOURCE=${FAST_GPU_ASR_SOURCE:-"$OASR_ROOT/fast-gpu-asr-src"}
 export LEADERBOARD_COMMIT FAST_GPU_ASR_COMMIT
 
-# Docker Space used as the HF Jobs image; push_space.sh builds it.
-SPACE=${SPACE:-}
+# Public Docker Space used as the HF Jobs image: it bundles fast-gpu-asr at FAST_GPU_ASR_COMMIT.
+SPACE=${SPACE:-hf-audio/open-asr-leaderboard-cohere}
 
 # HF Hub checkpoints, pinned to immutable revisions.
 MODEL_ID_05B=CohereLabs/cohere-transcribe-2.0-nano
@@ -43,20 +40,17 @@ WARMUP_BATCH_SIZE=${WARMUP_BATCH_SIZE:-64}
 # Both models run in BF16 with an FP8-linear encoder that uses the activation scales
 # shipped with the checkpoint (fp8_scales.safetensors); those scales keep each
 # Conformer layer's pointwise_conv2 in BF16. USE_FP8=0 disables FP8.
-# MODELS selects a subset of labels; MODEL_DIR_05B / MODEL_DIR_2B replace the HF Hub
-# source with a local checkpoint directory (local runs only).
+# MODELS selects a subset of labels.
 read -ra MODEL_LABELS <<< "${MODELS:-0.5b 2b}"
 model_settings() {
     case "$1" in
         0.5b)
             MODEL_ID=$MODEL_ID_05B
             MODEL_REVISION=$MODEL_REVISION_05B
-            MODEL_DIR=${MODEL_DIR_05B:-}
             ;;
         2b)
             MODEL_ID=$MODEL_ID_2B
             MODEL_REVISION=$MODEL_REVISION_2B
-            MODEL_DIR=${MODEL_DIR_2B:-}
             ;;
         *) echo "Unknown model label: $1" >&2; return 2 ;;
     esac
@@ -161,11 +155,7 @@ model_args() {
         --optimization-level "$OPTIMIZATION_LEVEL" --engine-cache "$ENGINE_CACHE/$1"
         --warmup-steps "$WARMUP_STEPS" --warmup-batch-size "$WARMUP_BATCH_SIZE"
     )
-    if [[ -n $MODEL_DIR ]]; then
-        MODEL_ARGS+=(--model-dir "$MODEL_DIR")
-    else
-        MODEL_ARGS+=(--model-id "$MODEL_ID" --model-revision "$MODEL_REVISION")
-    fi
+    MODEL_ARGS+=(--model-id "$MODEL_ID" --model-revision "$MODEL_REVISION")
     if [[ $MODEL_USE_FP8 == 1 ]]; then
         MODEL_ARGS+=(--fp8)
     fi
@@ -183,16 +173,5 @@ dataset_args() {
     )
     if [[ -n $dataset_config ]]; then
         DATASET_ARGS+=(--dataset-config "$dataset_config")
-    fi
-}
-
-# fetch_fast_gpu_asr: makes FAST_GPU_ASR_COMMIT available in the FAST_GPU_ASR_SOURCE clone.
-fetch_fast_gpu_asr() {
-    if [[ ! -e $FAST_GPU_ASR_SOURCE/.git ]]; then
-        mkdir -p "$(dirname "$FAST_GPU_ASR_SOURCE")"
-        git clone --no-checkout "$FAST_GPU_ASR_REPOSITORY" "$FAST_GPU_ASR_SOURCE"
-    fi
-    if ! git -C "$FAST_GPU_ASR_SOURCE" cat-file -e "$FAST_GPU_ASR_COMMIT^{commit}" 2>/dev/null; then
-        git -C "$FAST_GPU_ASR_SOURCE" fetch origin "$FAST_GPU_ASR_COMMIT"
     fi
 }
