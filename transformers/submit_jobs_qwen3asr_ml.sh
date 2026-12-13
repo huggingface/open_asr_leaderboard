@@ -28,10 +28,10 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 # job (so normalizer changes take effect without updating the HF Space).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
-# ── Models: "model_id batch_size" ───────────────────────────────────────────
+# ── Models: "model_id revision batch_size" (revision pinned to a commit SHA) ────────────────
 MODEL_CONFIGS=(
-    "Qwen/Qwen3-ASR-0.6B-hf      64"
-    "Qwen/Qwen3-ASR-1.7B-hf      64"
+    "Qwen/Qwen3-ASR-0.6B-hf 7f1569a48a89f3e3f4dc3a5c9d28bddd903bc76c 64"
+    "Qwen/Qwen3-ASR-1.7B-hf bcd2b5b7f32b480ab5790554cfa8347f246a14f3 64"
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
@@ -66,12 +66,12 @@ filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
-    read -r MODEL_ID BATCH_SIZE <<< "$model_cfg"
+    read -r MODEL_ID REVISION BATCH_SIZE <<< "$model_cfg"
     # Sanitize model ID for use as a folder name (e.g. "Qwen/Qwen3-ASR" -> "Qwen-Qwen3-ASR")
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "████████████████████████████████████████████████████████████████████████████████"
-    echo "  Evaluating: ${MODEL_ID}"
+    echo "  Evaluating: ${MODEL_ID}@${REVISION:0:7}"
     echo "████████████████████████████████████████████████████████████████████████████████"
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -82,7 +82,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         JOB_DATASET="${DATASET_PATH}"
         CONFIG_NAME="${DATASET}_${LANGUAGE}"
         CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
-        echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
+        echo "Submitting job: model=${MODEL_ID}@${REVISION:0:7} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -100,6 +100,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
+                    --revision=${REVISION} \
                     --dataset=${JOB_DATASET} \
                     ${CONFIG_ARG} \
                     --split=test \
