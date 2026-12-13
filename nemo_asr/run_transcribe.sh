@@ -196,7 +196,7 @@ if salm_config.TRANSCRIBE_MTP_ARCHITECTURE != "Nemotron3_5TranscribeMTPModel":
         --dtype bfloat16
         --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION}"
         --max-model-len 65536
-        --max-num-batched-tokens 4096
+        --max-num-batched-tokens "${MAX_NUM_BATCHED_TOKENS:-4096}"
         --max-num-seqs "${MAX_NUM_SEQS}"
         --enable-chunked-prefill
         --no-enable-prefix-caching
@@ -209,6 +209,9 @@ if salm_config.TRANSCRIBE_MTP_ARCHITECTURE != "Nemotron3_5TranscribeMTPModel":
         --reasoning-parser nemotron_v3
         --trust-request-mm-kwargs
     )
+    if [[ -n "${API_SERVER_COUNT:-}" ]]; then
+        SERVER_COMMAND+=(--api-server-count "${API_SERVER_COUNT}")
+    fi
     if [[ "${MODEL_ID}" == *-FP8 ]]; then
         SERVER_COMMAND+=(--kv-cache-dtype auto)
     fi
