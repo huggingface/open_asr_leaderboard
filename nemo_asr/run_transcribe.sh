@@ -40,10 +40,22 @@ WORK_DIR="$(mktemp -d /tmp/transcribe-openasr.XXXXXX)"
 SERVER_LOG="${SERVER_LOG:-${WORK_DIR}/vllm-server.log}"
 SERVER_PID=""
 SPECULATIVE="${SPECULATIVE:-mtp8}"
+ASYNC_SCHEDULING="${ASYNC_SCHEDULING:-0}"
+ENCODER_CUDA_GRAPHS="${ENCODER_CUDA_GRAPHS:-0}"
 
 case "${SPECULATIVE}" in
     off|mtp2|mtp8|dflash2-k7|dflash2-k15) ;;
     *) echo "ERROR: unsupported SPECULATIVE mode: ${SPECULATIVE}" >&2; exit 2 ;;
+esac
+
+case "${ASYNC_SCHEDULING}" in
+    0|1) ;;
+    *) echo "ERROR: ASYNC_SCHEDULING must be 0 or 1: ${ASYNC_SCHEDULING}" >&2; exit 2 ;;
+esac
+
+case "${ENCODER_CUDA_GRAPHS}" in
+    0|1) ;;
+    *) echo "ERROR: ENCODER_CUDA_GRAPHS must be 0 or 1: ${ENCODER_CUDA_GRAPHS}" >&2; exit 2 ;;
 esac
 
 case "${HOST}" in
@@ -204,17 +216,22 @@ if salm_config.TRANSCRIBE_MTP_ARCHITECTURE != "Nemotron3_5TranscribeMTPModel":
         --mamba-backend flashinfer
         --mamba-cache-mode none
         --mm-processor-cache-gb 0
-        --no-async-scheduling
         --limit-mm-per-prompt "${LIMIT_MM_PER_PROMPT}"
         --reasoning-parser nemotron_v3
         --trust-request-mm-kwargs
     )
+    if [[ "${ASYNC_SCHEDULING}" == "1" ]]; then
+        SERVER_COMMAND+=(--async-scheduling)
+    else
+        SERVER_COMMAND+=(--no-async-scheduling)
+    fi
     if [[ -n "${API_SERVER_COUNT:-}" ]]; then
         SERVER_COMMAND+=(--api-server-count "${API_SERVER_COUNT}")
     fi
     if [[ "${MODEL_ID}" == *-FP8 ]]; then
         SERVER_COMMAND+=(--kv-cache-dtype auto)
     fi
+    hf_overrides_parts=()
     case "${SPECULATIVE}" in
         off)
             export VLLM_USE_V2_MODEL_RUNNER=0
@@ -257,10 +274,17 @@ if "safe_anchor_token_ids" not in source:
 PY
             SERVER_COMMAND+=(
                 --speculative-config "{\"method\":\"dflash\",\"num_speculative_tokens\":${speculative_tokens},\"model\":\"${DRAFT_MODEL_ID}\"}"
-                --hf-overrides '{"ctc_timestamps":{"enabled":false}}'
             )
+            hf_overrides_parts+=('"ctc_timestamps":{"enabled":false}')
             ;;
     esac
+    if [[ "${ENCODER_CUDA_GRAPHS}" == "1" ]]; then
+        hf_overrides_parts+=('"encoder_cuda_graphs":true')
+    fi
+    if [[ ${#hf_overrides_parts[@]} -gt 0 ]]; then
+        hf_overrides_json="{$(IFS=,; echo "${hf_overrides_parts[*]}")}"
+        SERVER_COMMAND+=(--hf-overrides "${hf_overrides_json}")
+    fi
 else
     SERVER_COMMAND=(bash "${SERVER_LAUNCHER}" "${MODEL_CACHE_DIR}")
 fi
