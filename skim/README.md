@@ -1,8 +1,21 @@
 # Milk Labs Skim 0.5
 
-This wrapper evaluates the English short-form model [Skim 0.5](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano/tree/f860f2ea60257aa0683044a9f89afa240162fa10) using Hugging Face Jobs. The checkpoint uses a custom reversible container. The wrapper verifies the pinned SHA-256 manifest and its files before importing Python code from the snapshot. Review that code before running it. The job needs read access to the model and a writable results bucket. Keep the raw benchmark outputs private.
+## Try a single recording
+
+Try [Skim 0.5.2](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano) on a CPU with Python 3.12. The demo includes a synthetic recording. It downloads about 293 MB of model data on first use and prints a transcript with word timestamps. No Hugging Face account or Jobs setup is required.
+
+```bash
+python -m pip install "https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano/resolve/main/releases/milk_asr-0.5.2-py3-none-any.whl"
+milk-asr --demo
+```
+
+For local audio, use `milk-asr recording.wav`. The [model card](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano#transformers-pipeline) also covers the custom Transformers pipeline and CPU-only installation.
+
+The evaluation below stays pinned to the original 0.5 runner. The demo uses the same packed weights and decoding rule. The benchmark excludes word alignment and measures duration-sorted batches.
 
 ## Reproduce the run
+
+This wrapper evaluates the English short-form model [Skim 0.5](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano/tree/f860f2ea60257aa0683044a9f89afa240162fa10) using Hugging Face Jobs. The checkpoint uses a custom reversible container. The wrapper verifies the pinned SHA-256 manifest and its files before importing Python code from the snapshot. Review that code before running it. The job needs read access to the model and a writable results bucket. Keep the raw benchmark outputs private.
 
 From the leaderboard checkout, use Bash, Python 3.12, a recent Hugging Face CLI with Jobs and bucket support, and the leaderboard scoring dependencies. Supply HF_TOKEN through the environment. The token needs Jobs access and permission to write to the specified results bucket. Use a fresh bucket for each run. The public datasets and model need to be readable.
 
