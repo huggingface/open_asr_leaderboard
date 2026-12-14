@@ -25,14 +25,14 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 # job (so normalizer changes take effect without updating the HF Space).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-# ── Models (comment / uncomment to select) ──────────────────────────────────
+# ── Models: "model_id revision" (revision pinned to a commit SHA; comment / uncomment to select) ─────────
 MODEL_IDs=(
-    "Qwen/Qwen3-ASR-0.6B-hf"
-    "Qwen/Qwen3-ASR-1.7B-hf"
-    "Musci-research/Musci-ASR-qwen-1019-hf"
-    "oruk/orukqwen-asr-1.7b"
-    "oruk/oruk-fourier-2b"
-    "SperoAI/odesa-1-mini"
+    "Qwen/Qwen3-ASR-0.6B-hf 7f1569a48a89f3e3f4dc3a5c9d28bddd903bc76c"
+    "Qwen/Qwen3-ASR-1.7B-hf bcd2b5b7f32b480ab5790554cfa8347f246a14f3"
+    "Musci-research/Musci-ASR-qwen-1019-hf 90caacb67144e9f105dc1b66964789ae803b6b29"
+    "oruk/orukqwen-asr-1.7b 2c150c1c228192051150392ed52893c67484fa62"
+    "oruk/oruk-fourier-2b f6380e78e53e25c29f011548dcb86fee7548e10a"
+    "SperoAI/odesa-1-mini ccc89bf1a71db2c3f97f521a0a2b59862a6b71a7"
 )
 
 # ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
@@ -60,11 +60,12 @@ vcb_init
 
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
-for MODEL_ID in "${MODEL_IDs[@]}"; do
+for MODEL_CFG in "${MODEL_IDs[@]}"; do
+    read -r MODEL_ID MODEL_REVISION <<< "$MODEL_CFG"
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "████████████████████████████████████████████████████████████████████████████████"
-    echo "  Evaluating: ${MODEL_ID}"
+    echo "  Evaluating: ${MODEL_ID}@${MODEL_REVISION:0:7}"
     echo "████████████████████████████████████████████████████████████████████████████████"
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -92,7 +93,7 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
             EFFECTIVE_BATCH_SIZE=16
         fi
 
-        echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${EFFECTIVE_BATCH_SIZE}"
+        echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${EFFECTIVE_BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -109,6 +110,7 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval.py \
                     --model_id=${MODEL_ID} \
+                    --revision=${MODEL_REVISION} \
                     --dataset_path=${DATASET_PATH} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
