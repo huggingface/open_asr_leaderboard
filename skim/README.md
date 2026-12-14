@@ -2,28 +2,30 @@
 
 ## Try a single recording
 
-Try [Skim 0.5.2](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano) on a CPU with Python 3.12. The demo includes a synthetic recording. It downloads about 293 MB of model data on first use and prints a transcript with word timestamps. No Hugging Face account or Jobs setup is required.
+Try the [browser demo](https://huggingface.co/spaces/milk-labs/skim) or run [Skim 0.5.2](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano) on a CPU with Python 3.12. The Python demo includes a synthetic recording. It downloads about 293 MB of model data on first use and prints a transcript with word timestamps. No Hugging Face account or Jobs setup is required.
 
 ```bash
-python -m pip install "https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano/resolve/main/releases/milk_asr-0.5.2-py3-none-any.whl"
+python -m pip install "https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano/resolve/v0.5.2/releases/milk_asr-0.5.2-py3-none-any.whl#sha256=6242738763a37f3b576ed17b3b1c20de2318021b50792e8e4c6314275a73a250"
 milk-asr --demo
 ```
 
 For local audio, use `milk-asr recording.wav`. The [model card](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano#transformers-pipeline) also covers the custom Transformers pipeline and CPU-only installation.
 
-The evaluation below stays pinned to the original 0.5 runner. The demo uses the same packed weights and decoding rule. The benchmark excludes word alignment and measures duration-sorted batches.
+The [local package](https://github.com/milk-labs-ai/skim/tree/v0.5.2) is for individual recordings. The evaluation below stays pinned to the original 0.5 runner. The demo uses the same packed weights and decoding rule. The benchmark excludes word alignment and measures duration-sorted batches.
 
 ## Reproduce the run
 
 This wrapper evaluates the English short-form model [Skim 0.5](https://huggingface.co/milk-labs/skim-0.5_cohere-transcribe-2.0-nano/tree/f860f2ea60257aa0683044a9f89afa240162fa10) using Hugging Face Jobs. The checkpoint uses a custom reversible container. The wrapper verifies the pinned SHA-256 manifest and its files before importing Python code from the snapshot. Review that code before running it. The job needs read access to the model and a writable results bucket. Keep the raw benchmark outputs private.
 
-From the leaderboard checkout, use Bash, Python 3.12, a recent Hugging Face CLI with Jobs and bucket support, and the leaderboard scoring dependencies. Supply HF_TOKEN through the environment. The token needs Jobs access and permission to write to the specified results bucket. Use a fresh bucket for each run. The public datasets and model need to be readable.
+Run the commands below from the leaderboard repository root in Bash with a fresh Python 3.12 environment. The client requirements include the HF CLI, scorer dependencies and the HTTP client for VoiceCodeBench grading. Supply HF_TOKEN through the environment. The token needs Jobs access and permission to write to the specified results bucket. Use a fresh bucket for each run. The public datasets and model need to be readable.
 
 ```bash
-python -m pip install -r skim/requirements.txt huggingface_hub
+python -m pip install -r skim/requirements-client.txt
 export RESULTS_BUCKET=YOUR_ACCOUNT/YOUR_BUCKET
 DRY_RUN=1 bash skim/submit_jobs.sh
 ```
+
+The dry run lists the selected datasets, batch sizes and modes without launching jobs or testing credentials.
 
 The following commands incur GPU charges. Run the first for a single split or the second for all nine plus VoiceCodeBench grading. The script invokes one H200 job at a time. Timeouts are per job. There is no shared budget limit on manual reruns.
 
@@ -32,7 +34,13 @@ ONLY_DATASETS=voxpopuli_cleaned_aa bash skim/submit_jobs.sh
 bash skim/submit_jobs.sh
 ```
 
-The default runtime is the measured PyTorch 2.11.0 CUDA 12.8 container with the local adapter and leaderboard normalizer injected by the shared helpers. To use a prebuilt Skim Docker Space instead, set SPACE to its owner/name. The existing hf-audio/open-asr-leaderboard-transformers Space is also supported as an optional base with dependencies installed at startup. The default path avoids relying on a mutable Space image. Use the same leaderboard checkout for both runner injection and scoring.
+To launch from the leaderboard's existing Transformers Space, set `SPACE=hf-audio/open-asr-leaderboard-transformers` before the command. For example, the following runs one paid job.
+
+```bash
+SPACE=hf-audio/open-asr-leaderboard-transformers ONLY_DATASETS=voxpopuli_cleaned_aa bash skim/submit_jobs.sh
+```
+
+The default runtime is the measured PyTorch 2.11.0 CUDA 12.8 container with the local adapter and leaderboard normalizer injected by the shared helpers. To use a prebuilt Skim Docker Space instead, set SPACE to its owner/name. The default path avoids relying on a mutable Space image. Use the same leaderboard checkout for both runner injection and scoring.
 
 For VoiceCodeBench, the standard helpers launch the pinned BF16 Qwen verifier using vLLM. Set VCB_SCORING=0 to defer that job. See [the protocol](../voice_code_bench.md). The entity metric is a separate evaluation of generated transcripts. The judge never participates in ASR inference.
 
