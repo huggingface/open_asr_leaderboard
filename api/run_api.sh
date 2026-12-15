@@ -52,6 +52,7 @@ MODEL_CONFIGS=(
     # "SperoAI/odesa-1-mini            8"
     # "lokutor/conv-2.0              8"
     # "gabsy/gabsy-ear               8"
+    # "oruk/oruk-flagship            1"
 )
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
@@ -180,6 +181,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e GABSY_API_KEY="${GABSY_API_KEY:-}" -e GABSY_API_URL="${GABSY_API_URL:-}" \
+            -e ORUK_API_KEY="${ORUK_API_KEY:-}" -e ORUK_API_URL="${ORUK_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \
