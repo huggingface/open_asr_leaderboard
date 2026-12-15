@@ -41,6 +41,7 @@ MODEL_CONFIGS=(
     # "mistral/voxtral-small-transcribe-3      8"
     # "soniox/stt-async-v5           20"
     # "gemini/gemini-3.5-transcribe  8"
+    # "gemini/gemini-transcribe-1    8"
     # "sophea/asr-k1                 16"
     # "sprag/symphony                8"
     # "OtterAI/speech-v3.1           128"

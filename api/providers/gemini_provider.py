@@ -27,8 +27,9 @@ LANGUAGE_CODES = {
 @register("gemini")
 class GeminiProvider(APIProvider):
     def __init__(self):
-        # Reads GEMINI_API_KEY from the environment.
-        self.client = genai.Client()
+        # Reads GEMINI_API_KEY from the environment. The transcribe models are only served on v1beta; the SDK's
+        # default API version answers 404 for them.
+        self.client = genai.Client(http_options={"api_version": "v1beta"})
 
     def transcribe(
         self,

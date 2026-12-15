@@ -30,6 +30,7 @@ MODEL_CONFIGS=(
     # "modulate/multilingual         25"
     # "soniox/stt-async-v5           20"
     # "gemini/gemini-3.5-transcribe  16"
+    # "gemini/gemini-transcribe-1    16"
     # "meta/muse-voice-transcribe    8"
     # "meta/muse-voice-transcribe-streaming    8"
     # "sprag/symphony                8"
