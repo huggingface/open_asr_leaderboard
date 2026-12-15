@@ -15,8 +15,9 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
 * **English, long-form:**
   The [**ASR Longform benchmark**](https://huggingface.co/datasets/hf-audio/asr-leaderboard-longform) dataset includes earnings21 and earnings22. We also evaluate on [CORAAL](https://huggingface.co/datasets/bezzam/coraal), but it is stored as a separate dataset since it has multiple splits.
 
-* **Structured entity recovery (CTEM):**
+* **Structured entity recovery:**
   [**VoiceCodeBench**](https://huggingface.co/datasets/besimple-ai/voice-code-bench) evaluates exact entity recovery on 300 English workplace recordings. Its CTEM (Canonical Token/Entity Match) score is higher-is-better and is reported separately from WER.
+  The [**Voice Arena Entity Benchmark**](https://huggingface.co/datasets/VoiceArena/Entity_ASR_Dataset) has 931 recordings of 133 entity-dense English sentences (names, places, addresses, brands, technical terms, dates, amounts, digit sequences, codes, emails and URLs), each read in 7 accents. Its WER is part of the average, computed after the entities a model got right are replaced by their written form. Its Entity Accuracy (the share of entities transcribed correctly) is higher-is-better and is reported separately (see [`normalizer/voice_arena_entity.py`](normalizer/voice_arena_entity.py)).
 
 * **Multilingual Benchmark:**
   The [**ASR Multilingual benchmark**](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets) dataset includes FLEURS, MCV and MLS. For Hindi, data from [Voice Arena](https://huggingface.co/blog/open-asr-leaderboard-global-south) is used. The Armenian FLEURS and MCV test sets are hosted under [Metric-AI/open-asr-leaderboard-multilingual-datasets](https://huggingface.co/datasets/Metric-AI/open-asr-leaderboard-multilingual-datasets). Chinese (Mandarin) is evaluated on FLEURS and [AISHELL-1](https://www.openslr.org/33/) and scored with CER instead of WER.

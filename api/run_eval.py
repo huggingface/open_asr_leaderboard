@@ -145,6 +145,7 @@ def transcribe_dataset(
         "predictions": [],
         "audio_length_s": [],
         "transcription_time_s": [],
+        "audio_filepaths": [],
     }
     results.update({key: [] for key in metadata_keys})
 
@@ -153,7 +154,7 @@ def transcribe_dataset(
     def process_sample(sample):
         if use_url:
             reference = sample["row"]["text"].strip() or " "
-            audio_duration = sample["row"]["audio_length_s"]
+            audio_duration = sample["row"].get("audio_length_s", sample["row"].get("duration_s"))
             start = time.time()
             try:
                 transcription = transcribe_with_retry(
@@ -219,6 +220,11 @@ def transcribe_dataset(
             results["references"].append(reference)
             results["audio_length_s"].append(audio_duration)
             results["transcription_time_s"].append(transcription_time)
+            # Results arrive in completion order: keep each clip's id so per-clip scorers can match it.
+            sample = future_to_sample[future]
+            results["audio_filepaths"].append(
+                data_utils.extract_audio_filepath_from_sample(sample["row"] if use_url else sample)
+            )
             for key, value in chunk_metadata.items():
                 results[key].append(value)
 
@@ -231,6 +237,7 @@ def transcribe_dataset(
         split,
         audio_length=results["audio_length_s"],
         transcription_time=results["transcription_time_s"],
+        audio_filepaths=results["audio_filepaths"],
         extra_fields={key: results[key] for key in metadata_keys},
     )
 
