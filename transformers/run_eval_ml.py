@@ -29,6 +29,7 @@ MODEL_LANGUAGE_CODES = {
     "hi": "hin",
     "ne": "nep",
     "vi": "vie",
+    "ur": "urd",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -64,6 +65,7 @@ GEMMA4_LANGUAGE_NAMES = {
     "nl": "Dutch",
     "pt": "Portuguese",
     "vi": "Vietnamese",
+    "ur": "Urdu",
 }
 
 
@@ -236,6 +238,7 @@ def main(args):
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
 
     def benchmark(batch, min_new_tokens=None):
+        # Direct google/fleurs uses `transcription`, unlike leaderboard mirrors.
         if "text" not in batch and "transcription" in batch:
             batch["text"] = batch["transcription"]
         audios = [audio["array"] for audio in batch["audio"]]

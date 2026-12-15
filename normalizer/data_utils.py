@@ -7,6 +7,7 @@ from huggingface_hub import snapshot_download
 from normalizer import (
     ArmenianTextNormalizer,
     NepaliTextNormalizer,
+    UrduTextNormalizer,
     BasicMultilingualTextNormalizer,
     EnglishTextNormalizer,
 )
@@ -47,6 +48,7 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
             "hy": ArmenianTextNormalizer(),
             "ne": NepaliTextNormalizer(),
             "zh": ChineseTextNormalizer(),
+            "ur": UrduTextNormalizer(),
         }
         # Pre-compile filler patterns. Each filler word is passed through the
         # base normalization itself, so the pattern matches the normalized

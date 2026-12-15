@@ -34,6 +34,8 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 MODEL_CONFIGS=(
     "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ne ne"
     "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ne ne"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur"
     "vinai/PhoWhisper-large             64 vi"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer
@@ -51,7 +53,7 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese
+# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese, Urdu
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
@@ -65,6 +67,8 @@ DATASET_CONFIGS=(
     "fleurs hy"
     
     "fleurs ne""mcv hy"
+    "fleurs ur"
+    "mcv hy"
     "fleurs zh"
     "aishell1 zh"
     "mcv de"
@@ -129,6 +133,11 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
                 CONFIG_NAME="${DATASET}_${LANGUAGE}"
 
+            if [[ "$LANGUAGE" == "ur" ]]; then
+                JOB_DATASET="google/fleurs"
+                CONFIG_NAME="ur_pk"
+            else
+                CONFIG_NAME="${DATASET}_${LANGUAGE}"
             fi
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
