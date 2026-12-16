@@ -407,8 +407,9 @@ def export_bundle(
             env = {
                 "CUDA_VISIBLE_DEVICES": str(args.device),
                 # NeMo configs (e.g. parakeet-tdt-0.6b-v3) exceed OmegaConf's
-                # default YAML alias-expansion limit of 10000 nodes.
-                "OMEGACONF_MAX_YAML_EXPANDED_NODES": "none",
+                # default YAML alias-expansion limit of 10000 nodes (the variable takes a
+                # positive integer; "none" is rejected).
+                "OMEGACONF_MAX_YAML_EXPANDED_NODES": "1000000",
             }
             subprocess.run(command, check=True, env=env)
 
