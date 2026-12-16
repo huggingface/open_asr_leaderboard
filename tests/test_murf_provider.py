@@ -1,4 +1,5 @@
-"""Offline tests for api/providers/murf_provider.py against a mock Finch streaming server.
+"""Offline tests for api/providers/murf_provider.py: the file variant against a fake HTTP client,
+the streaming variant against a mock Finch WebSocket server.
 
 Run from the repo root: pytest tests/test_murf_provider.py
 """
@@ -76,6 +77,7 @@ def mock(monkeypatch):
         port = server.socket.getsockname()[1]
         monkeypatch.setenv("MURF_STREAM_URL", f"ws://127.0.0.1:{port}/v1/transcription/stream-input")
         monkeypatch.setenv("MURF_API_KEY", "test-key")
+        monkeypatch.setenv("MURF_STREAMING_PACE", "0")  # keeps the tests fast; pacing has its own tests
         monkeypatch.setattr(murf, "MAX_WAIT_S", 10)
         return finch
 
@@ -94,7 +96,10 @@ def wav(tmp_path, seconds=2.0, sr=16000, channels=1):
     return str(path)
 
 
-def run(path, variant="finch-global-1.0", **kw):
+STREAM = "finch-global-1.0-streaming"
+
+
+def run(path, variant=STREAM, **kw):
     provider, v = get_provider(f"murf/{variant}")
     assert v == variant
     return provider.transcribe(v, path, {}, **kw)
@@ -129,16 +134,16 @@ def test_stereo_and_8k_are_converted(mock, tmp_path):
     assert finch.sessions[0]["bytes"] == 16000 * 2
 
 
-def test_unpaced_by_default(mock, tmp_path):
-    mock()
+def test_unpaced_when_asked(mock, tmp_path):
+    mock()  # the fixture sets MURF_STREAMING_PACE=0
     start = time.monotonic()
     run(wav(tmp_path, seconds=30.0))
     assert time.monotonic() - start < 3.0
 
 
-def test_paced_when_asked(mock, tmp_path, monkeypatch):
+def test_paced_by_default(mock, tmp_path, monkeypatch):
     mock()
-    monkeypatch.setenv("MURF_STREAMING_PACE", "1")
+    monkeypatch.delenv("MURF_STREAMING_PACE")
     start = time.monotonic()
     run(wav(tmp_path, seconds=1.0))
     assert time.monotonic() - start >= 0.95
@@ -196,6 +201,8 @@ def test_missing_key(monkeypatch, tmp_path):
     monkeypatch.delenv("MURF_API_KEY", raising=False)
     with pytest.raises(ValueError):
         run(wav(tmp_path))
+    with pytest.raises(ValueError):
+        run(wav(tmp_path), variant="finch-global-1.0")
 
 
 class FakeResponse:
@@ -206,7 +213,8 @@ class FakeResponse:
         return self._body
 
     def raise_for_status(self):
-        raise RuntimeError(self.status_code)
+        if self.status_code >= 400:
+            raise RuntimeError(self.status_code)
 
 
 def test_file_variant(monkeypatch, tmp_path):
@@ -220,7 +228,7 @@ def test_file_variant(monkeypatch, tmp_path):
 
     monkeypatch.setattr(murf.requests, "post", fake_post)
     monkeypatch.setattr(murf.time, "sleep", lambda s: None)
-    assert run(wav(tmp_path), variant="finch-global-1.0-file") == "hello file"
+    assert run(wav(tmp_path), variant="finch-global-1.0") == "hello file"
     url, headers, data = calls[-1]
     assert url.endswith("/v1/transcription/speech-to-text") and headers == {"api-key": "test-key"}
     assert data == {"model": "finch_global_1.0", "language_code": "en", "timestamps_granularity": "none"}
@@ -231,4 +239,62 @@ def test_file_variant_failure_in_200(monkeypatch, tmp_path):
     monkeypatch.setenv("MURF_API_KEY", "test-key")
     monkeypatch.setattr(murf.requests, "post", lambda *a, **k: FakeResponse(200, {"detail": {"code": "transcription_failed"}}))
     with pytest.raises(RuntimeError):
-        run(wav(tmp_path), variant="finch-global-1.0-file")
+        run(wav(tmp_path), variant="finch-global-1.0")
+
+
+def test_file_variant_is_default():
+    assert murf.VARIANTS["finch-global-1.0"] == ("finch_global_1.0", "file")
+    assert murf.VARIANTS["finch-global-1.0-streaming"] == ("finch_global_1.0", "stream")
+
+
+def test_file_variant_empty_transcript_reported_as_dot(monkeypatch, tmp_path):
+    monkeypatch.setenv("MURF_API_KEY", "test-key")
+    monkeypatch.setattr(murf.requests, "post", lambda *a, **k: FakeResponse(200, {"text": ""}))
+    assert run(wav(tmp_path), variant="finch-global-1.0") == "."
+
+
+def test_file_variant_polls_after_synchronous_timeout(monkeypatch, tmp_path):
+    monkeypatch.setenv("MURF_API_KEY", "test-key")
+    monkeypatch.setattr(murf.time, "sleep", lambda s: None)
+    monkeypatch.setattr(
+        murf.requests, "post",
+        lambda *a, **k: FakeResponse(200, {"detail": "offline transcription timed out", "transcription_id": "t1"}),
+    )
+    polls = []
+    replies = [FakeResponse(200, {"status": "processing"}), FakeResponse(200, {"status": "completed", "result": {"text": "late"}})]
+
+    def fake_get(url, headers, timeout):
+        polls.append(url)
+        return replies.pop(0)
+
+    monkeypatch.setattr(murf.requests, "get", fake_get)
+    assert run(wav(tmp_path), variant="finch-global-1.0") == "late"
+    assert polls[-1].endswith("/v1/transcription/speech-to-text/transcripts/t1") and len(polls) == 2
+
+
+def test_short_recording_is_not_split():
+    pcm = np.zeros(10 * murf.SR, dtype=np.int16)
+    assert len(murf._split(pcm)) == 1
+
+
+def test_long_recording_is_split_at_a_quiet_point(monkeypatch):
+    monkeypatch.setattr(murf, "MAX_FILE_S", 60)
+    monkeypatch.setattr(murf, "PART_S", 50)
+    monkeypatch.setattr(murf, "SEARCH_S", 5)
+    sr = murf.SR
+    pcm = np.full(100 * sr, 1000, dtype=np.int16)  # 100 s of "speech"
+    pcm[52 * sr : 52 * sr + sr // 5] = 0  # 200 ms pause near the 50 s target
+    parts = murf._split(pcm)
+    assert len(parts) == 2 and sum(len(p) for p in parts) == len(pcm)
+    assert 52 * sr <= len(parts[0]) < 52 * sr + sr // 5
+    assert all(len(p) <= 60 * sr for p in parts)
+
+
+def test_long_recording_parts_are_joined(monkeypatch, tmp_path):
+    monkeypatch.setenv("MURF_API_KEY", "test-key")
+    monkeypatch.setattr(murf, "MAX_FILE_S", 1)
+    monkeypatch.setattr(murf, "PART_S", 1)
+    monkeypatch.setattr(murf, "SEARCH_S", 0.2)
+    texts = iter(["one", "two", "three"])
+    monkeypatch.setattr(murf.requests, "post", lambda *a, **k: FakeResponse(200, {"text": next(texts)}))
+    assert run(wav(tmp_path, seconds=2.5), variant="finch-global-1.0") == "one two three"
