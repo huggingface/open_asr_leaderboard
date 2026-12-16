@@ -15,6 +15,7 @@ fi
 MODEL_CONFIGS=(
     # "Sonaflow/bessel-consensus3-r1 10"
     # "fonada/kapture-v3             16"
+    # "omi-health/omi-medical-2 4"
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
     # "assembly/universal-3-5-pro    4"
@@ -165,6 +166,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
             -e META_STREAMING_PACE="${META_STREAMING_PACE:-}" \
             -e MISTRAL_API_KEY="${MISTRAL_API_KEY:-}" -e MISTRAL_API_URL="${MISTRAL_API_URL:-}" \
+            -e OMI_API_KEY \
             -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
