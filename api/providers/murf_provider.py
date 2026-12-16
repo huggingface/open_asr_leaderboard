@@ -1,8 +1,8 @@
 import io
+import itertools
 import json
 import os
 import time
-from typing import Optional
 
 import numpy as np
 import requests
@@ -70,7 +70,7 @@ MAX_WAIT_S = 300  # how long a request may wait for a free slot before giving up
 MAX_DELAY_S = 30
 
 
-def _load_pcm16(audio_file_path: Optional[str], sample: dict, use_url: bool) -> np.ndarray:
+def _load_pcm16(audio_file_path: str | None, sample: dict, use_url: bool) -> np.ndarray:
     """Return the clip as 16 kHz mono int16 samples."""
     if use_url:
         raw = requests.get(sample["row"]["audio"][0]["src"], timeout=120).content
@@ -104,7 +104,7 @@ def _split(pcm: np.ndarray) -> list:
         energy = [float(np.mean(np.abs(pcm[i : i + frame].astype(np.float32)))) for i in starts]
         cuts.append(int(starts[int(np.argmin(energy))]))
     cuts.append(len(pcm))
-    return [pcm[a:b] for a, b in zip(cuts, cuts[1:])]
+    return [pcm[a:b] for a, b in itertools.pairwise(cuts)]
 
 
 @register("murf")
@@ -222,11 +222,11 @@ class MurfProvider(APIProvider):
     def transcribe(
         self,
         model_variant: str,
-        audio_file_path: Optional[str],
+        audio_file_path: str | None,
         sample: dict,
         use_url: bool = False,
         language: str = "en",
-        prompt: Optional[str] = None,
+        prompt: str | None = None,
     ) -> str:
         api_key = os.getenv("MURF_API_KEY")
         if not api_key:
