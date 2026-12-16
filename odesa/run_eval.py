@@ -101,12 +101,15 @@ def _extract_mono_16k(audio_field: Any) -> np.ndarray:
         arr = audio_field["array"]
         sr = int(audio_field["sampling_rate"])
     else:
-        arr = audio_field.get_all_samples().data.cpu().numpy()
-        sr = int(audio_field.metadata.sample_rate)
+        samples = audio_field.get_all_samples()
+        data = getattr(samples, "data", samples)
+        arr = data.detach().cpu().numpy() if hasattr(data, "detach") else np.asarray(data)
+        sr = int(getattr(samples, "sample_rate", SAMPLE_RATE))
     wav = np.asarray(arr, dtype=np.float32)
     if wav.ndim == 2:
         axis = 0 if wav.shape[0] <= wav.shape[1] else 1
         wav = wav.mean(axis=axis, dtype=np.float32)
+    wav = wav.reshape(-1)
     if sr != SAMPLE_RATE:
         import soxr
 
