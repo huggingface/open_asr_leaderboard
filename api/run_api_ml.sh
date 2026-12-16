@@ -39,6 +39,7 @@ MODEL_CONFIGS=(
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
     # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
+    # "murf/finch-global-1.0          5"   # Finch-Global languages: LANGUAGES="de es fr it pt nl"
 )
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
@@ -205,6 +206,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e NUMBA_CACHE_DIR=/tmp/numba_cache \
             -e MODULATE_API_KEY="${MODULATE_API_KEY:-}" \
             -e GLADIA_API_KEY="${GLADIA_API_KEY:-}" \
+            -e MURF_API_KEY="${MURF_API_KEY:-}" -e MURF_API_URL="${MURF_API_URL:-}" \
             -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
             -e ASSEMBLYAI_API_KEY="${ASSEMBLYAI_API_KEY:-}" \
             -e EESI_API_KEY="${EESI_API_KEY:-}" -e EESI_API_URL="${EESI_API_URL:-}" \
