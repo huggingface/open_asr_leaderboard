@@ -40,7 +40,7 @@ require_submission_environment
 prepare_injection
 start_submission_logs longform
 
-if [[ "${SINGLE_JOB:-1}" == "1" ]]; then
+if [[ "${SINGLE_JOB:-0}" == "1" ]]; then
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r label dataset_path config split <<<"${cfg}"

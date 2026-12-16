@@ -54,7 +54,7 @@ require_submission_environment
 prepare_injection
 start_submission_logs multilingual
 
-if [[ "${SINGLE_JOB:-1}" == "1" ]]; then
+if [[ "${SINGLE_JOB:-0}" == "1" ]]; then
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r dataset language dataset_path config <<<"${cfg}"

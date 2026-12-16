@@ -43,9 +43,9 @@ require_submission_environment
 prepare_injection
 start_submission_logs english
 
-if [[ "${SINGLE_JOB:-1}" == "1" ]]; then
-    # Default: one H200 HF Job evaluates the whole track so every checkpoint loads once.
-    # Set SINGLE_JOB=0 to submit one HF Job per dataset.
+if [[ "${SINGLE_JOB:-0}" == "1" ]]; then
+    # Set SINGLE_JOB=1 for one H200 HF Job that evaluates the whole track (the checkpoint loads once).
+    # By default one HF Job per dataset is submitted, and the jobs run in parallel.
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r label dataset_path config split prompt_style <<<"${cfg}"
