@@ -10,6 +10,8 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 SPACE="${SPACE:-hf-audio/open-asr-leaderboard-fluid-speech}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 ORG_NAME="${ORG_NAME:-}"
 FLAVOR="${FLAVOR:-h200}"
 
@@ -43,6 +45,8 @@ DATASET_CONFIGS=(
     "mls it"
     "mls pt"
     "mls nl"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 # Transcription mode exception: FLEURS consists of read Wikipedia prose with standard written numbers/quantities
 # and no disfluencies; MCV and MLS run verbatim.
@@ -65,7 +69,19 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         MODE_ARG=""
         [[ " ${CLEAN_MODE_DATASETS} " == *" ${DATASET} "* ]] && MODE_ARG="--clean_mode"
 
-        echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset=${DATASET_PATH} config=${CONFIG_NAME} batch_size=${BATCH_SIZE} ${MODE_ARG}"
+        if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        else
+            JOB_DATASET="${DATASET_PATH}"
+        fi
+        echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE} ${MODE_ARG}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -83,7 +99,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
                     --model_revision=${MODEL_REVISION} \
-                    --dataset=${DATASET_PATH} \
+                    --dataset=${JOB_DATASET} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \
                     --split=test \

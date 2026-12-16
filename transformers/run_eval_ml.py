@@ -9,7 +9,7 @@ import evaluate
 from normalizer import data_utils
 from normalizer.eval_utils import normalize_compound_pairs
 from tqdm import tqdm
-from datasets import load_dataset, Audio
+from datasets import IterableDataset, load_dataset, Audio
 import random
 import numpy as np
 
@@ -77,6 +77,7 @@ def gemma4_transcribe_prompt(language):
         f"The audio may be only one or two words long; in that case output just those words. "
         f"Output nothing but the transcript."
     )
+
 
 
 def main(args):
@@ -241,7 +242,8 @@ def main(args):
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         print(f"Subsampling dataset to first {args.max_eval_samples} samples!")
-        if args.streaming:
+        # A chunked set is loaded as a regular Dataset even with --streaming.
+        if isinstance(dataset, IterableDataset):
             dataset = dataset.take(args.max_eval_samples)
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
@@ -465,7 +467,7 @@ def main(args):
     if args.warmup_steps is not None and args.warmup_steps > 0:
         print(f"Running {args.warmup_steps} warmup steps...")
         num_warmup_samples = args.warmup_steps * args.batch_size
-        if args.streaming:
+        if isinstance(dataset, IterableDataset):
             warmup_dataset = dataset.take(num_warmup_samples)
         else:
             warmup_dataset = dataset.select(range(min(num_warmup_samples, len(dataset))))
@@ -481,7 +483,8 @@ def main(args):
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
-        if args.streaming:
+        # A chunked set is loaded as a regular Dataset even with --streaming.
+        if isinstance(dataset, IterableDataset):
             dataset = dataset.take(args.max_eval_samples)
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
