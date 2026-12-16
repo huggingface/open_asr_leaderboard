@@ -344,6 +344,9 @@ def load_chunked_data(args, config_name=None):
     parent_dataset = load_dataset(
         config["parent_dataset_path"], split=args.split, token=True
     )
+    if "audio" in parent_dataset.column_names:
+        # Only the transcripts are needed: do not decode the full calls' audio.
+        parent_dataset = parent_dataset.remove_columns("audio")
     parent_text = {sample["id"]: get_text(sample) for sample in parent_dataset}
 
     dataset = load_dataset(

@@ -142,6 +142,9 @@ for CONFIG in "${DATASET_CONFIGS[@]}"; do
     if [[ ${DATASET_PATH} == besimple-ai/voice-code-bench ]]; then
         DATASET_CONFIG=default  # the one config its manifests and grading use
     fi
+    if [[ ${DATASET_PATH} == BrunoHays/* ]]; then
+        DATASET_CONFIG=chunked  # French telephony: chunks <= 30 s, scored per call
+    fi
     LANGUAGE_ARGS=()
     if [[ ${MULTILINGUAL} == 1 ]]; then
         LANGUAGE_ARGS=(--language="${DATASET##*_}")

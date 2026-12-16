@@ -4,7 +4,7 @@
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech)
 
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_private}"
-IMAGE_TAG="api-eval"
+IMAGE_TAG="${IMAGE_TAG:-api-eval}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/." && pwd)"
 
 if [[ -n "${RESULTS_BUCKET}" && -z "${HF_TOKEN}" ]]; then
@@ -44,6 +44,8 @@ MODEL_CONFIGS=(
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
 ARMENIAN_DATASET_PATH="Metric-AI/open-asr-leaderboard-multilingual-datasets"
 MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Hindi
@@ -72,6 +74,8 @@ DATASET_CONFIGS=(
     "mls pt"
     "mls nl"
     "monsoon hi"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 
 # Optional: restrict this run with DATASETS and/or LANGUAGES.
@@ -144,6 +148,14 @@ resolve_dataset() {
     if [[ "$dataset" == "monsoon" ]]; then
         DS_PATH="${MONSOON_DATASET_PATH}"
         CONFIG_NAME=""
+    elif [[ "$dataset" == "eslo-telephony" || "$dataset" == "accueil-ubs" ]]; then
+        # French telephony calls: "chunked" config (chunks <= 30 s, scored per call).
+        if [[ "$dataset" == "eslo-telephony" ]]; then
+            DS_PATH="${ESLO_TELEPHONY_DATASET_PATH}"
+        else
+            DS_PATH="${ACCUEIL_UBS_DATASET_PATH}"
+        fi
+        CONFIG_NAME="chunked"
     else
         DS_PATH="${DATASET_PATH}"
         [[ "$language" == "hy" ]] && DS_PATH="${ARMENIAN_DATASET_PATH}"

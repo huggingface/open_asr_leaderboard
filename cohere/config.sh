@@ -98,6 +98,12 @@ for dataset in fleurs_de fleurs_fr fleurs_it fleurs_es fleurs_pt fleurs_nl fleur
     MULTILINGUAL_DATASETS+=("hf-audio/open-asr-leaderboard-multilingual-datasets|$dataset|test|${dataset##*_}")
 done
 unset dataset
+# French telephony calls: the "chunked" config (chunks <= 30 s, scored per call) of the
+# standalone BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr repos.
+MULTILINGUAL_DATASETS+=(
+    "BrunoHays/eslo-telephony-fr|chunked|test|fr"
+    "BrunoHays/accueil-ubs-fr|chunked|test|fr"
+)
 
 # English long-form, as in transformers/submit_jobs_cohere_longform.sh.
 LONGFORM_DATASETS=(
