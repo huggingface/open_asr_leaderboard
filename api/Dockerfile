@@ -41,9 +41,8 @@ RUN pip install --no-cache-dir \
     assemblyai \
     elevenlabs \
     rev_ai \
-    speechmatics-python \
+    "speechmatics-batch>=1.2.0" \
     httpx \
-    requests-toolbelt \
     gladiaio-sdk \
     google-genai \
     websockets

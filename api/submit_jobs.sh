@@ -47,6 +47,7 @@ MODEL_CONFIGS=(
     # "openai/whisper-1              16"
     # "assembly/universal-3-pro      4"   # `cpu-xl` needed for spgispeech
     # "assembly/universal-3-5-pro    4"   # `cpu-xl` needed for spgispeech
+    # "assembly/assemblyai-stt-3-7   24"   # `cpu-xl` needed for spgispeech
     # "elevenlabs/scribe_v1          16"
     # "revai/machine                 8"
     # "revai/fusion                  8"
@@ -105,6 +106,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         if [[ "$MODEL_ID" == "microsoft/azure-speech-09-2026" && "$DATASET" == "spgispeech" ]]; then
             # SPGISpeech references remove some repetitions, so disable Azure's verbatim prompt.
             PROMPT_ARG="--prompt="
+        fi
+        if [[ "$MODEL_ID" == "assembly/assemblyai-stt-3-7" && "$DATASET" == "spgispeech" ]]; then
+            # SPGISpeech references leave out repetitions and filler words: disfluencies=false.
+            PROMPT_ARG="--prompt=clean"
         fi
 
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT}"
