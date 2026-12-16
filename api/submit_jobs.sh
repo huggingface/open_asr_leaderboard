@@ -47,6 +47,7 @@ MODEL_CONFIGS=(
     # "openai/whisper-1              16"
     # "assembly/universal-3-pro      4"   # `cpu-xl` needed for spgispeech
     # "assembly/universal-3-5-pro    4"   # `cpu-xl` needed for spgispeech
+    # "assembly/assemblyai-stt-3-7   24"   # `cpu-xl` needed for spgispeech
     # "elevenlabs/scribe_v1          16"
     # "revai/machine                 8"
     # "revai/fusion                  8"
@@ -57,6 +58,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1             16"
     # "reson8/resonant-1-flash       16"
     # "reson8/rumble-2               16"
+    # "SperoAI/odesa-1-pro             8"
 )
 
 # ── Datasets: "name split [dataset_path]" ─────────────────────────────────────
@@ -105,6 +107,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             # SPGISpeech references remove some repetitions, so disable Azure's verbatim prompt.
             PROMPT_ARG="--prompt="
         fi
+        if [[ "$MODEL_ID" == "assembly/assemblyai-stt-3-7" && "$DATASET" == "spgispeech" ]]; then
+            # SPGISpeech references leave out repetitions and filler words: disfluencies=false.
+            PROMPT_ARG="--prompt=clean"
+        fi
 
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT}"
 
@@ -123,6 +129,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             --secrets AQUAVOICE_API_KEY="$AQUAVOICE_API_KEY" \
             --secrets ZOOM_API_KEY="$ZOOM_API_KEY" \
             --secrets AZURE_API_KEY="$AZURE_API_KEY" \
+            --secrets ODESA_API_KEY="$ODESA_API_KEY" \
             --env AZURE_REGION="$AZURE_REGION" \
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
