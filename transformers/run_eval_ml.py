@@ -23,9 +23,11 @@ MODEL_LANGUAGE_CODES = {
     "it": "ita",
     "es": "spa",
     "pt": "por",
+        "ne": "Nepali",
     "nl": "nld",
     "hy": "hye",
     "hi": "hin",
+    "ne": "nep",
     "vi": "vie",
     "ur": "urd",
 }

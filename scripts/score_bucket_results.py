@@ -53,6 +53,7 @@ from normalizer.eval_utils import (
 )
 
 # Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon) benchmarks.
+ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ne"]
 ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur"]
 
 # Dataset families selectable via --family, and the language each is scored with.
@@ -81,6 +82,7 @@ ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # on the direct google/fleurs ur_pk config.
 ML_SEPARATE_LANGUAGES = {
     "hi": [("Monsoon", "Monsoon")],
+    "ne": [("ne_fleurs", "ne_np")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
     "ur": [("ur_fleurs", "ur_pk")],
 }
@@ -98,6 +100,8 @@ def _language_row(model_results: dict, language: str, datasets: list):
     """(per-dataset WERs, average WER, pooled RTFx) of one language, or None."""
     wers, timed = [], []
     for _label, prefix in datasets:
+        manifest_name = "ne_np_test" if language == "ne" and prefix == "ne_np" else f"{prefix}_{language}_test"
+
         manifest_name = (
             "ur_pk_test" if language == "ur" and prefix == "ur_pk"
             else f"{prefix}_{language}_test"

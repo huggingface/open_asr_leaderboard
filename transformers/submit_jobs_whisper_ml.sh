@@ -32,6 +32,8 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ne ne"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ne ne"
     "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur"
     "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur"
     "vinai/PhoWhisper-large             64 vi"
@@ -63,6 +65,8 @@ DATASET_CONFIGS=(
     "fleurs nl"
     "fleurs vi"
     "fleurs hy"
+    
+    "fleurs ne""mcv hy"
     "fleurs ur"
     "mcv hy"
     "fleurs zh"
@@ -119,6 +123,16 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
+            if [[ "$LANGUAGE" == "ne" ]]; then
+
+                JOB_DATASET="google/fleurs"
+
+                CONFIG_NAME="ne_np"
+
+            else
+
+                CONFIG_NAME="${DATASET}_${LANGUAGE}"
+
             if [[ "$LANGUAGE" == "ur" ]]; then
                 JOB_DATASET="google/fleurs"
                 CONFIG_NAME="ur_pk"
