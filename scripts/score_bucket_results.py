@@ -85,12 +85,11 @@ ML_SEPARATE_LANGUAGES = {
     "ur": [("ur_fleurs", "ur_pk")],
 }
 
-# Extra families scored together with a language's main `ml_<lang>` family.
-ML_EXTRA_FAMILIES = {"fr": ["ml_fr_telephony"]}
-# Standalone single-config repos (manifest names do not follow "<prefix>_<lang>_test"):
-# {language: (table label, [(column label, substring of the manifest name)])}.
-ML_EXTRA_TABLES = {
-    "fr": ("telephony", [("ESLO Telephony", "eslo-telephony-fr_chunked"), ("Accueil UBS", "accueil-ubs-fr_chunked")]),
+# Standalone single-config repos, which count in their language's average: their manifest
+# names do not follow "<prefix>_<lang>_test". {column label: (language, manifest substring)}.
+ML_STANDALONE_DATASETS = {
+    "ESLO Telephony": ("fr", "eslo-telephony-fr_chunked"),
+    "Accueil UBS": ("fr", "accueil-ubs-fr_chunked"),
 }
 
 
@@ -107,11 +106,16 @@ def _language_row(model_results: dict, language: str, datasets: list,
     """(per-dataset WERs, average WER, pooled RTFx) of one language, or None."""
     wers, timed = [], []
     for _label, prefix in datasets:
-        manifest_name = (
-            "ur_pk_test" if language == "ur" and prefix == "ur_pk"
-            else pattern.format(prefix=prefix, language=language)
-        )
-        match = next((v for k, v in model_results.items() if manifest_name in k), None)
+        if prefix in ML_STANDALONE_DATASETS:
+            # prefix is the column label; only its own language has this dataset.
+            lang_of, manifest_name = ML_STANDALONE_DATASETS[prefix]
+            manifest_name = manifest_name if lang_of == language else None
+        else:
+            manifest_name = (
+                "ur_pk_test" if language == "ur" and prefix == "ur_pk"
+                else pattern.format(prefix=prefix, language=language)
+            )
+        match = next((v for k, v in model_results.items() if manifest_name and manifest_name in k), None)
         wers.append(match["wer"] if match else None)
         if match:
             timed.append(match)
@@ -145,10 +149,13 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
     model_col = ["Model"] if several else []
 
     shared = [lang for lang in languages if lang not in ML_SEPARATE_LANGUAGES]
+    table_datasets = ML_TABLE_DATASETS + [
+        (label, label) for label, (lang, _) in ML_STANDALONE_DATASETS.items() if lang in shared
+    ]
     rows = []
     for model, results in per_model.items():
         for lang in shared:
-            row = _language_row(results, lang, ML_TABLE_DATASETS)
+            row = _language_row(results, lang, table_datasets)
             if row:
                 wers, avg, rtfx = row
                 rows.append(
@@ -159,7 +166,7 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
                 )
     title_model = "" if several else f" — `{next(iter(per_model))}`"
     if rows:
-        header = model_col + ["Lang", "Avg WER"] + [lbl for lbl, _ in ML_TABLE_DATASETS] + ["RTFx"]
+        header = model_col + ["Lang", "Avg WER"] + [lbl for lbl, _ in table_datasets] + ["RTFx"]
         print()
         print(f"**Multilingual**{title_model}")
         print()
@@ -168,9 +175,6 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
     own_set_tables = [
         (lang, lang, datasets, "{prefix}_{language}_test")
         for lang, datasets in ML_SEPARATE_LANGUAGES.items()
-    ] + [
-        (lang, f"{lang}, {label}", datasets, "{prefix}")
-        for lang, (label, datasets) in ML_EXTRA_TABLES.items()
     ]
     for lang, table_name, datasets, pattern in own_set_tables:
         if lang not in languages:
@@ -424,7 +428,7 @@ def main():
                         model_id=model_id,
                         multilingual=True,
                         language=language,
-                        families=[f"ml_{language}", *ML_EXTRA_FAMILIES.get(language, [])],
+                        families=[f"ml_{language}"],
                         csv_only=True,
                         # The combined tables below replace one table per language.
                         summary_format=None,
