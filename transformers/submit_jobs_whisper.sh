@@ -55,6 +55,7 @@ DATASET_CONFIGS=(
     "urgent2024 test"
     "urgent2024_clean test"
     "voice_code_bench test besimple-ai/voice-code-bench"
+    "voicearena_entity test VoiceArena/Entity_ASR_Dataset"
 )
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:
@@ -87,10 +88,11 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         vcb_dataset_config
         JOB_BATCH_SIZE="$BATCH_SIZE"
         EXTRA_ARGS=""
-        if [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]]; then
+        if [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" || "$DATASET_PATH" == VoiceArena/Entity_ASR_*Dataset ]]; then
             # Every VoiceCodeBench recording is longer than 30 s (35-123 s), which Whisper's short-form decoding
             # would cut off: use its sequential long-form decoding, as the long-form track does, with that track's
-            # batch size (long inputs are much larger).
+            # batch size (long inputs are much larger). Voice Arena Entity (public and private) also has recordings
+            # over 30 s (98 of the 931 public ones).
             EXTRA_ARGS="--longform --warmup_max_new_tokens=1"
             JOB_BATCH_SIZE=32
         fi

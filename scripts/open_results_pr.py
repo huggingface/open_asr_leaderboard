@@ -56,6 +56,7 @@ Usage:
 import argparse
 import contextlib
 import csv
+import glob
 import io
 import os
 import sys
@@ -87,7 +88,7 @@ LONGFORM_BUCKET = "hf-audio/asr_leaderboard_longform"
 RTFX_MINUS_ONE_LANGUAGES = {"de", "fr", "it", "es", "pt", "nl"}
 
 # Tried in this order when --target is omitted.
-ALL_TARGETS = ["english", "longform", "appen", "dataocean", "voicearena", "liva", "multilingual"]
+ALL_TARGETS = ["english", "longform", "appen", "dataocean", "voicearena", "voicearena_entity", "liva", "multilingual"]
 
 # What --api writes into the License column when --license is not given: every
 # one of the 14 API rows in english_short_latest.csv uses exactly this.
@@ -122,11 +123,14 @@ class Target:
         without the "absent from the published header" warning.
     avg_decimals: round the recomputed averages to this many decimals; None keeps
         them unrounded.
+    entity: Voice Arena Entity dataset -> column label: its Entity Accuracy is published
+        as "<label>" and "<label> (relaxed)" (normalizer/voice_arena_entity.py).
     """
 
     def __init__(self, name, repo_id, filename, bucket, passes, renames=None,
-                 averages=None, ignore=(), api_rtfx="", avg_decimals=None):
+                 averages=None, ignore=(), api_rtfx="", avg_decimals=None, entity=None):
         self.name = name
+        self.entity = entity or {}
         self.repo_id = repo_id
         self.filename = filename
         self.bucket = bucket
@@ -163,10 +167,12 @@ def build_targets(language=None):
                     "SPGISpeech WER",
                     "URGENT2024 WER",
                     "Voice Arena Monsoon WER",
+                    "Voice Arena Entity WER",
                     "Voxpopuli-AA-Cleaned WER",
                 ],
             },
             ignore=["AMI RTFx", "Earnings22 RTFx", "Gigaspeech RTFx", "Voxpopuli RTFx"],
+            entity={"Entity_ASR_Dataset": "Voice Arena Entity Accuracy"},
         ),
         # The `longform` family scores earnings21, earnings22 and the eight CORAAL
         # splits; the sheet publishes only their macro-average (coraal_avg). The
@@ -207,6 +213,15 @@ def build_targets(language=None):
             "voicearena.csv",
             PRIVATE_BUCKET,
             passes=[(["voicearena_private"], "en"), (["voicearena_private_hi"], "hi")],
+        ),
+        # Voice Arena Entity, private set: its WER and Entity Accuracy (normalizer/voice_arena_entity.py).
+        "voicearena_entity": Target(
+            "voicearena_entity",
+            "hf-audio/open_asr_private_data_results",
+            "voicearena_entity.csv",
+            PRIVATE_BUCKET,
+            passes=[(["voicearena_private_entity"], "en")],
+            entity={"Entity_ASR_Private_Dataset": "Voice Arena Entity Private Accuracy"},
         ),
         # Liva-AI accented English (Arabic / West-African accents). The accent
         # columns carry no " WER" suffix, so the average lists them explicitly.
@@ -371,7 +386,30 @@ def collect_row(target, local_dir, model_id, recompute=False, written_scores=Non
             if value != "" or renamed not in merged:
                 merged[renamed] = value
         print(f"  [{'+'.join(families)}] {len(row) - 1} columns")
+    if target.entity:
+        merged.update(entity_accuracy(target, local_dir, model_id))
     return merged
+
+
+def entity_accuracy(target, local_dir, model_id):
+    """Entity Accuracy (strict and relaxed) of the model's Voice Arena Entity results, scored as in
+    normalizer/voice_arena_entity.py; {} when the model has none."""
+    from normalizer.eval_utils import read_manifest
+    from normalizer.voice_arena_entity import dataset_maps, score_manifest
+
+    key = model_id.replace("/", "-")
+    columns = {}
+    for path in sorted(glob.glob(f"{local_dir}/**/*.jsonl", recursive=True)):
+        if f"/{key}/" not in path and f"MODEL_{key}_DATASET_" not in path:
+            continue
+        for dataset, label in target.entity.items():
+            if f"-{dataset}__" in os.path.basename(path):
+                report = score_manifest(read_manifest(path), dataset_maps(f"-{dataset}__"))
+                columns[label] = str(report["entity_accuracy"])
+                columns[f"{label} (relaxed)"] = str(report["entity_accuracy_relaxed"])
+                partial = "" if report["complete_test_split"] else " (PARTIAL: not every clip was scored)"
+                print(f"  [{dataset}] Entity Accuracy {columns[label]}, relaxed {columns[label + ' (relaxed)']}{partial}")
+    return columns
 
 
 def fetch_csv(repo_id, filename, hf_token):

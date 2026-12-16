@@ -73,6 +73,8 @@ EVAL_DATASETS=(
     "monsoon_en_in:test:VoiceArena/Monsoon_en_IN_test"
     # Scored in two stages: WER with the other datasets, then CTEM by an HF job (see vcb_grade below).
     "voice_code_bench:test:besimple-ai/voice-code-bench"
+    # WER with the other datasets; the entity metrics by the scorer (normalizer/voice_arena_entity.py).
+    "voicearena_entity:test:VoiceArena/Entity_ASR_Dataset"
 )
 
 # Override EVAL_DATASETS or MODEL_CONFIGS from the environment for quick runs, e.g.:
