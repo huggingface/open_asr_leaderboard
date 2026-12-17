@@ -115,7 +115,7 @@ def test_handshake_parameters(mock, tmp_path):
     assert run(wav(tmp_path), language="de") == "hello world"
     s = finch.sessions[0]
     q = {k: v[0] for k, v in s["query"].items()}
-    assert q == {"model": "finch_global_1.0", "language": "de", "commit_mode": "manual", "bvc": "false", "text_formatting": "true"}
+    assert q == {"model": "finch_global_1.0", "language": "de", "commit_mode": "manual", "bvc": "false", "text_formatting": "true", "zero_retention": "true"}
     assert s["headers"].get("api-key") == "test-key"
     assert "api_key" not in s["query"]
 
@@ -231,7 +231,7 @@ def test_file_variant(monkeypatch, tmp_path):
     assert run(wav(tmp_path), variant="finch-global-1.0") == "hello file"
     url, headers, data = calls[-1]
     assert url.endswith("/v1/transcription/speech-to-text") and headers == {"api-key": "test-key"}
-    assert data == {"model": "finch_global_1.0", "language_code": "en", "timestamps_granularity": "none"}
+    assert data == {"model": "finch_global_1.0", "language_code": "en", "timestamps_granularity": "none", "zero_retention": "true"}
     assert len(calls) == 2
 
 

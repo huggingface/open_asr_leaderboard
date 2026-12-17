@@ -15,7 +15,8 @@ from . import APIProvider, PermanentError, register
 # `murf/finch-global-1.0` sends each clip, whole, to the file transcription endpoint
 # (https://murf.ai/api/docs/speech-to-text/file-transcription):
 #   - POST https://us-east.api.murf.ai/v1/transcription/speech-to-text, multipart, with `model`,
-#     `language_code` and `timestamps_granularity=none`; the key goes in the `api-key` header;
+#     `language_code`, `timestamps_granularity=none` and `zero_retention=true`; the key goes in
+#     the `api-key` header;
 #   - the clip is sent as 16 kHz mono FLAC;
 #   - a job still running after the 600 s synchronous wait is polled by its transcription_id;
 #   - recordings longer than the endpoint's one-hour limit are cut at quiet points into parts
@@ -25,8 +26,8 @@ from . import APIProvider, PermanentError, register
 # `murf/finch-global-1.0-streaming` streams the same clip over the realtime WebSocket
 # (https://murf.ai/api/docs/speech-to-text/streaming), the interface a voice agent uses:
 #   - connect to wss://us-east.api.murf.ai/v1/transcription/stream-input with `model`, `language`,
-#     `commit_mode=manual` (the clip is one turn, ended by CloseStream), `bvc=false` and
-#     `text_formatting=true`;
+#     `commit_mode=manual` (the clip is one turn, ended by CloseStream), `bvc=false`,
+#     `text_formatting=true` and `zero_retention=true`;
 #   - send 16 kHz mono 16-bit PCM in 100 ms binary frames, then {"type": "CloseStream"};
 #   - read `final` messages until the server closes with 1000, and join them in order.
 # Frames are sent at real-time pace, as Murf's streaming guide does; the harness times each request,
@@ -49,7 +50,9 @@ VARIANTS = {
     "finch-global-1.0-streaming": ("finch_global_1.0", "stream"),
 }
 
-STREAM_PARAMS = {"commit_mode": "manual", "bvc": "false", "text_formatting": "true"}
+# zero_retention=true on every request (https://murf.ai/api/docs/speech-to-text/file-transcription): leaderboard audio is
+# never used for training and is deleted automatically; it also needs a key on a workspace with zero retention enabled.
+STREAM_PARAMS = {"commit_mode": "manual", "bvc": "false", "text_formatting": "true", "zero_retention": "true"}
 
 # WebSocket close codes (https://murf.ai/api/docs/speech-to-text/errors).
 CLOSE_BAD_KEY = 4001
@@ -191,7 +194,7 @@ class MurfProvider(APIProvider):
             resp = requests.post(
                 url,
                 headers={"api-key": api_key},
-                data={"model": model, "language_code": language, "timestamps_granularity": "none"},
+                data={"model": model, "language_code": language, "timestamps_granularity": "none", "zero_retention": "true"},
                 files={"file": ("audio.flac", buf.getvalue(), "audio/flac")},
                 timeout=(10, 660),
             )
