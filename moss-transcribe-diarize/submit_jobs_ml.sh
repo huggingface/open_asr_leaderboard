@@ -39,6 +39,7 @@ DATASET_CONFIGS=(
     "mcv it"
     "mcv nl"
     "mcv ko"
+    "gigaspeechbench ko"
     "mls es"
     "mls fr"
     "mls it"

@@ -31,6 +31,7 @@ DATASET_CONFIGS=(
     "mcv vi ${ML_DATASET_PATH} mcv_vi default ${ML_CONCURRENCY}"
     "fleurs ko ${ML_DATASET_PATH} fleurs_ko fleurs ${ML_CONCURRENCY}"
     "mcv ko ${ML_DATASET_PATH} mcv_ko default ${ML_CONCURRENCY}"
+    "gigaspeechbench ko ${ML_DATASET_PATH} gigaspeechbench_ko default ${ML_CONCURRENCY}"
     "monsoon hi VoiceArena/Monsoon_hi_test - monsoon_hi ${ML_CONCURRENCY}"
 )
 

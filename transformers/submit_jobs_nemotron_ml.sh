@@ -55,6 +55,7 @@ DATASET_CONFIGS=(
     "mcv nl"
     "mcv vi"
     "mcv ko"
+    "gigaspeechbench ko"
     "mls nl"
     "fleurs zh"
     "aishell1 zh"

@@ -803,8 +803,8 @@ def score_results(
         "hi": ["Monsoon"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
-        # Korean: FLEURS ko_kr and Common Voice (scored with CER)
-        "ko": ["fleurs", "mcv"],
+        # Korean: FLEURS ko_kr, Common Voice and GigaSpeechBench KOR (scored with CER)
+        "ko": ["fleurs", "mcv", "gigaspeechbench"],
     }
     ML_DATASET_LABELS = {
         "fleurs": "FLEURS",
@@ -812,6 +812,7 @@ def score_results(
         "mls": "MLS",
         "Monsoon": "Monsoon",
         "aishell1": "AISHELL-1",
+        "gigaspeechbench": "GigaSpeechBench",
     }
     # Labels follow how this call scores (`language`), not the dataset. CER
     # results are stored under "wer" as well.
