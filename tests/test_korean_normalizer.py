@@ -44,6 +44,8 @@ SAME = [  # two spellings of the same speech
     ("5경기 연패", "다섯 경기 연패"),
     ("20경기", "스무 경기"),
     ("2024 경기 침체", "이천이십사 경기 침체"),
+    ("2024 경기 전망", "이천이십사 경기 전망"),
+    ("제3경기", "제삼 경기"),
     ("3 경기도", "삼 경기도"),
     ("12번지", "십이 번지"),
     # decimals, percent, fractions, signs
@@ -61,10 +63,6 @@ SAME = [  # two spellings of the same speech
     ("16,900원", "만 육천구백 원"),
     ("3천5백 원", "삼천오백 원"),
     ("1만 원", "만 원"),
-    ("1만 년 전", "일만 년 전"),
-    ("1,000만 원 이하", "일천만 원 이하"),
-    ("1만 9천 명", "일만 구천 명"),
-    ("일 천만 원", "천만 원"),
     ("1,000, 2,000", "천 이천"),
     ("$5", "오 달러"),
     ("₩3만 5천", "35,000원"),
@@ -125,6 +123,7 @@ UNCHANGED = [  # ordinary words that contain numerals must survive
     "이만 가 볼게요", "만약 일이 생기면", "세대교체", "세시풍속", "한번 해 보자", "천만다행", "구천을 떠돌다", "사이다",
     "열심히", "열병식을 봤다", "열 배출량", "자고 쉰 사람", "가열 시", "오십시오", "하십시오", "선생님이십니다", "프로 선수", "퍼센트로",
     "일만 하고 살았다", "오십 일 만에", "제일 만만한", "일 만만치 않다", "매일 천천히", "일 백신", "일 천천히 해",
+    "착한 일만이 전부다", "일만 원한다", "일만 사흘째 한다", "일만 구하러 간다", "남은 일 천 개", "할 일 백 개", "일만 평생 했다",
 ]
 
 DIFFERENT = [  # recognition errors that must not be hidden
@@ -148,6 +147,17 @@ def test_ordinary_words_are_kept(text):
 @pytest.mark.parametrize("a, b", DIFFERENT)
 def test_different_values_stay_different(a, b):
     assert n(a) != n(b)
+
+
+def test_expected_text():
+    # Literal results, for cases where comparing two spellings would pass with both sides wrong.
+    assert n("2024 경기 침체") == "이천이십사경기침체"
+    assert n("5경기 연패") == "다섯경기연패"
+    assert n("제3경기") == "제삼경기"
+    # "일" is also the noun "work" ("착한 일만이"), so a written-out "일만" is left as it is.
+    assert n("착한 일만이 전부다") == "착한일만이전부다"
+    assert n("일만 년 전") == "일만년전"
+    assert n("1만 년 전") == "만년전"
 
 
 def test_sino_korean():
