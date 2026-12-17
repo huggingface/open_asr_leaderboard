@@ -18,10 +18,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ.setdefault("NO_PROXY", "localhost,127.0.0.1")
 os.environ["no_proxy"] = os.environ["NO_PROXY"] + ",localhost,127.0.0.1"
 
-from websockets.sync.server import serve  # noqa: E402
-
-from providers import PermanentError, get_provider  # noqa: E402
 import providers.murf_provider as murf  # noqa: E402
+from providers import PermanentError, get_provider  # noqa: E402
+from websockets.sync.server import serve  # noqa: E402
 
 
 class MockFinch:
@@ -203,6 +202,25 @@ def test_missing_key(monkeypatch, tmp_path):
         run(wav(tmp_path))
     with pytest.raises(ValueError):
         run(wav(tmp_path), variant="finch-global-1.0")
+
+
+@pytest.fixture(autouse=True)
+def plain_requests(monkeypatch):
+    # File-endpoint tests stub murf.requests.post/get; route the per-thread session through them.
+    monkeypatch.setattr(murf, "_session", lambda: murf.requests)
+
+
+def test_session_reused_per_thread(monkeypatch):
+    monkeypatch.undo()  # the real _session, not the stub above
+    murf._TLS.__dict__.clear()
+    first, again = murf._session(), murf._session()
+    other = []
+    t = threading.Thread(target=lambda: other.append(murf._session()))
+    t.start()
+    t.join()
+    assert first is again
+    assert isinstance(first, murf.requests.Session)
+    assert other[0] is not first
 
 
 class FakeResponse:

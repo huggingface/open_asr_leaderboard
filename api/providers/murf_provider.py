@@ -2,6 +2,7 @@ import io
 import itertools
 import json
 import os
+import threading
 import time
 
 import numpy as np
@@ -71,6 +72,18 @@ POLL_S = 5
 
 MAX_WAIT_S = 300  # how long a request may wait for a free slot before giving up
 MAX_DELAY_S = 30
+
+
+# One HTTP session per worker thread keeps the TLS connection open between requests.
+_TLS = threading.local()
+
+
+def _session() -> requests.Session:
+    session = getattr(_TLS, "session", None)
+    if session is None:
+        session = requests.Session()
+        _TLS.session = session
+    return session
 
 
 def _load_pcm16(audio_file_path: str | None, sample: dict, use_url: bool) -> np.ndarray:
@@ -173,7 +186,7 @@ class MurfProvider(APIProvider):
         url = f"https://{HOST}{FILE_PATH}/transcripts/{transcription_id}"
         while True:
             time.sleep(POLL_S)
-            resp = requests.get(url, headers={"api-key": api_key}, timeout=60)
+            resp = _session().get(url, headers={"api-key": api_key}, timeout=60)
             if resp.status_code in WAIT_STATUS:
                 continue
             resp.raise_for_status()
@@ -191,7 +204,7 @@ class MurfProvider(APIProvider):
         deadline = time.monotonic() + MAX_WAIT_S
         delay = 1.0
         while True:
-            resp = requests.post(
+            resp = _session().post(
                 url,
                 headers={"api-key": api_key},
                 data={"model": model, "language_code": language, "timestamps_granularity": "none", "zero_retention": "true"},
