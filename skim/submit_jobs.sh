@@ -3,20 +3,26 @@
 set -e -o pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$DIR/../scripts/submit_utils.sh"
-: "${RESULTS_BUCKET:?Set RESULTS_BUCKET to your writable HF bucket (owner/name)}"
 if [[ "${DRY_RUN:-0}" != 1 ]]; then
+    : "${RESULTS_BUCKET:?Set RESULTS_BUCKET to your writable HF bucket (owner/name)}"
     : "${HF_TOKEN:?Export a Hugging Face token for model access and grading}"
 fi
-# Default to the measured container. SPACE accepts an optional pre-built image.
-IMAGE="pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime"
-SETUP='python -m pip install --target /tmp/deps -q -r /app/requirements-skim.txt'
-if [[ -n "${SPACE:-}" ]]; then
+# An explicitly empty SPACE selects the original measurement image.
+SPACE="${SPACE-hf-audio/open-asr-leaderboard-transformers}"
+if [[ -n "$SPACE" ]]; then
     IMAGE="hf.co/spaces/$SPACE"
     if [[ "$SPACE" == hf-audio/open-asr-leaderboard-transformers ]]; then
-        SETUP='python -m pip install --target /tmp/deps -q torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128 && python -m pip install --target /tmp/deps -q -r /app/requirements-skim.txt'
+        # Keep the Space's system PyTorch and its extensions out of this run.
+        SETUP='python -m pip install uv==0.13.9 &&
+            uv venv --python 3.12 /app/skim-env &&
+            source /app/skim-env/bin/activate &&
+            uv pip install --torch-backend cu128 torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 -r /app/requirements-skim.txt'
     else
         SETUP="true"
     fi
+else
+    IMAGE="pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime"
+    SETUP='python -m pip install --target /tmp/deps -q -r /app/requirements-skim.txt'
 fi
 PAYLOAD="$(local_normalizer_inject) $(local_script_inject "$DIR" run_eval.py requirements.txt:requirements-skim.txt)"
 if (( ${#PAYLOAD} > 128000 )); then echo 'Injection too large' >&2; exit 1; fi
@@ -41,6 +47,7 @@ case "$PROFILE" in
 esac
 filter_only_datasets || exit 1
 vcb_init
+echo "Image $IMAGE, VoiceCodeBench jobs $VCB_COUNT"
 namespace=()
 if [[ -n "${ORG_NAME:-}" ]]; then namespace=(--namespace "$ORG_NAME"); fi
 for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -66,7 +73,14 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
     hf jobs run --flavor h200 --timeout "${JOB_TIMEOUT:-60m}" \
         --secrets HF_TOKEN "${namespace[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" "$IMAGE" \
-        bash -ec "mkdir -p /app && cd /app && $PAYLOAD $SETUP && "'export PYTHONPATH=/app:/tmp/deps:/opt/skim USE_HUB_KERNELS=0 TORCHDYNAMO_DISABLE=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false HF_HUB_DOWNLOAD_TIMEOUT=120 HF_HUB_ETAG_TIMEOUT=10; mkdir -p "/results/$1"; shift; python -u /app/run_eval.py "$@"' \
+        bash -ec "mkdir -p /app && cd /app && $PAYLOAD $SETUP || exit 1"'
+        export PYTHONPATH=/app:/tmp/deps:/opt/skim USE_HUB_KERNELS=0 TORCHDYNAMO_DISABLE=1
+        export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+        export HF_HUB_DOWNLOAD_TIMEOUT=120 HF_HUB_ETAG_TIMEOUT=10
+        mkdir -p "/results/$1"
+        shift
+        python -u /app/run_eval.py "$@"
+        ' \
         skim "$MODEL_FOLDER" --model_id="$MODEL_ID" --revision="$REVISION" \
         --dataset_path="$DATASET_PATH" --dataset="$DATASET_CONFIG" --split="$SPLIT" \
         --batch_size="$BATCH" --beam_batch="$BEAM_BATCH" --mode="$MODE" --export="/results/$MODEL_FOLDER"
@@ -75,6 +89,13 @@ if [[ "${DRY_RUN:-0}" == 1 ]]; then exit 0; fi
 sleep 10
 RUN_RESULTS=$(python "$FETCH_RUN_RESULTS" --bucket "$RESULTS_BUCKET" --model-folder "$MODEL_FOLDER" \
     --local-dir "$DIR/results/$MODEL_FOLDER" --since "$RUN_START" --expected "${#DATASET_CONFIGS[@]}")
+if [[ $(find "$RUN_RESULTS" -name '*.jsonl' | wc -l) -ne ${#DATASET_CONFIGS[@]} ]]; then
+    echo "Incomplete or mixed run. Check the job and results bucket." >&2
+    exit 1
+fi
 PYTHONPATH="$DIR/.." python -c 'from normalizer.eval_utils import score_results; import sys; score_results(*sys.argv[1:])' "$RUN_RESULTS" "$MODEL_ID"
+if [[ -z "${ONLY_DATASETS:-}" ]]; then
+    echo "Use the Short-form Average for the seven core splits. Composite Results includes both extras."
+fi
 vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 vcb_grade
