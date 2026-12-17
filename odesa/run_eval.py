@@ -473,7 +473,7 @@ def evaluate_bundles(bundles: List[DatasetBundle], model_id: str, revision: str,
             print("Results saved at path:", os.path.abspath(manifest_path), flush=True)
             if results_dest_dir:
                 os.makedirs(results_dest_dir, exist_ok=True)
-                shutil.copy(manifest_path, os.path.join(results_dest_dir, os.path.basename(manifest_path)))
+                shutil.copyfile(manifest_path, os.path.join(results_dest_dir, os.path.basename(manifest_path)))
 
             rtfx = round(total_dur / total_inf, 2)
             if b.is_vcb:

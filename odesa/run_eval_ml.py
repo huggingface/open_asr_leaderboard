@@ -299,7 +299,7 @@ def evaluate_ml_bundles(bundles: List[MLDatasetBundle], model_id: str, revision:
             print("Results saved at path:", os.path.abspath(manifest_path), flush=True)
             if results_dest_dir:
                 os.makedirs(results_dest_dir, exist_ok=True)
-                shutil.copy(manifest_path, os.path.join(results_dest_dir, os.path.basename(manifest_path)))
+                shutil.copyfile(manifest_path, os.path.join(results_dest_dir, os.path.basename(manifest_path)))
 
             rtfx = round(total_dur / total_inf, 2)
             label = b.args.config_name or b.args.dataset
