@@ -4,7 +4,7 @@ Evaluate the English [One Percent checkpoint](https://huggingface.co/milk-labs/o
 
 ## Reproduce
 
-From the leaderboard checkout, use Bash and a fresh Python 3.12 environment. Review the model code before running it. Export `HF_TOKEN` with Jobs access, read access to the public datasets and write access to a fresh private results bucket.
+From the leaderboard checkout, use Bash and a fresh Python 3.12 environment. Review the model code before running it. Preview the nine tasks without credentials or GPU charges.
 
 ```bash
 python -m pip install -r one_percent/requirements-client.txt
@@ -13,13 +13,24 @@ DRY_RUN=1 bash one_percent/submit_jobs.sh
 
 The launcher and runner pin Hub revision `5264c6ebb4b96401f6b918cfa4546b2a88e4648d`. Before importing any custom code, the runner verifies SHA-256 manifest `223796c2f573e5baab865f020840f705359589eac8450e7954338ac90f568881` and checks every required file.
 
-The next command incurs H200 charges. It submits one ASR job for all nine splits and then uses the standard BF16 VoiceCodeBench grader. With `ONLY_DATASETS=voxpopuli_cleaned_aa` it evaluates only VoxPopuli and skips the grader.
+The default image comes from the [official Transformers evaluation Space](https://huggingface.co/spaces/hf-audio/open-asr-leaderboard-transformers). The launcher injects this checkout’s runner and normalizer. It installs [the pinned dependencies](requirements.txt) in an isolated Python 3.12 environment to keep the Space’s system PyTorch extensions out of the run.
+
+Both commands below incur H200 charges. Export `HF_TOKEN` with Jobs, dataset read and bucket write permissions. Use a fresh private bucket for each run. The first command runs only VoxPopuli (628 recordings). The second runs all nine splits in one ASR job, followed by the standard BF16 VoiceCodeBench grading job.
 
 ```bash
+ONLY_DATASETS=voxpopuli_cleaned_aa RESULTS_BUCKET=owner/smoke bash one_percent/submit_jobs.sh
 RESULTS_BUCKET=owner/bucket bash one_percent/submit_jobs.sh
 ```
 
-We used `ghcr.io/astral-sh/uv:python3.12-bookworm` and the pinned dependencies in [requirements.txt](requirements.txt). The launcher injects this checkout’s runner and normalizer. To use the existing Transformers evaluation Space as the base image, set `SPACE=hf-audio/open-asr-leaderboard-transformers`. The job installs the same Python environment with uv.
+To use the original measurement image, `ghcr.io/astral-sh/uv:python3.12-bookworm`, prefix either command with `SPACE=""`. Leave `SPACE` unset to use the official image.
+
+### Reading the output
+
+For a full run, use the **Average** row in the **Short-form** table. The earlier **Composite Results** section also counts URGENT24 Clean and VoiceCodeBench. On the submitted run this gives 4.58% WER and 942.99× RTFx. The leaderboard uses seven core splits, which give **4.3928% WER and 966.89× RTFx**. A filtered run summarizes only the selected splits.
+
+### Verification
+
+The [H200 run on the official Space](https://huggingface.co/jobs/themilkman216/6b23f8870b2303e8158fa062) reproduced all 628 archived VoxPopuli transcripts exactly (237 errors in 17,781 words, 1.3329% WER). It ran at 661.28× RTFx. All 630 chunks used greedy decoding. The [separate H200 format check](https://huggingface.co/jobs/themilkman216/6b22e60decc075d8acb61eac) exercised the MBR path and verified all 5,145 tensors for both downloads. The table below retains the original full-run timings.
 
 ## Protocol
 

@@ -38,11 +38,14 @@ done
 
 PAYLOAD="$(local_normalizer_inject) $(local_script_inject "$DIR" run_eval.py requirements.txt:requirements-one_percent.txt)"
 if (( ${#PAYLOAD} > 128000 )); then echo 'Injection too large' >&2; exit 1; fi
-IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm
-SETUP=""
-if [[ -n "${SPACE:-}" ]]; then
+# An explicitly empty SPACE selects the original measurement image.
+SPACE="${SPACE-hf-audio/open-asr-leaderboard-transformers}"
+if [[ -n "$SPACE" ]]; then
     IMAGE="hf.co/spaces/$SPACE"
-    SETUP="python -m pip install uv && "
+    SETUP="python -m pip install uv==0.13.9"
+else
+    IMAGE=ghcr.io/astral-sh/uv:python3.12-bookworm
+    SETUP="true"
 fi
 if [[ "${DRY_RUN:-0}" == 1 ]]; then
     echo "Image $IMAGE, VoiceCodeBench jobs $VCB_COUNT"
@@ -55,11 +58,12 @@ if [[ -n "${ORG_NAME:-}" ]]; then namespace=(--namespace "$ORG_NAME"); fi
 
 hf jobs run --flavor h200 --timeout "${JOB_TIMEOUT:-65m}" \
     --secrets HF_TOKEN "${namespace[@]}" --volume "hf://buckets/${RESULTS_BUCKET}:/results" "$IMAGE" \
-    bash -ec "mkdir -p /app && cd /app && $PAYLOAD $SETUP"'
+    bash -ec "mkdir -p /app && cd /app && $PAYLOAD $SETUP || exit 1"'
     export PYTHONPATH=/app USE_HUB_KERNELS=0 TORCHDYNAMO_DISABLE=1
     export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
     export HF_HUB_DOWNLOAD_TIMEOUT=120 HF_XET_NUM_CONCURRENT_RANGE_GETS=6 HF_HUB_DISABLE_PROGRESS_BARS=1
-    uv run --no-project --python 3.12 --with-requirements requirements-one_percent.txt python -u run_eval.py "$@"
+    # Exclude the Space image torchvision build, which targets a different torch version.
+    uv run --isolated --no-project --python 3.12 --with-requirements requirements-one_percent.txt python -u run_eval.py "$@"
     ' one_percent "${args[@]}"
 
 RUN_RESULTS=$(python "$FETCH_RUN_RESULTS" --bucket "$RESULTS_BUCKET" --model-folder "$MODEL_FOLDER" \
@@ -69,5 +73,8 @@ if [[ $(find "$RUN_RESULTS" -name '*.jsonl' | wc -l) -ne ${#DATASET_CONFIGS[@]} 
     exit 1
 fi
 PYTHONPATH="$DIR/.." python -c 'from normalizer.eval_utils import score_results; import sys; score_results(*sys.argv[1:])' "$RUN_RESULTS" "$MODEL_ID"
+if [[ -z "${ONLY_DATASETS:-}" ]]; then
+    echo "Use the Short-form Average for the seven core splits. Composite Results includes both extras."
+fi
 vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 vcb_grade
