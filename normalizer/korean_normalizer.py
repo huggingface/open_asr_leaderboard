@@ -15,7 +15,7 @@ NATIVE_PAIRS = ["", "한두", "두세", "서너", "네다섯", "대여섯", "예
 NATIVE_COUNTER = (
     r"(?:번째|번(?!지|호|길|\s*(?:버스|출구|국도|타자|홀|문제|문항|트랙|채널|레인|게이트))|"
     r"시간|시(?!즌|리즈|그마|오|다|위)|개(?!월|년|국|소|사|조|항|막)|배(?!럴|터)|건(?!물|성)|달(?!러)|"
-    r"명|살|가지|곳|군데|마리|사람|권|잔|병|송이|그루|켤레|벌|척|통|줄|채|자루|그릇|골|작품|차례)"
+    r"명|살|가지|곳|군데|마리|사람|권|잔|병|송이|그루|켤레|벌|척|통|줄|채|자루|그릇|골|작품|차례|경기(?!도|장|력))"
 )
 
 # "%" is read both "퍼센트" and "프로". "퍼센트" is mapped to "프로" because it has no
@@ -63,6 +63,12 @@ COUNTER_RE = re.compile(NATIVE_COUNTER)
 NUMBER_RE = re.compile(rf"({NUM})(?:\s*({NATIVE_COUNTER}))?")
 # "이십 명" and "스무 명" are two readings of "20명", so Sino-Korean 11-99 before a native
 # counter is mapped to the native numeral. "십" alone is left out.
+# "일만 년" and "만 년" are two readings of "1만 년": the "일" is dropped where a number follows
+# or a unit does ("일만 하고" only work, "오십 일 만에" after fifty days are kept).
+ONE_UNIT = r"(?:년|명|원|개|달러|킬로|미터|톤|대|건|가구|평|여\s?(?:년|명|원|개|대|건|곳))"
+LEADING_ONE_RE = re.compile(
+    rf"(?<![가-힣])일\s?(?=만\s?(?:[일이삼사오육칠팔구십백천억]|{ONE_UNIT})|[천백]\s?(?:[일이삼사오육칠팔구십만억]|{ONE_UNIT}))"
+)
 SINO_TENS_RE = re.compile(
     rf"(?<![일이삼사오육칠팔구])(?:([이삼사오육칠팔구])십\s?([일이삼사오육칠팔구])?|십([일이삼사오육칠팔구]))\s*(?={NATIVE_COUNTER})"
 )
@@ -182,8 +188,9 @@ class KoreanTextNormalizer:
 
     Numbers are converted to Hangul, not the other way round: Sino-Korean digits
     are also everyday words ("이" this, "만" only, "일" work). Words already written
-    in Hangul are kept, with two exceptions where one written number has two common
-    readings: "이십 명" -> "스무명" (both "20명") and "5퍼센트" -> "오프로" (both "5%").
+    in Hangul are kept, with three exceptions where one written number has two common
+    readings: "이십 명" -> "스무명" (both "20명"), "5퍼센트" -> "오프로" (both "5%") and
+    "일만 년" -> "만년" (both "1만 년").
     """
 
     def __call__(self, s: str) -> str:
@@ -214,6 +221,7 @@ class KoreanTextNormalizer:
         s = re.sub(r"(?<![\d.])1(?=천|백(?!신)|만(?!큼))", "", s)  # "1만" is read "만"
         s = LABEL_RE.sub(lambda m: m.group(1) + read_number(m.group(2)), s)
         s = NUMBER_RE.sub(lambda m: read_number(m.group(1), m.group(2)) + (m.group(2) or ""), s)
+        s = LEADING_ONE_RE.sub("", s)
         s = re.sub(r"(?<=[영공일이삼사오육칠팔구십백천만억조몇수])(\s*)퍼센트", r"\1프로", s)
         s = "".join(" " if unicodedata.category(c)[0] in "PSZ" else c for c in s.lower())
         s = re.sub(r"\s+", " ", s)
