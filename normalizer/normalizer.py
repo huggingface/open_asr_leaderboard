@@ -795,6 +795,8 @@ class EnglishTextNormalizer:
 
         s = remove_non_speech_annotations(s)
         s = re.sub(self.ignore_patterns, "", s)
+        # Normalize typographical/curly apostrophes (U+2019, U+2018, U+02BC) to ASCII ' before contraction regexes
+        s = re.sub(r"[\u2018\u2019\u02bc]", "'", s)
         s = re.sub(r"\s+'", "'", s)  # standardize when there's a space before an apostrophe
 
         for pattern, replacement in self.replacers.items():
