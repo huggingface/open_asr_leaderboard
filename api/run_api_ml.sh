@@ -39,6 +39,7 @@ MODEL_CONFIGS=(
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
     # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
+    # "sarj/sarj-stt-v2              2"   # Urdu only for now: LANGUAGES="ur"
 )
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
@@ -72,6 +73,7 @@ DATASET_CONFIGS=(
     "mls pt"
     "mls nl"
     "monsoon hi"
+    # "fleurs ur"   # google/fleurs ur_pk (see resolve_dataset); or select it with DATASETS="fleurs:ur"
 )
 
 # Optional: restrict this run with DATASETS and/or LANGUAGES.
@@ -144,6 +146,10 @@ resolve_dataset() {
     if [[ "$dataset" == "monsoon" ]]; then
         DS_PATH="${MONSOON_DATASET_PATH}"
         CONFIG_NAME=""
+    elif [[ "$language" == "ur" ]]; then
+        # Urdu is scored on the direct google/fleurs ur_pk config (as in transformers/submit_jobs_whisper_ml.sh).
+        DS_PATH="google/fleurs"
+        CONFIG_NAME="ur_pk"
     else
         DS_PATH="${DATASET_PATH}"
         [[ "$language" == "hy" ]] && DS_PATH="${ARMENIAN_DATASET_PATH}"
@@ -229,6 +235,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e META_FILE_MODE="${META_FILE_MODE:-}" \
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
             -e META_STREAMING_PACE="${META_STREAMING_PACE:-}" \
+            -e SARJ_STT_API_KEY="${SARJ_STT_API_KEY:-}" -e SARJ_STT_API_URL="${SARJ_STT_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \

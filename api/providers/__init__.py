@@ -72,6 +72,7 @@ from . import (
     p99lab_provider,
     reson8_provider,
     revai_provider,
+    sarj_provider,
     sophea_provider,
     smallest_provider,
     soniox_provider,

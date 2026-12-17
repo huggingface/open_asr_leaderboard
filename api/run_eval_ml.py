@@ -141,7 +141,10 @@ def transcribe_dataset(
         """
         if row.get("lattice") is not None:
             return json.dumps(row["lattice"], ensure_ascii=False)
-        return row.get("text", "").strip()
+        # Direct google/fleurs (Urdu, ur_pk) uses `transcription`, unlike the leaderboard mirrors.
+        if row.get("text") is None and row.get("transcription") is not None:
+            return row["transcription"].strip()
+        return (row.get("text") or "").strip()
 
     def process_sample(sample):
         if use_url:
