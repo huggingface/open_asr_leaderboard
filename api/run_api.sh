@@ -42,7 +42,7 @@ MODEL_CONFIGS=(
     # "soniox/stt-async-v5           20"
     # "gemini/gemini-3.5-transcribe  8"
     # "sophea/asr-k1                 16"
-    # "kiefer/sophea-asr-k2          1"
+    # "kiefer/sophea-asr-k2          16"
     # "sprag/symphony                8"
     # "OtterAI/speech-v3.1           128"
     # "p99lab/audrey-1                 64"
