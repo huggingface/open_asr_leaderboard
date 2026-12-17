@@ -9,7 +9,7 @@ import torch
 from datasets import Audio, load_dataset
 from huggingface_hub import get_safetensors_metadata
 from normalizer import data_utils
-from normalizer.eval_utils import OIWER_LANGUAGES, normalize_compound_pairs, score_oiwer
+from normalizer.eval_utils import CER_LANGUAGES, OIWER_LANGUAGES, normalize_compound_pairs, print_ml_cer, score_oiwer
 from tqdm import tqdm
 from transformers import AutoProcessor, AutoTokenizer
 
@@ -306,6 +306,9 @@ def main(args):
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
 
+    if norm_language in CER_LANGUAGES:
+        print_ml_cer(all_results, norm_language)
+        return
     if norm_language in OIWER_LANGUAGES:
         # Lattice-based, orthography-aware scoring (voi_oiwer applies its own
         # normalization internally).

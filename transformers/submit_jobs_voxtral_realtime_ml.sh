@@ -34,7 +34,7 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets/languages: "dataset language" ──────────────────────────────────
-# German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Hindi
+# German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Hindi, Korean
 # Note: --language is not passed so the model auto-detects the language.
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all others are configs of ${DATASET_PATH}.
@@ -47,11 +47,13 @@ DATASET_CONFIGS=(
     "fleurs nl"
     "fleurs zh"
     "aishell1 zh"
+    "fleurs ko"
     "mcv de"
     "mcv es"
     "mcv fr"
     "mcv it"
     "mcv nl"
+    "mcv ko"
     "mls es"
     "mls fr"
     "mls it"

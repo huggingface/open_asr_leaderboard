@@ -39,7 +39,7 @@ BATCH_SIZE=256        # largest batch of the H200 engines
 MODEL_CONFIGS=("${MODEL_ID} ${BATCH_SIZE}")
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Hindi
+# German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Hindi, Korean
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all others are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
@@ -51,12 +51,14 @@ DATASET_CONFIGS=(
     "fleurs nl"
     "fleurs zh"
     "fleurs vi"
+    "fleurs ko"
     "mcv de"
     "mcv es"
     "mcv fr"
     "mcv it"
     "mcv nl"
     "mcv vi"
+    "mcv ko"
     "mls es"
     "mls fr"
     "mls it"

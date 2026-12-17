@@ -53,7 +53,7 @@ from normalizer.eval_utils import (
 )
 
 # Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon) benchmarks.
-ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur"]
+ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur", "ko"]
 
 # Dataset families selectable via --family, and the language each is scored with.
 # Families not listed in FAMILY_LANGUAGES are scored with the English normalizer;
@@ -77,12 +77,13 @@ FAMILY_BUCKETS = {
 ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # Languages scored on their own sets get their own table rather than a row of mostly
 # empty FLEURS / MCV / MLS columns: Hindi on Voice Arena Monsoon (with voi_oiwer),
-# Chinese on FLEURS and AISHELL-1 (with CER, see CER_LANGUAGES), and Urdu
-# on the direct google/fleurs ur_pk config.
+# Chinese on FLEURS and AISHELL-1 and Korean on FLEURS and MCV (with CER, see
+# CER_LANGUAGES), and Urdu on the direct google/fleurs ur_pk config.
 ML_SEPARATE_LANGUAGES = {
     "hi": [("Monsoon", "Monsoon")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
     "ur": [("ur_fleurs", "ur_pk")],
+    "ko": [("FLEURS", "fleurs"), ("MCV", "mcv")],
 }
 
 
@@ -121,10 +122,10 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
 
     One table of FLEURS / MCV / MLS with a row per language (and per model, when
     several were scored), then one table per language scored on its own sets (Hindi,
-    Chinese, Urdu). Averages are the plain mean of the language's dataset WERs; RTFx is
+    Chinese, Urdu, Korean). Averages are the plain mean of the language's dataset WERs; RTFx is
     pooled (total audio over total time) over the same runs, except in a single
-    model's own-set table, which has one row and RTFx per dataset. Chinese is
-    scored with CER, and its table is labelled so.
+    model's own-set table, which has one row and RTFx per dataset. Chinese and
+    Korean are scored with CER, and their tables are labelled so.
     """
     from normalizer.model_ids import to_hub_id
 

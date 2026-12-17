@@ -12,6 +12,7 @@ from normalizer import (
 )
 
 from .chinese_normalizer import ChineseTextNormalizer
+from .korean_normalizer import KoreanTextNormalizer
 from .eval_utils import (
     merge_chunked_manifest,
     normalize_compound_pairs,
@@ -46,6 +47,7 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
         self._language_normalizers = {
             "hy": ArmenianTextNormalizer(),
             "zh": ChineseTextNormalizer(),
+            "ko": KoreanTextNormalizer(),
             "ur": UrduTextNormalizer(),
         }
         # Pre-compile filler patterns. Each filler word is passed through the

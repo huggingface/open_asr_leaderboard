@@ -17,9 +17,10 @@ OIWER_LANGUAGES = {
     "hi": "hindi",
 }
 
-# Languages scored with CER instead of WER: they are written without spaces
-# between words, so every character of the normalized text is one token.
-CER_LANGUAGES = {"zh"}
+# Languages scored with CER instead of WER, so every character of the normalized
+# text is one token: Chinese is written without spaces between words, and Korean
+# word spacing varies between transcribers.
+CER_LANGUAGES = {"zh", "ko"}
 
 
 def score_oiwer(manifest: list, language_name: str):
@@ -802,6 +803,8 @@ def score_results(
         "hi": ["Monsoon"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
+        # Korean: FLEURS ko_kr and Common Voice (scored with CER)
+        "ko": ["fleurs", "mcv"],
     }
     ML_DATASET_LABELS = {
         "fleurs": "FLEURS",
@@ -1274,7 +1277,7 @@ def score_results(
         if families is not None and family_key not in families:
             continue
         if family_key.startswith("ml_"):
-            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur"
+            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur", "ko"
         else:
             family_name = FAMILY_DISPLAY_NAMES.get(
                 family_key, family_key.capitalize()
