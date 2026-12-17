@@ -298,3 +298,24 @@ def test_long_recording_parts_are_joined(monkeypatch, tmp_path):
     texts = iter(["one", "two", "three"])
     monkeypatch.setattr(murf.requests, "post", lambda *a, **k: FakeResponse(200, {"text": next(texts)}))
     assert run(wav(tmp_path, seconds=2.5), variant="finch-global-1.0") == "one two three"
+
+
+def test_indic_variant_goes_to_india_host_in_native_script(monkeypatch, tmp_path):
+    monkeypatch.setenv("MURF_API_KEY", "test-key")
+    calls = []
+
+    def fake_post(url, headers, data, files, timeout):
+        calls.append((url, data))
+        return FakeResponse(200, {"text": "नमस्ते"})
+
+    monkeypatch.setattr(murf.requests, "post", fake_post)
+    assert run(wav(tmp_path), variant="finch-indic-1.0", language="hi") == "नमस्ते"
+    url, data = calls[-1]
+    assert url == "https://in.api.murf.ai/v1/transcription/speech-to-text"
+    assert data == {"model": "finch_indic_1.0", "language_code": "hi", "timestamps_granularity": "none", "mode": "native"}
+
+
+def test_indic_variant_rejects_european_languages(tmp_path, monkeypatch):
+    monkeypatch.setenv("MURF_API_KEY", "test-key")
+    with pytest.raises(PermanentError):
+        run(wav(tmp_path), variant="finch-indic-1.0", language="de")
