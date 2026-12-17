@@ -37,23 +37,17 @@ from . import APIProvider, PermanentError, register
 # run_api.sh passes MURF_API_URL even when unset (as ""), so an empty value means the default host.
 
 HOST = os.getenv("MURF_API_URL") or "us-east.api.murf.ai"
-INDIC_HOST = os.getenv("MURF_INDIC_API_URL") or "in.api.murf.ai"
 STREAM_PATH = "/v1/transcription/stream-input"
 FILE_PATH = "/v1/transcription/speech-to-text"
 SR = 16000
 FRAME_MS = 100
 LANGUAGES = {"en", "de", "es", "fr", "it", "pt", "nl"}
-INDIC_LANGUAGES = {"hi"}
-# Finch-Indic's output script: omitted = code-mixed (English words in Latin script), "native" or "romanized"
-INDIC_MODE = os.getenv("MURF_INDIC_MODE", "native")  # native scored best on Monsoon Hindi (4.99% vs 5.92% code-mixed)
 
 # variant -> (API model, transport)
 VARIANTS = {
     "finch-global-1.0": ("finch_global_1.0", "file"),
     "finch-global-1.0-streaming": ("finch_global_1.0", "stream"),
-    "finch-indic-1.0": ("finch_indic_1.0", "file"),
 }
-MODEL_LANGUAGES = {"finch_global_1.0": LANGUAGES, "finch_indic_1.0": INDIC_LANGUAGES}
 
 STREAM_PARAMS = {"commit_mode": "manual", "bvc": "false", "text_formatting": "true"}
 
@@ -172,8 +166,8 @@ class MurfProvider(APIProvider):
             delay = min(delay * 2, MAX_DELAY_S)
 
     # ── File transcription (HTTPS) ───────────────────────────────────────────
-    def _poll(self, transcription_id: str, api_key: str, host: str = HOST) -> dict:
-        url = f"https://{host}{FILE_PATH}/transcripts/{transcription_id}"
+    def _poll(self, transcription_id: str, api_key: str) -> dict:
+        url = f"https://{HOST}{FILE_PATH}/transcripts/{transcription_id}"
         while True:
             time.sleep(POLL_S)
             resp = requests.get(url, headers={"api-key": api_key}, timeout=60)
@@ -190,19 +184,14 @@ class MurfProvider(APIProvider):
     def _file_part(self, model: str, language: str, pcm: np.ndarray, api_key: str) -> str:
         buf = io.BytesIO()
         sf.write(buf, pcm, SR, format="FLAC")
-        indic = model == "finch_indic_1.0"
-        host = INDIC_HOST if indic else HOST
-        url = f"https://{host}{FILE_PATH}"
-        fields = {"model": model, "language_code": language, "timestamps_granularity": "none"}
-        if indic and INDIC_MODE:
-            fields["mode"] = INDIC_MODE
+        url = f"https://{HOST}{FILE_PATH}"
         deadline = time.monotonic() + MAX_WAIT_S
         delay = 1.0
         while True:
             resp = requests.post(
                 url,
                 headers={"api-key": api_key},
-                data=fields,
+                data={"model": model, "language_code": language, "timestamps_granularity": "none"},
                 files={"file": ("audio.flac", buf.getvalue(), "audio/flac")},
                 timeout=(10, 660),
             )
@@ -211,7 +200,7 @@ class MurfProvider(APIProvider):
                 detail = body.get("detail")
                 if detail:
                     if isinstance(detail, str) and "timed out" in detail and body.get("transcription_id"):
-                        body = self._poll(body["transcription_id"], api_key, host)  # still running: poll for it
+                        body = self._poll(body["transcription_id"], api_key)  # still running: poll for it
                     else:
                         raise RuntimeError(f"Murf file transcription failed: {json.dumps(detail)[:300]}")
                 for w in body.get("warnings") or []:
@@ -244,13 +233,12 @@ class MurfProvider(APIProvider):
             raise ValueError("MURF_API_KEY environment variable not set")
         if model_variant not in VARIANTS:
             raise PermanentError(f"Unknown Murf model 'murf/{model_variant}'. Known: " + ", ".join(f"murf/{v}" for v in VARIANTS))
-        model, transport = VARIANTS[model_variant]
         language = (language or "en").lower()
-        supported = MODEL_LANGUAGES[model]
-        if language not in supported:
-            raise PermanentError(f"{model} does not transcribe '{language}'. Supported: {sorted(supported)}")
+        if language not in LANGUAGES:
+            raise PermanentError(f"Finch-Global does not transcribe '{language}'. Supported: {sorted(LANGUAGES)}")
         if prompt:
-            raise PermanentError("Finch takes no prompt")
+            raise PermanentError("Finch-Global takes no prompt")
+        model, transport = VARIANTS[model_variant]
         pcm = _load_pcm16(audio_file_path, sample, use_url)
         if transport == "stream":
             return self._stream(model, language, pcm, api_key)
