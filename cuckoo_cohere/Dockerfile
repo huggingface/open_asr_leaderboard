@@ -19,9 +19,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Build Cohere Transcribe 2.0 Cuckoo native CUDA C++17 shared library (sm_75..sm_90 incl. T4, A100, H100/H200)
-RUN git clone --depth 1 --branch v1.0.0 \
-    https://github.com/Nondual-Observer/cohere-transcribe-2-cuckoo.git /app/cohere-transcribe-2-cuckoo \
+# Build Cohere Transcribe 2.0 Cuckoo native CUDA C++17 batched shared library (sm_75..sm_90 incl. T4, L4, A100, H100/H200)
+# Pinned to immutable v1.1.0 release commit SHA
+ARG CUCKOO_COHERE_SHA=c119a393cf468ae729aa8956c649e0b060c45391
+RUN mkdir -p /app/cohere-transcribe-2-cuckoo \
+    && git -C /app/cohere-transcribe-2-cuckoo init \
+    && git -C /app/cohere-transcribe-2-cuckoo remote add origin https://github.com/Nondual-Observer/cohere-transcribe-2-cuckoo.git \
+    && git -C /app/cohere-transcribe-2-cuckoo fetch --depth 1 origin "${CUCKOO_COHERE_SHA}" \
+    && git -C /app/cohere-transcribe-2-cuckoo checkout --detach FETCH_HEAD \
     && cmake -S /app/cohere-transcribe-2-cuckoo -B /app/cohere-transcribe-2-cuckoo/build \
        -DCMAKE_BUILD_TYPE=Release \
        -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89;90" \
