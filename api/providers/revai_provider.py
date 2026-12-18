@@ -21,17 +21,21 @@ class RevAIProvider(APIProvider):
         access_token = os.getenv("REVAI_API_KEY")
         client = apiclient.RevAiAPIClient(access_token)
 
+        # Speaker labels are not scored (all monologues are joined below),
+        # so skip diarization as other providers do.
         if use_url:
             job = client.submit_job_url(
                 transcriber=model_variant,
                 source_config=CustomerUrlData(sample["row"]["audio"][0]["src"]),
                 metadata="benchmarking_job",
+                skip_diarization=True,
             )
         else:
             job = client.submit_job_local_file(
                 transcriber=model_variant,
                 filename=audio_file_path,
                 metadata="benchmarking_job",
+                skip_diarization=True,
             )
 
         # Polling until job is done
