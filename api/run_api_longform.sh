@@ -22,6 +22,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1             4"
     # "SperoAI/odesa-1-pro             4"
     # "OtterAI/speech-v3.1          6"
+    # "revai/machine                 2"
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────

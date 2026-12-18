@@ -21,8 +21,6 @@ MODEL_CONFIGS=(
     # "assembly/assemblyai-stt-3-7   24"
     # "eesi-ai/nur-v1                2"
     # "elevenlabs/scribe_v2          8"
-    # "revai/machine                 4"
-    # "revai/fusion                  4"
     # "speechmatics/enhanced         10"
     # "speechmatics/melia-1          10"
     # "aquavoice/avalon-v1-en        5"
