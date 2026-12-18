@@ -55,7 +55,10 @@ job_command() {
     done
     local DESTINATION=/results/$MODEL_FOLDER
     declare -p MODEL_ARGS JOB_DATASET_ARGS LOG_NAMES DESTINATION FAST_GPU_ASR_COMMIT LEADERBOARD_COMMIT
-    printf '%s\n' "$LOCAL_NORMALIZER_INJECT" "$LOCAL_SCRIPT_INJECT" true
+    # datasets decodes audio with torchcodec, which the Space image lacks (its torch is the CPU build): install FFmpeg and
+    # the libpython shared library torchcodec loads, plus the torchcodec build that matches torch 2.14 (an unpinned
+    # install pulls a CUDA build that cannot load).
+    printf '%s\n' "$LOCAL_NORMALIZER_INJECT" "$LOCAL_SCRIPT_INJECT" "(apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg libpython3.12t64) >/dev/null &&" "uv pip install -q --no-deps --index-url https://download.pytorch.org/whl/cpu torchcodec==0.12.0 &&"
     cat <<'JOB'
 if [[ $(cat /app/FAST_GPU_ASR_COMMIT) != "$FAST_GPU_ASR_COMMIT" ]]; then
     echo "The Space has fast-gpu-asr $(cat /app/FAST_GPU_ASR_COMMIT), not $FAST_GPU_ASR_COMMIT." >&2
