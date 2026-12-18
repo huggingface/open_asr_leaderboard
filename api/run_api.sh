@@ -57,6 +57,7 @@ MODEL_CONFIGS=(
     # "lokutor/conv-2.0              8"
     # "gabsy/gabsy-ear               8"
     # "oruk/oruk-flagship            1"
+    # "chariot-ai/chariot-1-asr-realtime 32"
 )
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
@@ -191,6 +192,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e GABSY_API_KEY="${GABSY_API_KEY:-}" -e GABSY_API_URL="${GABSY_API_URL:-}" \
             -e ORUK_API_KEY="${ORUK_API_KEY:-}" -e ORUK_API_URL="${ORUK_API_URL:-}" \
+            -e CHARIOT_API_KEY="${CHARIOT_API_KEY:-}" -e CHARIOT_API_URL="${CHARIOT_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \

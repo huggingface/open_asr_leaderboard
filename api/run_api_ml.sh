@@ -39,6 +39,7 @@ MODEL_CONFIGS=(
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
     # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
+    # "chariot-ai/chariot-1-asr-realtime 32"   # 12 languages (en + 11 Indic): LANGUAGES="hi"
 )
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
@@ -241,6 +242,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e META_FILE_MODE="${META_FILE_MODE:-}" \
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
             -e META_STREAMING_PACE="${META_STREAMING_PACE:-}" \
+            -e CHARIOT_API_KEY="${CHARIOT_API_KEY:-}" -e CHARIOT_API_URL="${CHARIOT_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \
