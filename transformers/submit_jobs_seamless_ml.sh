@@ -32,11 +32,11 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "facebook/seamless-m4t-v2-large 16 de fr it es pt nl hy hi vi"
+    "facebook/seamless-m4t-v2-large 16 de fr it es pt nl hy hi vi ko"
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Hindi, Vietnamese
+# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Hindi, Vietnamese, Korean
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
@@ -47,6 +47,7 @@ DATASET_CONFIGS=(
     "fleurs pt"
     "fleurs nl"
     "fleurs vi"
+    "fleurs ko"
     "fleurs hy"
     "mcv hy"
     "mcv de"
@@ -55,6 +56,8 @@ DATASET_CONFIGS=(
     "mcv it"
     "mcv nl"
     "mcv vi"
+    "mcv ko"
+    "gigaspeechbench ko"
     "mls es"
     "mls fr"
     "mls it"

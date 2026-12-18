@@ -32,8 +32,8 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur"
-    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur ko"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur ko"
     "vinai/PhoWhisper-large             64 vi"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer
@@ -51,7 +51,7 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese, Urdu
+# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese, Urdu, Korean
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
@@ -62,6 +62,7 @@ DATASET_CONFIGS=(
     "fleurs pt"
     "fleurs nl"
     "fleurs vi"
+    "fleurs ko"
     "fleurs hy"
     "fleurs ur"
     "mcv hy"
@@ -73,6 +74,8 @@ DATASET_CONFIGS=(
     "mcv it"
     "mcv nl"
     "mcv vi"
+    "mcv ko"
+    "gigaspeechbench ko"
     "mls es"
     "mls fr"
     "mls it"
