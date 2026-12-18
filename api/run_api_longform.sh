@@ -22,6 +22,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1             4"
     # "SperoAI/odesa-1-pro             4"
     # "OtterAI/speech-v3.1          6"
+    # "murf/finch-global-1.0         5"
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────
@@ -71,6 +72,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e NUMBA_CACHE_DIR=/tmp/numba_cache \
             -e MODULATE_API_KEY="${MODULATE_API_KEY:-}" \
             -e GLADIA_API_KEY="${GLADIA_API_KEY:-}" \
+            -e MURF_API_KEY="${MURF_API_KEY:-}" -e MURF_API_URL="${MURF_API_URL:-}" \
             -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
             -e ASSEMBLYAI_API_KEY="${ASSEMBLYAI_API_KEY:-}" \
             -e ELEVENLABS_API_KEY="${ELEVENLABS_API_KEY:-}" \
