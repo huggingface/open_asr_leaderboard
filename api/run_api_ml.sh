@@ -39,6 +39,7 @@ MODEL_CONFIGS=(
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
     # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
+    # "lescribeaudio/standard-v2     4"
 )
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
@@ -233,6 +234,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e RESON8_API_KEY="${RESON8_API_KEY:-}" \
             -e AZURE_API_KEY="${AZURE_API_KEY:-}" \
             -e LOKUTOR_API_KEY="${LOKUTOR_API_KEY:-}" \
+            -e LESCRIBEAUDIO_API_KEY="${LESCRIBEAUDIO_API_KEY:-}" -e LESCRIBEAUDIO_API_URL="${LESCRIBEAUDIO_API_URL:-}" \
             -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" \
             -e SPRAG_API_KEY="${SPRAG_API_KEY:-}" \
             -e SPRAG_BASE_URL="${SPRAG_BASE_URL:-}" \

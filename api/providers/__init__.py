@@ -59,6 +59,7 @@ from . import (
     gemini_provider,
     gabsy_provider,
     gladia_provider,
+    lescribeaudio_provider,
     lokutor_provider,
     meta_provider,
     microsoft_azure_provider,
