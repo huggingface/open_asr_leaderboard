@@ -32,6 +32,7 @@ HYPHENATED_ORGS = frozenset(
         "OpenMOSS-Team",
         "abr-ai",
         "ai-sage",
+        "desert-ant-labs",
         "distil-whisper",
         "efficient-speech",
         "futo-org",
