@@ -48,9 +48,13 @@ fi
 # Local runners are injected by default; USE_LOCAL_SCRIPT=0 uses the image's.
 LOCAL_SCRIPT_INJECT=
 if [[ ${USE_LOCAL_SCRIPT:-1} == 1 ]]; then
-    # Only the runner this run uses, gzipped: one argument of bash -c is limited to 128 KiB.
-    RUN_EVAL_B64=$(gzip -c "${SCRIPT_DIR}/${EVAL_SCRIPT}" | base64 -w0)
-    LOCAL_SCRIPT_INJECT="echo '${RUN_EVAL_B64}' | base64 -d | gunzip > /app/${EVAL_SCRIPT}"$'\n'
+    # Only the runner this run uses (plus the shared run_eval.py it imports), gzipped:
+    # one argument of bash -c is limited to 128 KiB.
+    for script in run_eval.py "${EVAL_SCRIPT}"; do
+        RUN_EVAL_B64=$(gzip -c "${SCRIPT_DIR}/${script}" | base64 -w0)
+        LOCAL_SCRIPT_INJECT+="echo '${RUN_EVAL_B64}' | base64 -d | gunzip > /app/${script}"$'\n'
+        [[ ${EVAL_SCRIPT} == run_eval.py ]] && break
+    done
 fi
 
 # Optional: restrict this run to specific datasets, matched against the first
@@ -141,6 +145,9 @@ for CONFIG in "${DATASET_CONFIGS[@]}"; do
     fi
     if [[ ${DATASET_PATH} == besimple-ai/voice-code-bench ]]; then
         DATASET_CONFIG=default  # the one config its manifests and grading use
+    fi
+    if [[ ${DATASET_PATH} == BrunoHays/* ]]; then
+        DATASET_CONFIG=chunked  # French telephony: chunks <= 30 s, scored per call
     fi
     LANGUAGE_ARGS=()
     if [[ ${MULTILINGUAL} == 1 ]]; then
