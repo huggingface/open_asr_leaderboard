@@ -57,7 +57,7 @@ MODEL_CONFIGS=(
     # "lokutor/conv-2.0              8"
     # "gabsy/gabsy-ear               8"
     # "oruk/oruk-flagship            1"
-    # "plaud/Plaud-Transcribe-1 8"
+    # "plaud/Plaud-Transcribe-1      8"
 )
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
