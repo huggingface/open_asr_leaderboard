@@ -8,6 +8,7 @@ if [[ "${DRY_RUN:-0}" != 1 ]]; then
     : "${HF_TOKEN:?Export a Hugging Face token for model access and grading}"
 fi
 # An explicitly empty SPACE selects the original measurement image.
+SKIM_DEPS="transformers==5.27.0 soundfile==0.14.0 soxr==0.5.0 kaldialign==0.12.0 pyarrow==26.0.1 zstandard==0.26.0 numpy==2.4.3 datasets==5.2.0 num2words==0.5.14"
 SPACE="${SPACE-hf-audio/open-asr-leaderboard-transformers}"
 if [[ -n "$SPACE" ]]; then
     IMAGE="hf.co/spaces/$SPACE"
@@ -16,15 +17,15 @@ if [[ -n "$SPACE" ]]; then
         SETUP='python -m pip install uv==0.13.9 &&
             uv venv --python 3.12 /app/skim-env &&
             source /app/skim-env/bin/activate &&
-            uv pip install --torch-backend cu128 torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 -r /app/requirements-skim.txt'
+            uv pip install --torch-backend cu128 torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 '"$SKIM_DEPS"
     else
         SETUP="true"
     fi
 else
     IMAGE="pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime"
-    SETUP='python -m pip install --target /tmp/deps -q -r /app/requirements-skim.txt'
+    SETUP='python -m pip install --target /tmp/deps -q '"$SKIM_DEPS"
 fi
-PAYLOAD="$(local_normalizer_inject) $(local_script_inject "$DIR" run_eval.py requirements.txt:requirements-skim.txt)"
+PAYLOAD="$(local_normalizer_inject) $(local_script_inject "$DIR" run_eval.py)"
 if (( ${#PAYLOAD} > 128000 )); then echo 'Injection too large' >&2; exit 1; fi
 MODEL_ID=milk-labs/skim-0.5_cohere-transcribe-2.0-nano
 MODEL_FOLDER="${MODEL_ID//\//-}"
