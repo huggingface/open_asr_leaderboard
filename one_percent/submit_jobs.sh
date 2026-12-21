@@ -24,7 +24,7 @@ args=(--model_id "$MODEL_ID" --revision "$REVISION" --sample_batch 64 --export "
 if [[ "${SAVE_CANDIDATES:-1}" == 1 ]]; then args+=(--save_candidates); fi
 for cfg in "${DATASET_CONFIGS[@]}"; do
     read -r DATASET SPLIT BATCH DATASET_PATH <<< "$cfg"
-    DATASET_CONFIG=""
+    DATASET_CONFIG="_"
     if [[ -z "$DATASET_PATH" ]]; then
         DATASET_PATH=hf-audio/open-asr-leaderboard
         DATASET_CONFIG="$DATASET"

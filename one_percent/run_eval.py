@@ -244,7 +244,7 @@ def main():
         task = argparse.Namespace(
             **vars(args),
             dataset_path=source,
-            dataset=config,
+            dataset="" if config == "_" else config,
             split=split,
             batch_size=int(batch),
             mode=mode,
