@@ -45,6 +45,7 @@ MODEL_CONFIGS=(
     # "gemini/gemini-3.5-transcribe  8"
     # "gemini/gemini-transcribe-1    8"
     # "sophea/asr-k1                 16"
+    # "kiefer/sophea-asr-k2          16"
     # "sprag/symphony                8"
     # "OtterAI/speech-v3.1           128"
     # "p99lab/audrey-1                 64"
@@ -154,6 +155,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e BESSEL_API_KEY="${BESSEL_API_KEY:-}" \
             -e BESSEL_API_URL="${BESSEL_API_URL:-}" \
             -e SOPHEA_API_KEY="${SOPHEA_API_KEY:-}" -e SOPHEA_API_URL="${SOPHEA_API_URL:-}" \
+            -e KIEFER_API_KEY -e KIEFER_API_URL \
             -e HF_HOME=/tmp/hf_home \
             -e HF_DATASETS_CACHE="${DATASETS_CACHE_DIR}" \
             -e HF_HUB_CACHE=/hf_cache/hub \

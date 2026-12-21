@@ -10,6 +10,8 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 SPACE="${SPACE:-hf-audio/open-asr-leaderboard-granite-nar}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 REVISION="99a4df9007ac5682f9daa093fb7008ff606e9a5d"
@@ -25,6 +27,10 @@ MODEL_CONFIGS=(
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_nar_ml.py) || exit 1
 
+# Set USE_LOCAL_NORMALIZER=1 (the default) to inject your local normalizer/ package into the
+# job, so the chunked-dataset support takes effect without updating the HF Space.
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
+
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # Granite NAR supports French, German, Spanish, Portuguese (no Italian).
 DATASET_CONFIGS=(
@@ -38,7 +44,12 @@ DATASET_CONFIGS=(
     "mls es"
     "mls fr"
     "mls pt"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
+
+# Optional: ONLY_DATASETS / ONLY_LANGUAGES restrict the run (see scripts/submit_utils.sh).
+filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
@@ -52,6 +63,18 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
         CONFIG_NAME="${DATASET}_${LANGUAGE}"
+        if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        else
+            JOB_DATASET="${DATASET_PATH}"
+        fi
         echo "Submitting job: model=${MODEL_ID} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
@@ -68,11 +91,12 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
             "hf.co/spaces/${SPACE}" \
             bash -c "
+                ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_nar_ml.py \
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
-                    --dataset=${DATASET_PATH} \
+                    --dataset=${JOB_DATASET} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \
                     --split=test \

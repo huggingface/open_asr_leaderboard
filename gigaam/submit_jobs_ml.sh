@@ -32,6 +32,7 @@ DATASET_CONFIGS=(
     "fleurs it" "mcv it" "mls it"
     "fleurs nl" "mcv nl" "mls nl"
     "fleurs pt" "mls pt"
+    "eslo-telephony fr" "accueil-ubs fr"
 )
 filter_only_datasets_languages
 
@@ -50,12 +51,19 @@ for config in "${DATASET_CONFIGS[@]}"; do
         dataset=Metric-AI/open-asr-leaderboard-multilingual-datasets
         DATASET_REVISION=3b8e656538d6058d89a92be45572c5939d1251ef
     fi
+    config_name="${corpus}_${language}"
+    if [[ $corpus == eslo-telephony || $corpus == accueil-ubs ]]; then
+        # French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+        config_name=chunked
+        DATASET_REVISION=main
+        if [[ $corpus == eslo-telephony ]]; then dataset=BrunoHays/eslo-telephony-fr; else dataset=BrunoHays/accueil-ubs-fr; fi
+    fi
     hf jobs run --flavor "$FLAVOR" --timeout "$JOB_TIMEOUT" --secrets HF_TOKEN "${NAMESPACE_ARGS[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results:rw" \
         "hf.co/spaces/${SPACE}" \
-        bash -euc "$JOB_COMMAND" bash run_eval_ml.py "$MODEL_FOLDER" --model_id "$MODEL_ID" --revision "$REVISION" --dtype bfloat16 \
+        bash -c "set -euo pipefail; $JOB_COMMAND" bash run_eval_ml.py "$MODEL_FOLDER" --model_id "$MODEL_ID" --revision "$REVISION" --dtype bfloat16 \
         --dataset "$dataset" --dataset_revision "$DATASET_REVISION" \
-        --config_name "${corpus}_${language}" --language "$language" --batch_size "$BATCH_SIZE" &
+        --config_name "$config_name" --language "$language" --batch_size "$BATCH_SIZE" &
     pids+=("$!")
 done
 status=0
