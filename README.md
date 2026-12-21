@@ -7,7 +7,7 @@ This repository contains the code for the Open ASR Leaderboard. The leaderboard 
 The Open ASR Leaderboard evaluates models on a diverse set of publicly available ASR benchmarks hosted on the Hugging Face Hub. These datasets cover a wide range of domains, languages, and recording conditions to provide a fair and comprehensive comparison across models.
 
 * **Main Test Sets (English, short-form):**
-  The main benchmark datasets used for evaluation (short-form English) are available [here](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard).
+  The main benchmark datasets used for evaluation (short-form English) are available [here](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard). [**AppTek Call-Center Dialogues**](https://huggingface.co/datasets/apptek-com/apptek_callcenter_dialogues) (config `leaderboard_shortform`) adds the annotated segments of 166 role-played agent–customer calls in 14 English accents and 16 domains: 17,749 segments of up to 30 s, 25.6 hours of speech, each segment cut from its speaker's channel.
 
 * **Chunked sets with session-level references:**
   [**Earnings22-Cleaned-AA-chunked**](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA-chunked) splits 6 earnings calls into 341 chunks, with one reference transcript per call in the parent [Earnings22-Cleaned-AA](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA) set. Models transcribe each chunk as usual; the scorer concatenates a call's chunk predictions before computing WER against the call-level reference. Run with `--dataset_path ArtificialAnalysis/Earnings22-Cleaned-AA-chunked --dataset earnings22_cleaned_aa_chunked --split test`.

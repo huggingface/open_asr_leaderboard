@@ -156,6 +156,7 @@ def build_targets(language=None):
             averages={
                 "avg": [
                     "AMI-Cleaned WER",
+                    "AppTek Call-Center WER",
                     "Earnings22-Cleaned-AA-chunked WER",
                     "Gigaspeech-Cleaned WER",
                     "LS Clean WER",
