@@ -1,5 +1,0 @@
-# Install on the machine launching Hugging Face Jobs and scoring the results.
--r requirements.txt
-huggingface_hub==2.7.0
-# scripts/run_voice_code_bench_job.py imports requests directly.
-requests==2.34.2
