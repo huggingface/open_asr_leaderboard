@@ -36,7 +36,7 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
     args+=(--task "$DATASET_PATH" "$DATASET_CONFIG" "$SPLIT" "$BATCH" "$MODE")
 done
 
-PAYLOAD="$(local_normalizer_inject) $(local_script_inject "$DIR" run_eval.py requirements.txt:requirements-one_percent.txt)"
+PAYLOAD="$(local_normalizer_inject) $(local_script_inject "$DIR" run_eval.py)"
 if (( ${#PAYLOAD} > 128000 )); then echo 'Injection too large' >&2; exit 1; fi
 # An explicitly empty SPACE selects the original measurement image.
 SPACE="${SPACE-hf-audio/open-asr-leaderboard-transformers}"
@@ -63,7 +63,24 @@ hf jobs run --flavor h200 --timeout "${JOB_TIMEOUT:-65m}" \
     export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
     export HF_HUB_DOWNLOAD_TIMEOUT=120 HF_XET_NUM_CONCURRENT_RANGE_GETS=6 HF_HUB_DISABLE_PROGRESS_BARS=1
     # Exclude the Space image torchvision build, which targets a different torch version.
-    uv run --isolated --no-project --python 3.12 --with-requirements requirements-one_percent.txt python -u run_eval.py "$@"
+    uv run --isolated --no-project --python 3.12 \
+        --with torch==2.10.0 \
+        --with torchaudio==2.10.0 \
+        --with transformers==5.27.0 \
+        --with huggingface-hub==2.7.0 \
+        --with safetensors==0.8.0 \
+        --with librosa==0.11.0 \
+        --with soundfile==0.14.0 \
+        --with soxr==0.5.0 \
+        --with kaldialign==0.12.0 \
+        --with regex==2026.12.10 \
+        --with numpy==2.3.5 \
+        --with bitsandbytes==0.51.0 \
+        --with tokenizers==0.23.3 \
+        --with pyarrow==26.0.1 \
+        --with datasets==5.2.0 \
+        --with num2words==0.5.14 \
+        python -u run_eval.py "$@"
     ' one_percent "${args[@]}"
 
 RUN_RESULTS=$(python "$FETCH_RUN_RESULTS" --bucket "$RESULTS_BUCKET" --model-folder "$MODEL_FOLDER" \
