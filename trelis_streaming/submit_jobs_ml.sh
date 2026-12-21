@@ -9,6 +9,9 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 SPACE="${SPACE:-Trelis/open-asr-leaderboard-trelis-streaming}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
+MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_REVISION="${MODEL_REVISION:-5877b44b1217f7ec982df4780bd64cd96a9dbead}"
@@ -18,14 +21,17 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py trelis_streaming.py) || exit 1
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size languages..." ───────────────────────────────
 MODEL_CONFIGS=(
-    "Trelis/streaming-transcription-1 ${BATCH_SIZE:-128} de fr it es pt nl"
+    "Trelis/streaming-transcription-1 ${BATCH_SIZE:-128} de fr it es pt nl hi vi"
 )
 
 # ── Datasets/languages: "dataset language" ───────────────────────────────────
+# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
+# "eslo-telephony fr" and "accueil-ubs fr" use the "chunked" config of their standalone repos;
+# all others are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
     "fleurs de"
     "fleurs fr"
@@ -33,16 +39,21 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs vi"
     "mcv de"
     "mcv es"
     "mcv fr"
     "mcv it"
     "mcv nl"
+    "mcv vi"
     "mls es"
     "mls fr"
     "mls it"
     "mls pt"
     "mls nl"
+    "monsoon hi"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 filter_only_datasets_languages || exit 1
 
@@ -68,8 +79,24 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
-        echo "Submitting job: model=${MODEL_ID} dataset=${DATASET_PATH} config=${CONFIG_NAME} batch_size=${MODEL_BATCH_SIZE}"
+        if [[ "$DATASET" == "monsoon" ]]; then
+            JOB_DATASET="${MONSOON_DATASET_PATH}"
+            CONFIG_NAME="(none)"
+            CONFIG_ARG="--language=${LANGUAGE}"
+        elif [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        else
+            JOB_DATASET="${DATASET_PATH}"
+            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        fi
+        echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${MODEL_BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -87,9 +114,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
                     --model_revision=${MODEL_REVISION} \
-                    --dataset=${DATASET_PATH} \
-                    --config_name=${CONFIG_NAME} \
-                    --language=${LANGUAGE} \
+                    --dataset=${JOB_DATASET} \
+                    ${CONFIG_ARG} \
                     --split=test \
                     --device=0 \
                     --batch_size=${MODEL_BATCH_SIZE} \
@@ -120,7 +146,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
     for lang in "${ALL_LANGUAGES[@]}"; do
         PYTHONPATH="${REPO_ROOT}" python -c "
 from normalizer.eval_utils import score_results
-score_results('${RUN_RESULTS}', '${MODEL_ID}', multilingual=True, language='${lang}')
+score_results('${RUN_RESULTS}', '${MODEL_ID}', multilingual=True, language='${lang}', families=['ml_${lang}'], csv_only=True)
 "
     done
 done
