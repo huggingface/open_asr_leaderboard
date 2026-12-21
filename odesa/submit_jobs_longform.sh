@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Submit HF Jobs for English long-form evaluation of SperoAI/odesa-1-pro
-# (Earnings21, Earnings22, and the 8 CORAAL splits).
+# (Earnings21, Earnings22, the 8 CORAAL splits and AppTek Call-Center Dialogues).
 # Usage: HF_TOKEN=hf_... bash submit_jobs_longform.sh
 #        HF_TOKEN=hf_... ONLY_DATASETS="earnings21 earnings22" bash submit_jobs_longform.sh
 #        PRINT_PLAN=1 bash submit_jobs_longform.sh
@@ -22,6 +22,7 @@ DATASET_CONFIGS=(
     "PRV bezzam/coraal PRV test"
     "ROC bezzam/coraal ROC test"
     "VLD bezzam/coraal VLD test"
+    "apptek_callcenter apptek-com/apptek_callcenter_dialogues leaderboard_longform test"
 )
 
 filter_only_datasets || exit 1
