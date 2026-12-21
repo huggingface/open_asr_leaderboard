@@ -18,6 +18,8 @@ MODEL_ID_05B=CohereLabs/cohere-transcribe-2.0-nano
 MODEL_REVISION_05B=f99c59783033a47d6258fc658ed64b6e5be9c2de
 MODEL_ID_2B=CohereLabs/cohere-transcribe-2.0
 MODEL_REVISION_2B=2562dea0dd1c526a942d5e5c2b53a2af53d8b401
+MODEL_ID_2B_NORDIC=mortenfc/cohere-transcribe-2-nordic
+MODEL_REVISION_2B_NORDIC=67ca07f399e8734528795538fdce814a9088f018
 
 # Prompt language; `auto` lets the model detect it. References are always
 # normalized with the dataset's language (fourth field of the dataset entries below).
@@ -43,6 +45,7 @@ WARMUP_BATCH_SIZE=${WARMUP_BATCH_SIZE:-64}
 # MODELS selects a subset of labels.
 read -ra MODEL_LABELS <<< "${MODELS:-0.5b 2b}"
 model_settings() {
+    MODEL_USE_FP8=${USE_FP8:-1}
     case "$1" in
         0.5b)
             MODEL_ID=$MODEL_ID_05B
@@ -52,10 +55,15 @@ model_settings() {
             MODEL_ID=$MODEL_ID_2B
             MODEL_REVISION=$MODEL_REVISION_2B
             ;;
+        2b-nordic)
+            MODEL_ID=$MODEL_ID_2B_NORDIC
+            MODEL_REVISION=$MODEL_REVISION_2B_NORDIC
+            # Root checkpoint ships BF16 weights only (no fp8_scales.safetensors).
+            MODEL_USE_FP8=${USE_FP8:-0}
+            ;;
         *) echo "Unknown model label: $1" >&2; return 2 ;;
     esac
     MODEL_PRECISION=bf16
-    MODEL_USE_FP8=${USE_FP8:-1}
     MODEL_FOLDER=${MODEL_ID//\//-}
 }
 
