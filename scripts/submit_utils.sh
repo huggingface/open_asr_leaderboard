@@ -39,7 +39,8 @@ local_script_inject() {
             return 1
         fi
         # gzipped: the whole job command is one argument, capped at 131072 bytes (see local_normalizer_inject)
-        out+="echo '$(gzip -c "${dir}/${src}" | base64 | tr -d '\n')' | base64 -d | gunzip > /app/${dest} && "
+        # rm first: a file the image copied in may be read-only (voxnexus), and /app itself is writable.
+        out+="rm -f /app/${dest} && echo '$(gzip -c "${dir}/${src}" | base64 | tr -d '\n')' | base64 -d | gunzip > /app/${dest} && "
     done
     printf '%s' "${out% }"
 }
