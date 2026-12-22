@@ -31,17 +31,11 @@ MODEL_CONFIGS=(
     "microsoft/Phi-4-multimodal-instruct"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-DATASET_CONFIGS=(
-    "ami_cleaned test 128"
-    "gigaspeech_cleaned test 128"
-    "voxpopuli_cleaned_aa test 128"
-    "earnings22_cleaned_aa_chunked test 128 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 128"
-    "urgent2024 test 128"
-    "urgent2024_clean test 128"
-    "monsoon_en_in test 128 VoiceArena/Monsoon_en_IN_test"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+drop_datasets voice_code_bench  # this model's run_eval.py has no VoiceCodeBench handling
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-128}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 
 

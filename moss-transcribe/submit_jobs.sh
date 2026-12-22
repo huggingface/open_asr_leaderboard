@@ -31,17 +31,11 @@ MODEL_CONFIGS=(
 # Pin the model repo revision for trust_remote_code stability (in case remote code changes).
 MODEL_REVISION="${MODEL_REVISION:-c4b3988677df13c14e79d9db59f356ed761db366}"
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-DATASET_CONFIGS=(
-    "voxpopuli_cleaned_aa test 128"
-    "ami_cleaned test 128"
-    "earnings22_cleaned_aa_chunked test 128 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "gigaspeech_cleaned test 128"
-    "spgispeech test 128"
-    "urgent2024 test 128"
-    "urgent2024_clean test 128"
-    "monsoon_en_in test 128 VoiceArena/Monsoon_en_IN_test"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+drop_datasets voice_code_bench  # this model's run_eval.py has no VoiceCodeBench handling
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-128}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 
 

@@ -28,18 +28,14 @@ MODEL_IDs=(
     # "facebook/mms-1b-all"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-DATASET_CONFIGS=(
-    "ami_cleaned test 48"
-    "gigaspeech_cleaned test 48"
-    "voxpopuli_cleaned_aa test 48"
-    "earnings22_cleaned_aa_chunked test 48 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 48"
-    "urgent2024 test 48"
-    "urgent2024_clean test 48"
-    "monsoon_en_in test 48 VoiceArena/Monsoon_en_IN_test"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-48}"
+BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-8}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
+vcb_init
 
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
@@ -60,6 +56,7 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
             DATASET_PATH="$DEFAULT_DATASET_PATH"
             DATASET_CONFIG="$DATASET"
         fi
+        vcb_dataset_config
         if [[ -z "${EFFECTIVE_BATCH_SIZE}" ]]; then
             echo "ERROR: batch_size missing for '${DATASET} ${SPLIT}' in DATASET_CONFIGS" >&2
             exit 1
@@ -113,4 +110,8 @@ from normalizer.eval_utils import score_results
 score_results('${RUN_RESULTS}', '${MODEL_ID}')
 "
 
+    vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 done
+
+# VoiceCodeBench CTEM, if it was evaluated: one grading job per model, then CTEM and WER are printed.
+vcb_grade

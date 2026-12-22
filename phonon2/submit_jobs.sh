@@ -30,16 +30,8 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+drop_datasets voice_code_bench  # this model's run_eval.py has no VoiceCodeBench handling
 filter_only_datasets || exit 1
 
 

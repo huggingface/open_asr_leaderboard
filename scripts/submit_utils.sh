@@ -80,6 +80,20 @@ DEFAULT_ENGLISH_DATASET_CONFIGS=(
     "voice_code_bench test besimple-ai/voice-code-bench"
 )
 
+# drop_datasets NAME...
+#
+# Removes the DATASET_CONFIGS entries whose first field is NAME, for a model whose runner cannot evaluate that
+# dataset (e.g. drop_datasets voice_code_bench). Call it before add_batch_sizes and filter_only_datasets.
+drop_datasets() {
+    local cfg name keep out=()
+    for cfg in ${DATASET_CONFIGS[@]+"${DATASET_CONFIGS[@]}"}; do
+        keep=1
+        for name in "$@"; do [[ "${cfg%% *}" == "$name" ]] && keep=0; done
+        [[ $keep == 1 ]] && out+=("$cfg")
+    done
+    DATASET_CONFIGS=(${out[@]+"${out[@]}"})
+}
+
 # add_batch_sizes
 #
 # Turns the "name split [dataset_path]" entries of DATASET_CONFIGS into "name split batch_size [dataset_path]". A

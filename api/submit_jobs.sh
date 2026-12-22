@@ -61,17 +61,9 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "gigaspeech_cleaned test"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "voxpopuli_cleaned_aa test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 filter_only_datasets || exit 1
+vcb_init
 
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
@@ -93,6 +85,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             DATASET_PATH="$DEFAULT_DATASET_PATH"
             DATASET_CONFIG="$DATASET"
         fi
+        vcb_dataset_config
 
         PROMPT_ARG=""
         if [[ "$MODEL_ID" == "microsoft/azure-speech-09-2026" && "$DATASET" == "spgispeech" ]]; then
@@ -161,4 +154,9 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 from normalizer.eval_utils import score_results
 score_results('${RUN_RESULTS}', '${MODEL_ID}')
 "
+
+    vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 done
+
+# VoiceCodeBench CTEM, if it was evaluated: one grading job per model, then CTEM and WER are printed.
+vcb_grade

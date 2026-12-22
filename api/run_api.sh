@@ -60,17 +60,15 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets: "name:split[:dataset_path]", from the shared English short-form list ──
-# urgent2024_clean is not part of the default API run: add it with DATASETS="urgent2024_clean:test" (below).
 # voice_code_bench is scored in two stages: WER with the other datasets, then CTEM by an HF job (see vcb_grade below).
 EVAL_DATASETS=()
 for cfg in "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}"; do
     read -r _DS _SP _DP <<< "$cfg"
-    [[ "$_DS" == "urgent2024_clean" ]] && continue
     EVAL_DATASETS+=("${_DS}:${_SP}${_DP:+:${_DP}}")
 done
 
 # Override EVAL_DATASETS or MODEL_CONFIGS from the environment for quick runs, e.g.:
-#   DATASETS="urgent2024:test urgent2024_clean:test" MODEL="modulate/velma-2-stt-batch 25" bash run_api.sh
+#   DATASETS="urgent2024:test spgispeech:test" MODEL="modulate/velma-2-stt-batch 25" bash run_api.sh
 if [[ -n "${DATASETS:-}" ]]; then
     read -ra EVAL_DATASETS <<< "$DATASETS"
 fi
