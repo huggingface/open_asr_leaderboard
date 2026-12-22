@@ -12,7 +12,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 
 # ── Configuration ────────────────────────────────────────────────────────────
 # Duplicate of the omniASR (fairseq2 / omnilingual-asr) Space, with this folder's run_eval_ml.py.
-IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-omniasr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-omniasr); override with IMAGE=...
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-omniasr:20261222.1}"    # pinned container image (hf-audio/open-asr-leaderboard-omniasr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"

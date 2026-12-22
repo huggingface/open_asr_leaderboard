@@ -9,7 +9,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-ark-asr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-ark-asr); override with IMAGE=...
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-ark-asr:20261222.2}"    # pinned container image (hf-audio/open-asr-leaderboard-ark-asr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
