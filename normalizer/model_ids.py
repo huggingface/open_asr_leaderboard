@@ -38,6 +38,7 @@ HYPHENATED_ORGS = frozenset(
         "hf-audio",
         "ibm-granite",
         "ishiki-labs",
+        "omi-health",
         "milk-labs",
         "zai-org",
     }
