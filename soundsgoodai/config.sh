@@ -14,6 +14,10 @@ MODEL_CONFIGS=(
     "soundsgoodai/Zipformer-cr-ctc-transducer-XL-290M zipformer model.pt                  ctc_greedy_search               1  256 3 (fast-gpu-asr, ctc_greedy_search)"
     "nvidia/parakeet-tdt-0.6b-v3                      parakeet  parakeet-tdt-0.6b-v3.nemo transducer_modified_beam_search 6  256 3 (fast-gpu-asr)"
     "nvidia/parakeet-tdt-0.6b-v2                      parakeet  parakeet-tdt-0.6b-v2.nemo transducer_modified_beam_search 6  256 3 (fast-gpu-asr)"
+    # TranscribePsy2: verbatim on every dataset, SPGISpeech included (the export takes the standard weights only, not
+    # the 0.6B's clean mode).
+    "qvac/TranscribePsy2-0.6B                         parakeet  TranscribePsy2-0.6B.nemo  transducer_modified_beam_search 4  256 3 (fast-gpu-asr)"
+    "qvac/TranscribePsy2-250M-EU-sub                  parakeet  TranscribePsy2-250M-EU-sub.nemo transducer_modified_beam_search 6 256 3 (fast-gpu-asr)"
     # "nvidia/parakeet-ctc-0.6b                         parakeet  parakeet-ctc-0.6b.nemo    ctc_greedy_search               1  256 3 (fast-gpu-asr)"
     # "nvidia/parakeet-ctc-1.1b                         parakeet  parakeet-ctc-1.1b.nemo    ctc_greedy_search               1  256 2 (fast-gpu-asr)"
 )
