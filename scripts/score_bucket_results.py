@@ -8,7 +8,7 @@ Usage:
     python scripts/score_bucket_results.py --skip_sync   # re-score already-downloaded results
     python scripts/score_bucket_results.py --family appen --family dataocean   # non-default families
 
-    # Private families (appen, dataocean, liva, voicearena_private, voicearena_private_hi)
+    # Private families (appen, dataocean, liva, voicearena_private, voicearena_private_hi, voicearena_private_entity)
     # default to the hf-audio/asr_leaderboard_private bucket. Families from different
     # buckets can be mixed: each bucket they need is synced into --local_dir.
     python scripts/score_bucket_results.py --family liva  # Liva-AI accented English
@@ -58,7 +58,8 @@ ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur"
 # Dataset families selectable via --family, and the language each is scored with.
 # Families not listed in FAMILY_LANGUAGES are scored with the English normalizer;
 # 'hi' routes through voi_oiwer (see OIWER_LANGUAGES in normalizer/eval_utils.py).
-FAMILIES = ["appen", "dataocean", "liva", "public", "extra", "longform", "voicearena_private_hi", "voicearena_private"]
+FAMILIES = ["appen", "dataocean", "liva", "public", "extra", "longform", "voicearena_private_hi", "voicearena_private",
+            "voicearena_private_entity"]
 FAMILY_LANGUAGES = {"voicearena_private_hi": "hi"}
 
 # Bucket each family's results are written to, when --bucket is not given.
@@ -68,7 +69,7 @@ PRIVATE_BUCKET = "hf-audio/asr_leaderboard_private"
 FAMILY_BUCKETS = {
     "longform": "hf-audio/asr_leaderboard_longform",
     **{family: PRIVATE_BUCKET for family in
-       ["appen", "dataocean", "liva", "voicearena_private_hi", "voicearena_private"]},
+       ["appen", "dataocean", "liva", "voicearena_private_hi", "voicearena_private", "voicearena_private_entity"]},
 }
 
 # Datasets of the multilingual tables, in column order: (column label, dataset prefix).

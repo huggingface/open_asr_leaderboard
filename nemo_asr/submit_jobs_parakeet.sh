@@ -61,6 +61,7 @@ DATASET_CONFIGS=(
     "urgent2024_clean test"
     "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
     "voice_code_bench test besimple-ai/voice-code-bench"
+    "voicearena_entity test VoiceArena/Entity_ASR_Dataset"
 )
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:

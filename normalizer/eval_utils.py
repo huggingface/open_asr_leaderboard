@@ -157,6 +157,19 @@ def read_manifest(manifest_path: str):
     return data
 
 
+def read_manifest_for_wer(manifest_path: str):
+    """read_manifest, plus Voice Arena Entity's step: in its results, each correctly transcribed entity is replaced
+    by the entity as written in the reference before the WER (voice_arena_entity.map_normalize), so the WER counts
+    recognition errors, not how entities are formatted."""
+    manifest = read_manifest(manifest_path)
+    name = os.path.basename(manifest_path)
+    if "Entity_ASR_" in name:
+        from .voice_arena_entity import dataset_maps, map_normalize  # deferred: only these results need it
+
+        manifest = map_normalize(manifest, dataset_maps(name))
+    return manifest
+
+
 def write_manifest(
     references: list,
     transcriptions: list,
@@ -573,7 +586,7 @@ def score_results(
                   voi_oiwer over a reference lattice instead of plain WER.
                   Languages in CER_LANGUAGES (e.g. 'zh') are scored with CER.
         families: Optional list of family keys ("appen", "dataocean", "voicearena_private", "liva",
-                  "voicearena_private_hi", "public", "extra", "longform", "ml_de", "ml_fr", "ml_it", "ml_es",
+                  "voicearena_private_hi", "voicearena_private_entity", "public", "extra", "longform", "ml_de", "ml_fr", "ml_it", "ml_es",
                   "ml_pt", "ml_nl", "ml_hy", "ml_zh", "ml_ur") restricting which CSV summary blocks are printed.
                   None prints all detected families.
         use_cache: If True, read each manifest's score from its `.score.json` file
@@ -715,6 +728,16 @@ def score_results(
             },
         ),
         (
+            # Voice Arena Entity, private set: its WER here; its entity metrics are scored separately
+            # (normalizer/voice_arena_entity.py).
+            "voicearena_private_entity",
+            "Entity_ASR_Private_Dataset",
+            "model,Voice Arena Entity Private WER",
+            {
+                "Entity_ASR_Private_Dataset__test": ("Voice Arena Entity Private WER", None),
+            },
+        ),
+        (
             "voicearena_private_hi",
             "HF_Hindi_Private_Set",
             "model,HF_Hindi_Private_Set",
@@ -727,7 +750,7 @@ def score_results(
             None,  # always printed when public datasets are present
             "model,avg,RTFx,License,Size (B),# Languages,Encoder,Decoder,Training data disclosure,"
             "AMI-Cleaned WER,Earnings22-Cleaned-AA-chunked WER,Gigaspeech-Cleaned WER,SPGISpeech WER,URGENT2024 WER,Voice Arena Monsoon WER,Voxpopuli-AA-Cleaned WER,"
-            "VoiceCodeBench WER",
+            "VoiceCodeBench WER,Voice Arena Entity WER",
             # Keys of hf-audio/open-asr-leaderboard configs carry the repo slug, so
             # that a same-named set from another repo (e.g. the long-form
             # asr-leaderboard-longform_earnings22_test) is not picked up as well.
@@ -752,6 +775,9 @@ def score_results(
                 # VoiceCodeBench: its WER is reported but not averaged (AVG_EXCLUDED_COLUMNS). Its entity metric, CTEM, is scored
                 # separately (voice_code_bench.md) and is never averaged with WERs.
                 "besimple-ai-voice-code-bench_default_test": ("VoiceCodeBench WER", None),
+                # Voice Arena Entity: its WER is part of the average. Its entity metrics are scored separately
+                # (normalizer/voice_arena_entity.py).
+                "Entity_ASR_Dataset__test": ("Voice Arena Entity WER", None),
             },
         ),
         (
@@ -878,7 +904,7 @@ def score_results(
     to_score = [fp for fp in result_files if fp not in scores]
     if to_score:
         fresh = score_manifests(
-            [read_manifest(fp) for fp in to_score], language, multilingual, num_workers
+            [read_manifest_for_wer(fp) for fp in to_score], language, multilingual, num_workers
         )
         for result_file, score in zip(to_score, fresh):
             scores[result_file] = score
@@ -1131,6 +1157,7 @@ def score_results(
         "liva": "Liva-AI",
         "voicearena_private": "Voice Arena private (English)",
         "voicearena_private_hi": "Voice Arena private (Hindi)",
+        "voicearena_private_entity": "Voice Arena private (Entity)",
         "appen": "Appen",
         "dataocean": "DataOcean",
     }

@@ -50,12 +50,14 @@ local_script_inject() {
 # The whole job command, this prefix included, is one argument of `hf jobs run`, and Linux caps an argument at
 # 131072 bytes (the command then fails to start, silently where output is discarded). With a large run_eval.py
 # (transformers/) that leaves little room, so files that only the VoiceCodeBench grading job uses are left out:
-# it ships its own copy of normalizer/ (vcb_submit_grading in this file).
+# it ships its own copy of normalizer/ (vcb_submit_grading in this file). The Voice Arena Entity maps (~650 KB, used
+# only when scoring, after the jobs) are left out too: with them the command is about 232 KB.
 local_normalizer_inject() {
     [[ "${USE_LOCAL_NORMALIZER:-1}" == "1" ]] || return 0
     local b64
     b64=$(tar --exclude='__pycache__' --exclude='*.pyc' \
               --exclude='normalizer/voice_code_bench_judge.py' --exclude='normalizer/voice_code_bench_prompt.txt' \
+              --exclude='normalizer/voice_arena_entity_maps' \
               -czf - -C "${SUBMIT_UTILS_REPO_ROOT}" normalizer | base64 | tr -d '\n')
     printf '%s' "echo '${b64}' | base64 -d | tar ${*:+$* }-xzf - -C /app &&"
 }
@@ -206,7 +208,8 @@ if not get_token():
     raise SystemExit("Set HF_TOKEN or run hf auth login before submitting jobs.")
 PY
     # Ship the current scoring code, including unpushed changes, into the grading image.
-    payload=$(tar --exclude='__pycache__' --exclude='*.pyc' -czf - -C "$SUBMIT_UTILS_REPO_ROOT" \
+    payload=$(tar --exclude='__pycache__' --exclude='*.pyc' --exclude='normalizer/voice_arena_entity_maps' \
+        -czf - -C "$SUBMIT_UTILS_REPO_ROOT" \
         normalizer scripts/score_voice_code_bench_job.py \
         requirements/requirements_voice_code_bench_scoring.txt | base64 | tr -d '\n')
     if [[ "$mode" == "live-fill" ]]; then
