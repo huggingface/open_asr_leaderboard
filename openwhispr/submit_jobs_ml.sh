@@ -27,8 +27,9 @@ MODEL_CONFIGS=(
 )
 MODEL_REVISION="${MODEL_REVISION:-cce3561247a90ecaf99e5a1891b7a2fb5659d45e}"
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 # Transcription mode exception: FLEURS consists of read Wikipedia prose with standard written numbers/quantities
 # and no disfluencies; MCV and MLS run verbatim.

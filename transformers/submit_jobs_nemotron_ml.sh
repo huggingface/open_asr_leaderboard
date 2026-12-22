@@ -34,8 +34,9 @@ MODEL_CONFIGS=(
     "nvidia/nemotron-3.5-asr-streaming-0.6b   64"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

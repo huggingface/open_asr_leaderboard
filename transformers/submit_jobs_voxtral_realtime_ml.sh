@@ -35,9 +35,10 @@ MODEL_CONFIGS=(
     "mistralai/Voxtral-Mini-4B-Realtime-2602      64"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 # Note: --language is not passed so the model auto-detects the language.
 SUPPORTED_LANGUAGES="de es fr hi it nl pt zh"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

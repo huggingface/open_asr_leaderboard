@@ -35,9 +35,10 @@ MODEL_CONFIGS=(
     "udgamlabs/Shruti      64"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 # Shruti's other languages are English and Hinglish (no multilingual set).
 SUPPORTED_LANGUAGES="hi"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 # ── Submit one job per model/dataset/language combination ───────────────────

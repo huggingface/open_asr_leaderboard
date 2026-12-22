@@ -31,8 +31,9 @@ MODEL_CONFIGS=(
     "HojoAI/Hojo-ASR-Multi-V1      32"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr it pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

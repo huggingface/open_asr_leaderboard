@@ -35,8 +35,9 @@ MODEL_CONFIGS=(
     "facebook/seamless-m4t-v2-large 16 de fr it es pt nl hy hi vi"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr hi hy it nl pt vi"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 drop_datasets accueil-ubs eslo-telephony
 

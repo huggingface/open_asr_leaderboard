@@ -43,6 +43,10 @@ MODEL_CONFIGS=(
     # "lokutor/conv-2.0              8"
 )
 
+# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi (shared list, scripts/submit_utils.sh).
+# Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt zh"
+
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
 ARMENIAN_DATASET_PATH="Metric-AI/open-asr-leaderboard-multilingual-datasets"
 MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
@@ -50,9 +54,6 @@ ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telep
 ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 
 # ── Datasets/languages ───────────────────────────────────────────────────────
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi (shared list, scripts/submit_utils.sh).
-# Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pt zh"
 use_default_multilingual_datasets
 
 # Optional: restrict this run with DATASETS and/or LANGUAGES.

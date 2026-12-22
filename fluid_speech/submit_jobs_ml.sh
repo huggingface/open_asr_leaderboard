@@ -33,11 +33,12 @@ MODEL_CONFIGS=(
 )
 MODEL_REVISION="${MODEL_REVISION:-36481f6c9d353a301df1524dd0124eaf9212713e}"
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 # German, French, Italian, Spanish, Portuguese, Dutch: the languages Parakeet TDT 0.6B v3 (the base model) is
 # evaluated on in nemo_asr/submit_jobs_ml.sh. Each entry is a config of ${DATASET_PATH}. All run verbatim (no
 # --clean_mode), like the English sets other than SPGISpeech.
 SUPPORTED_LANGUAGES="de es fr it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 

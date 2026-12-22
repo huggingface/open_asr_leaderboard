@@ -38,8 +38,9 @@ MODEL_CONFIGS=(
     "ARTPARK-IISc/SraVaani-1.0      64"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="hi"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 # ── Submit one job per model/dataset/language combination ───────────────────

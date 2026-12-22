@@ -35,10 +35,11 @@ MODEL_CONFIGS=(
     "OpenLLM-France/Luciole-8B-Audio-1.0 3444ad9e78f018a4b7dc6350125036733bc97927 ${BATCH_SIZE:-512}"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 # Each entry is a config of ${DATASET_PATH}. The ASR prompt is chosen from the
 # language (PROMPTS in run_eval_ml.py).
 SUPPORTED_LANGUAGES="de es fr it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 

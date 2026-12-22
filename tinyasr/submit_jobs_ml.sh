@@ -29,9 +29,9 @@ BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 # Clips transcribed at once: unset = the job's own CPU allowance (run_eval*.py default).
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
 MODEL_LANGUAGES="de fr it es pt nl zh vi hi hy ur"
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
 use_default_multilingual_datasets
 drop_datasets accueil-ubs eslo-telephony
 

@@ -52,8 +52,9 @@ MODEL_CONFIGS=(
     "BuzzASR/mandarin                   64 zh"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

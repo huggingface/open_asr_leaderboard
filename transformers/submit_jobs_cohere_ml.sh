@@ -32,9 +32,10 @@ MODEL_CONFIGS=(
     "CohereLabs/cohere-transcribe-03-2026      64"
 )
 
+SUPPORTED_LANGUAGES="de es fr it nl pt vi zh"
+
 # Cohere ASR supports: en, es, fr, de, it, pt, nl, el, pl, ar, ja, ko, vi, zh
 # ── Datasets ─────────────────────────────────────────────────────────────────
-SUPPORTED_LANGUAGES="de es fr it nl pt vi zh"
 use_default_multilingual_datasets
 drop_datasets accueil-ubs eslo-telephony
 

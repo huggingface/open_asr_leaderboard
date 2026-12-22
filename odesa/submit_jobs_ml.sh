@@ -16,6 +16,9 @@ source "${REPO_ROOT}/scripts/submit_utils.sh"
 MODEL_ID="${MODEL_ID:-SperoAI/odesa-1-pro}"
 MODEL_REVISION="${MODEL_REVISION:-60e09ead0dfc3aece23e8dfef9c9a7cdb41de1cf}"
 MODEL_FOLDER="${MODEL_ID//\//-}"
+
+# The 9 active leaderboard languages that SperoAI/odesa-1-pro supports; no French telephony sets.
+SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-odesa:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-odesa); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 FLAVOR="${FLAVOR:-h200}"
@@ -24,8 +27,6 @@ ORG_NAME="${ORG_NAME:-}"
 MAX_EVAL_SAMPLES="${MAX_EVAL_SAMPLES:--1}"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-# The 9 active leaderboard languages that SperoAI/odesa-1-pro supports; no French telephony sets.
-SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
 use_default_multilingual_datasets
 drop_datasets eslo-telephony accueil-ubs
 
@@ -117,7 +118,6 @@ else
         submit_job "multilingual-${dataset}-${language}" "${job_command}"
     done
 fi
-
 
 if [[ -n "${ORG_NAME}" ]]; then
     echo "Live status: https://huggingface.co/organizations/${ORG_NAME}/settings/jobs"

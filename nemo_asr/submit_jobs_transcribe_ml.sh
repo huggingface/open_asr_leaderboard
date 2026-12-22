@@ -4,36 +4,29 @@ set -Eeuo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/submit_jobs_transcribe_common.sh"
 
+SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
+
 ML_DATASET_PATH="${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ML_CONCURRENCY="${ML_CONCURRENCY:-192}"
 ML_WARMUP_SAMPLES="${ML_WARMUP_SAMPLES:-192}"
 
-DATASET_CONFIGS=(
-    "fleurs de ${ML_DATASET_PATH} fleurs_de fleurs ${ML_CONCURRENCY}"
-    "mcv de ${ML_DATASET_PATH} mcv_de default ${ML_CONCURRENCY}"
-    "fleurs fr ${ML_DATASET_PATH} fleurs_fr fleurs ${ML_CONCURRENCY}"
-    "mcv fr ${ML_DATASET_PATH} mcv_fr default ${ML_CONCURRENCY}"
-    "mls fr ${ML_DATASET_PATH} mls_fr default ${ML_CONCURRENCY}"
-    "fleurs it ${ML_DATASET_PATH} fleurs_it fleurs ${ML_CONCURRENCY}"
-    "mcv it ${ML_DATASET_PATH} mcv_it default ${ML_CONCURRENCY}"
-    "mls it ${ML_DATASET_PATH} mls_it default ${ML_CONCURRENCY}"
-    "fleurs es ${ML_DATASET_PATH} fleurs_es fleurs ${ML_CONCURRENCY}"
-    "mcv es ${ML_DATASET_PATH} mcv_es default ${ML_CONCURRENCY}"
-    "mls es ${ML_DATASET_PATH} mls_es default ${ML_CONCURRENCY}"
-    "mls pt ${ML_DATASET_PATH} mls_pt default ${ML_CONCURRENCY}"
-    "fleurs pt ${ML_DATASET_PATH} fleurs_pt fleurs ${ML_CONCURRENCY}"
-    "fleurs nl ${ML_DATASET_PATH} fleurs_nl fleurs ${ML_CONCURRENCY}"
-    "mcv nl ${ML_DATASET_PATH} mcv_nl default ${ML_CONCURRENCY}"
-    "mls nl ${ML_DATASET_PATH} mls_nl default ${ML_CONCURRENCY}"
-    "fleurs zh ${ML_DATASET_PATH} fleurs_zh fleurs ${ML_CONCURRENCY}"
-    "aishell1 zh ${ML_DATASET_PATH} aishell1_zh default ${ML_CONCURRENCY}"
-    "fleurs vi ${ML_DATASET_PATH} fleurs_vi fleurs ${ML_CONCURRENCY}"
-    "mcv vi ${ML_DATASET_PATH} mcv_vi default ${ML_CONCURRENCY}"
-    "monsoon hi VoiceArena/Monsoon_hi_test - monsoon_hi ${ML_CONCURRENCY}"
-    # French telephony calls: "chunked" config (chunks <= 30 s, scored per call).
-    "eslo-telephony fr BrunoHays/eslo-telephony-fr chunked default ${ML_CONCURRENCY}"
-    "accueil-ubs fr BrunoHays/accueil-ubs-fr chunked default ${ML_CONCURRENCY}"
-)
+# The shared multilingual datasets of these languages, as "dataset language dataset_path config prompt_profile concurrency"
+# (config - is the repository's default config; FLEURS has its own prompt profile).
+use_default_multilingual_datasets
+_configs=("${DATASET_CONFIGS[@]}")
+DATASET_CONFIGS=()
+for _cfg in "${_configs[@]}"; do
+    read -r _dataset _language <<< "${_cfg}"
+    _path="${ML_DATASET_PATH}" _config="${_dataset}_${_language}" _profile=default
+    case "${_dataset}" in
+        fleurs) _profile=fleurs ;;
+        monsoon) _path=VoiceArena/Monsoon_hi_test _config="-" _profile=monsoon_hi ;;
+        eslo-telephony) _path=BrunoHays/eslo-telephony-fr _config=chunked ;;  # French telephony calls: "chunked" config (chunks <= 30 s, scored per call)
+        accueil-ubs) _path=BrunoHays/accueil-ubs-fr _config=chunked ;;
+    esac
+    DATASET_CONFIGS+=("${_dataset} ${_language} ${_path} ${_config} ${_profile} ${ML_CONCURRENCY}")
+done
+unset _configs _cfg _dataset _language _path _config _profile
 
 filter_only_datasets_languages >&2 || exit 1
 

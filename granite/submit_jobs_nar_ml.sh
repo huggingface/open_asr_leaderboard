@@ -22,6 +22,9 @@ MODEL_CONFIGS=(
     "ibm-granite/granite-speech-4.1-2b-nar"
 )
 
+# Granite NAR supports French, German, Spanish, Portuguese (no Italian).
+SUPPORTED_LANGUAGES="de es fr pt"
+
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_nar_ml.py instead of the
 # version baked into the image (useful for iterating without rebuilding the image).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,8 +35,6 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_nar_ml.py) ||
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-# Granite NAR supports French, German, Spanish, Portuguese (no Italian).
-SUPPORTED_LANGUAGES="de es fr pt"
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

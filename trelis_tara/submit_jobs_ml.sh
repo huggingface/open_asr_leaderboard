@@ -34,13 +34,14 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 MODEL_CONFIGS=(
     "Trelis/tara      64"
 )
+
+SUPPORTED_LANGUAGES="hi"
 # Pinned checkpoint and transcription mode (the same for every dataset): "mixedcode"
 # writes English words in Latin script, the model card's recommended default.
 REVISION="${REVISION:-3708497252b89dd54e37b011792273598d3dec8a}"
 MODE="${MODE:-mixedcode}"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-SUPPORTED_LANGUAGES="hi"
 use_default_multilingual_datasets
 
 # ── Submit one job per model/dataset/language combination ───────────────────

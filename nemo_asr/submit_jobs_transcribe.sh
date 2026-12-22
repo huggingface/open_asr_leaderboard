@@ -13,17 +13,24 @@ SHORTFORM_WARMUP_SAMPLES="${SHORTFORM_WARMUP_SAMPLES:-192}"
 # run_transcribe.sh), so no chunking, only fewer concurrent requests than for short clips.
 VCB_CONCURRENCY="${VCB_CONCURRENCY:-64}"
 
-DATASET_CONFIGS=(
-    "ami_cleaned ${DEFAULT_DATASET_PATH} ami_cleaned test default ${SHORTFORM_CONCURRENCY}"
-    "gigaspeech_cleaned ${DEFAULT_DATASET_PATH} gigaspeech_cleaned test default ${SHORTFORM_CONCURRENCY}"
-    "voxpopuli_cleaned_aa ${DEFAULT_DATASET_PATH} voxpopuli_cleaned_aa test default ${SHORTFORM_CONCURRENCY}"
-    "earnings22_cleaned_aa_chunked ArtificialAnalysis/Earnings22-Cleaned-AA-chunked - test default ${SHORTFORM_CONCURRENCY}"
-    "spgispeech ${DEFAULT_DATASET_PATH} spgispeech test spgispeech ${SHORTFORM_CONCURRENCY}"
-    "urgent2024 ${DEFAULT_DATASET_PATH} urgent2024 test default ${SHORTFORM_CONCURRENCY}"
-    "urgent2024_clean ${DEFAULT_DATASET_PATH} urgent2024_clean test default ${SHORTFORM_CONCURRENCY}"
-    "monsoon_en_in VoiceArena/Monsoon_en_IN_test - test monsoon_en ${SHORTFORM_CONCURRENCY}"
-    "voice_code_bench besimple-ai/voice-code-bench default test default ${VCB_CONCURRENCY}"
-)
+# Entries of the shared default list as "label dataset_path config split prompt_profile concurrency" (config - is the
+# repository's default config). SPGISpeech and Voice Arena Monsoon have their own prompt profiles.
+DATASET_CONFIGS=()
+for _cfg in "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}"; do
+    read -r _name _split _path <<< "${_cfg}"
+    _config="-" _profile=default _concurrency="${SHORTFORM_CONCURRENCY}"
+    if [[ -z "${_path}" ]]; then
+        _path="${DEFAULT_DATASET_PATH}" _config="${_name}"
+    elif [[ "${_path}" == "${VCB_DATASET_PATH}" ]]; then
+        _config=default _concurrency="${VCB_CONCURRENCY}"
+    fi
+    case "${_name}" in
+        spgispeech) _profile=spgispeech ;;
+        monsoon_en_in) _profile=monsoon_en ;;
+    esac
+    DATASET_CONFIGS+=("${_name} ${_path} ${_config} ${_split} ${_profile} ${_concurrency}")
+done
+unset _cfg _name _split _path _config _profile _concurrency
 
 filter_only_datasets || exit 1
 

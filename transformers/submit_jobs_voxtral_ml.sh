@@ -36,8 +36,9 @@ MODEL_CONFIGS=(
     "mistralai/Voxtral-Mini-3B-2507      32"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr hi it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

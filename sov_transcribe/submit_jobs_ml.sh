@@ -35,10 +35,11 @@ MODEL_CONFIGS=(
     "salesforce-sovereign-intelligence/SOV-Transcribe-1 505d8fae243924c0d8acdc622f7f0abab344eba3 ${BATCH_SIZE:-256}"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 # German, French, Italian, Spanish, Portuguese, Dutch: the model card's languages (no Armenian, Hindi or
 # Chinese). Each entry is a config of ${DATASET_PATH}. One prompt for every language (PROMPT in run_eval_ml.py).
 SUPPORTED_LANGUAGES="de es fr it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 

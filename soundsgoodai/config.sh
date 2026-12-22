@@ -18,20 +18,10 @@ MODEL_CONFIGS=(
     # "nvidia/parakeet-ctc-1.1b                         parakeet  parakeet-ctc-1.1b.nemo    ctc_greedy_search               1  256 2 (fast-gpu-asr)"
 )
 
-# Dataset label, split, optional repository (which uses its default config).
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "librispeech test.clean"
-    "librispeech test.other"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-)
+# Dataset label, split, optional repository (which uses its default config): the shared English list of
+# scripts/submit_utils.sh plus the two LibriSpeech splits.
+[[ -n "${DEFAULT_ENGLISH_DATASET_CONFIGS+x}" ]] || source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}" "librispeech test.clean" "librispeech test.other")
 
 COMMON_ARGS=(
     --precision=fp16

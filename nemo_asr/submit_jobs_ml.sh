@@ -37,8 +37,9 @@ MODEL_CONFIGS=(
     "qvac/TranscribePsy-250M-EU-sub   64 de fr it es pt nl"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr hy it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

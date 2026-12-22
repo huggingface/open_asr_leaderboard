@@ -35,9 +35,10 @@ MODEL_CONFIGS=(
     "microsoft/Phi-4-multimodal-instruct      64"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 # (Dutch is omitted: not supported for audio inputs by Phi-4 multimodal.)
 SUPPORTED_LANGUAGES="de es fr it pt zh"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1

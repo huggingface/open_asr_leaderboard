@@ -18,6 +18,8 @@ FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="${MODEL_ID:-OpenMOSS-Team/MOSS-Transcribe-Diarize}"
 MODEL_REVISION="${MODEL_REVISION:-e5118b411bf5a77d7a90c4941066bec93c967312}"
+
+SUPPORTED_LANGUAGES="de es fr it nl pt zh"
 MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-2048}"
 BATCH_MAX_NEW_TOKENS="${BATCH_MAX_NEW_TOKENS:-512}"
 MAX_EVAL_SAMPLES="${MAX_EVAL_SAMPLES:--1}"
@@ -26,7 +28,6 @@ BATCH_SIZE="${BATCH_SIZE:-256}"
 JOB_TIMEOUT="${JOB_TIMEOUT:-8h}"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-SUPPORTED_LANGUAGES="de es fr it nl pt zh"
 use_default_multilingual_datasets
 
 # Optional smoke-test override: DATASETS="fleurs:pt mcv:de" bash ...

@@ -21,6 +21,8 @@ ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="ai-sage/GigaAM-Multilingual-v2"
 MODEL_REVISION="c21483b5e185ff32f6fb2e2c801f92f4e7fbfee8"
 MODEL_FOLDER="${MODEL_ID//\//-}"
+
+SUPPORTED_LANGUAGES="de es fr hy it nl pt"
 BATCH_SIZE="${BATCH_SIZE:-128}"
 # GigaAM needs an older transformers than the image's: installed per job into a venv that reuses the image's CUDA stack.
 PIP_PACKAGES="transformers==4.57.1 huggingface-hub==0.36.0 tokenizers==0.22.2 omegaconf==2.4.0 sentencepiece==0.2.3"
@@ -35,7 +37,6 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py run_eval_m
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-SUPPORTED_LANGUAGES="de es fr hy it nl pt"
 use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 

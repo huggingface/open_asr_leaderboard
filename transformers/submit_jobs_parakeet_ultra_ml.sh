@@ -37,8 +37,9 @@ MODEL_CONFIGS=(
     "moondream/parakeet-ultra 73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b 16"
 )
 
-# ── Datasets ─────────────────────────────────────────────────────────────────
 SUPPORTED_LANGUAGES="de es fr it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
