@@ -726,13 +726,15 @@ def score_results(
             "public",
             None,  # always printed when public datasets are present
             "model,avg,RTFx,License,Size (B),# Languages,Encoder,Decoder,Training data disclosure,"
-            "AMI-Cleaned WER,Earnings22-Cleaned-AA-chunked WER,Gigaspeech-Cleaned WER,SPGISpeech WER,URGENT2024 WER,Voice Arena Monsoon WER,Voxpopuli-AA-Cleaned WER,"
+            "AMI-Cleaned WER,AppTek Call-Center WER,Earnings22-Cleaned-AA-chunked WER,Gigaspeech-Cleaned WER,SPGISpeech WER,URGENT2024 WER,Voice Arena Monsoon WER,Voxpopuli-AA-Cleaned WER,"
             "VoiceCodeBench WER",
             # Keys of hf-audio/open-asr-leaderboard configs carry the repo slug, so
             # that a same-named set from another repo (e.g. the long-form
             # asr-leaderboard-longform_earnings22_test) is not picked up as well.
             {
                 "open-asr-leaderboard_ami_cleaned_test": ("AMI-Cleaned WER", None),
+                # Config leaderboard_shortform of apptek-com/apptek_callcenter_dialogues
+                "apptek_callcenter_dialogues_leaderboard_shortform_test": ("AppTek Call-Center WER", None),
                 # Datasets in their own repo are run without a config name, so their
                 # manifest id is "<repo-slug>__<split>". The name-based key is kept
                 # for manifests produced before that convention.

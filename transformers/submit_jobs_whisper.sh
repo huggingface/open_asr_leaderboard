@@ -45,6 +45,8 @@ MODEL_CONFIGS=(
 # dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
 # An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
 # config name: the first field is only a label for selection and result files.
+# For a repo with several configs, an optional fourth field names the config
+# (e.g. apptek-com/apptek_callcenter_dialogues leaderboard_shortform).
 DATASET_CONFIGS=(
     "ami_cleaned test"
     "gigaspeech_cleaned test"
@@ -55,6 +57,7 @@ DATASET_CONFIGS=(
     "urgent2024 test"
     "urgent2024_clean test"
     "voice_code_bench test besimple-ai/voice-code-bench"
+    "apptek_callcenter test apptek-com/apptek_callcenter_dialogues leaderboard_shortform"
 )
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:
@@ -75,11 +78,12 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
     echo "████████████████████████████████████████████████████████████████████████████████"
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r DATASET SPLIT DATASET_PATH <<< "$cfg"
+        read -r DATASET SPLIT DATASET_PATH REPO_CONFIG <<< "$cfg"
         if [[ -n "$DATASET_PATH" ]]; then
-            # Entry names its own repo: pass no config. Such repos hold a single
-            # (default) config, and the name here is just a label.
-            DATASET_CONFIG=""
+            # Entry names its own repo: pass the config of its fourth field, or no
+            # config for a single (default) config repo, where the name here is
+            # just a label.
+            DATASET_CONFIG="${REPO_CONFIG}"
         else
             DATASET_PATH="$DEFAULT_DATASET_PATH"
             DATASET_CONFIG="$DATASET"
