@@ -84,6 +84,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL -e OTTERAI_LONG_FORM=1 \
+            -e PYAI_API_KEY="${PYAI_API_KEY:-}" -e PYAI_API_BASE="${PYAI_API_BASE:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \

@@ -39,6 +39,7 @@ MODEL_CONFIGS=(
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
     # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
+    # "pyai/pyai-hear                8"   # English + French (LANGUAGES="fr")
 )
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
@@ -238,6 +239,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SPRAG_BASE_URL="${SPRAG_BASE_URL:-}" \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
             -e META_API_KEY="${META_API_KEY:-}" \
+            -e PYAI_API_KEY="${PYAI_API_KEY:-}" -e PYAI_API_BASE="${PYAI_API_BASE:-}" \
             -e META_FILE_MODE="${META_FILE_MODE:-}" \
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
             -e META_STREAMING_PACE="${META_STREAMING_PACE:-}" \
