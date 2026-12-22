@@ -5,6 +5,8 @@ set -euo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_private}"
 IMAGE_TAG="api-eval"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/." && pwd)"
+# Shared helpers (default long-form datasets).
+source "${REPO_ROOT}/../scripts/submit_utils.sh"
 
 if [[ -n "${RESULTS_BUCKET}" && -z "${HF_TOKEN:-}" ]]; then
     echo "ERROR: RESULTS_BUCKET is set but HF_TOKEN is not. Cannot write to bucket." >&2
@@ -25,18 +27,11 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────
-DATASET_CONFIGS=(
-    "hf-audio/asr-leaderboard-longform:earnings21:test"
-    "hf-audio/asr-leaderboard-longform:earnings22:test"
-    "bezzam/coraal:ATL:test"
-    "bezzam/coraal:DCA:test"
-    "bezzam/coraal:DCB:test"
-    "bezzam/coraal:DTA:test"
-    "bezzam/coraal:LES:test"
-    "bezzam/coraal:PRV:test"
-    "bezzam/coraal:ROC:test"
-    "bezzam/coraal:VLD:test"
-)
+DATASET_CONFIGS=()
+for _cfg in "${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}"; do
+    read -r _path _config <<< "${_cfg}"
+    DATASET_CONFIGS+=("${_path}:${_config}:test")
+done
 
 # Override either matrix for a focused run, for example:
 #   MODEL="elevenlabs/scribe_v2 8" \

@@ -10,18 +10,11 @@ LONGFORM_CHUNK_SECONDS="${LONGFORM_CHUNK_SECONDS:-3300}"
 LONGFORM_CHUNK_OVERLAP_SECONDS="${LONGFORM_CHUNK_OVERLAP_SECONDS:-5}"
 LONGFORM_RECORD_BATCH_SIZE="${LONGFORM_RECORD_BATCH_SIZE:-2}"
 
-DATASET_CONFIGS=(
-    "earnings21 hf-audio/asr-leaderboard-longform earnings21 test default ${LONGFORM_CONCURRENCY}"
-    "earnings22 hf-audio/asr-leaderboard-longform earnings22 test default ${LONGFORM_CONCURRENCY}"
-    "ATL bezzam/coraal ATL test default ${LONGFORM_CONCURRENCY}"
-    "DCA bezzam/coraal DCA test default ${LONGFORM_CONCURRENCY}"
-    "DCB bezzam/coraal DCB test default ${LONGFORM_CONCURRENCY}"
-    "DTA bezzam/coraal DTA test default ${LONGFORM_CONCURRENCY}"
-    "LES bezzam/coraal LES test default ${LONGFORM_CONCURRENCY}"
-    "PRV bezzam/coraal PRV test default ${LONGFORM_CONCURRENCY}"
-    "ROC bezzam/coraal ROC test default ${LONGFORM_CONCURRENCY}"
-    "VLD bezzam/coraal VLD test default ${LONGFORM_CONCURRENCY}"
-)
+DATASET_CONFIGS=()
+for _cfg in "${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}"; do
+    read -r _path _config <<< "${_cfg}"
+    DATASET_CONFIGS+=("${_config} ${_path} ${_config} test default ${LONGFORM_CONCURRENCY}")
+done
 
 filter_only_datasets || exit 1
 

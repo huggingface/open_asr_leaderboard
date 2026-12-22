@@ -48,14 +48,7 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
         DATASET_CONFIG="$DATASET"
     fi
     vcb_dataset_config
-    # Dataset revisions are pinned.
-    case "$DATASET_PATH" in
-        "$DEFAULT_DATASET_PATH") DATASET_REVISION=de79e57adf9983993bcc72586d7313460825f5eb ;;
-        ArtificialAnalysis/*) DATASET_REVISION=27f7d0056d593231974a752ce03c1e965da69b3f ;;
-        VoiceArena/*) DATASET_REVISION=bc1da7b42ef6e2853123c97bf6d22067e4802d11 ;;
-        "$VCB_DATASET_PATH") DATASET_REVISION=bef2824f83ef1c796f3e79731a3b0741708730df ;;
-        *) echo "ERROR: no pinned revision for ${DATASET_PATH}" >&2; exit 1 ;;
-    esac
+    DATASET_REVISION=$(dataset_revision "$DATASET_PATH") || exit 1  # pinned dataset revision
 
     echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${EFFECTIVE_BATCH_SIZE}"
 

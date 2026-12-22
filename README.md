@@ -78,7 +78,7 @@ RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwe
 ORG_NAME="<org-name>" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
 ```
 
-**Selecting datasets.** The English short-form scripts share the default list `DEFAULT_ENGLISH_DATASET_CONFIGS` in [`scripts/submit_utils.sh`](scripts/submit_utils.sh). The multilingual scripts set `SUPPORTED_LANGUAGES` and take the matching datasets from `DEFAULT_MULTILINGUAL_DATASET_CONFIGS` in the same file. Scripts that set batch sizes use `DEFAULT_BATCH_SIZE` plus `BATCH_SIZE_<dataset>` for the datasets that need another one; override either at run time, e.g. `BATCH_SIZE_voice_code_bench=32`. To run a subset without editing the script, use `ONLY_DATASETS`:
+**Selecting datasets.** The English short-form scripts share the default list `DEFAULT_ENGLISH_DATASET_CONFIGS` in [`scripts/submit_utils.sh`](scripts/submit_utils.sh). The multilingual scripts set `SUPPORTED_LANGUAGES` and take the matching datasets from `DEFAULT_MULTILINGUAL_DATASET_CONFIGS` in the same file, and the long-form scripts use `DEFAULT_LONGFORM_DATASET_CONFIGS`. `DEFAULT_ENGLISH_DATASET_PINS` pins the commit of each English dataset repo for runners that take a dataset revision (`dataset_revision <repo>` looks one up). Scripts that set batch sizes use `DEFAULT_BATCH_SIZE` plus `BATCH_SIZE_<dataset>` for the datasets that need another one; override either at run time, e.g. `BATCH_SIZE_voice_code_bench=32`. To run a subset without editing the script, use `ONLY_DATASETS`:
 ```bash
 ONLY_DATASETS="ami_cleaned spgispeech" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
 ```

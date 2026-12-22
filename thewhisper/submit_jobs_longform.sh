@@ -36,19 +36,8 @@ BATCH_SIZE=32             # recordings handed to the pipeline per call
 PIPELINE_BATCH_SIZE=256   # speech windows decoded together, largest batch of the H200 engines
 MODEL_CONFIGS=("${MODEL_ID} ${BATCH_SIZE}")
 
-# ── Datasets: "dataset_path dataset" (comment / uncomment to select) ─────────
-DATASET_CONFIGS=(
-    "hf-audio/asr-leaderboard-longform earnings21"
-    "hf-audio/asr-leaderboard-longform earnings22"
-    "bezzam/coraal ATL"
-    "bezzam/coraal DCA"
-    "bezzam/coraal DCB"
-    "bezzam/coraal DTA"
-    "bezzam/coraal LES"
-    "bezzam/coraal PRV"
-    "bezzam/coraal ROC"
-    "bezzam/coraal VLD"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}")
 filter_only_datasets 2 || exit 1
 
 

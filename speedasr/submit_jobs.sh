@@ -54,19 +54,22 @@ if not re.fullmatch(r"[1-9][0-9]*[smh]", os.environ["TIMEOUT"]):
     raise SystemExit("TIMEOUT must be a positive integer followed by s, m or h.")
 PY
 
-DATASETS=(
-  "ami_cleaned|hf-audio/open-asr-leaderboard|ami_cleaned"
-  "gigaspeech_cleaned|hf-audio/open-asr-leaderboard|gigaspeech_cleaned"
-  "voxpopuli_cleaned_aa|hf-audio/open-asr-leaderboard|voxpopuli_cleaned_aa"
-  "earnings22_cleaned_aa_chunked|ArtificialAnalysis/Earnings22-Cleaned-AA-chunked|"
-  "spgispeech|hf-audio/open-asr-leaderboard|spgispeech"
-  "urgent2024|hf-audio/open-asr-leaderboard|urgent2024"
-  "monsoon_en_in|VoiceArena/Monsoon_en_IN_test|"
-  "voice_code_bench|besimple-ai/voice-code-bench|default"
-)
-if [[ "$INCLUDE_URGENT_CLEAN" == 1 ]]; then
-  DATASETS+=("urgent2024_clean|hf-audio/open-asr-leaderboard|urgent2024_clean")
-fi
+# Shared helpers (scripts/submit_utils.sh): the default datasets, local script/normalizer injection.
+source "$SCRIPT_DIR/../scripts/submit_utils.sh"
+# DATASETS entries: "label|dataset_path|config" (empty config: the dataset repo has a single default config).
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+[[ "$INCLUDE_URGENT_CLEAN" == 1 ]] || drop_datasets urgent2024_clean
+DATASETS=()
+for cfg in "${DATASET_CONFIGS[@]}"; do
+  read -r label _split dataset_path <<< "$cfg"
+  if [[ -z "$dataset_path" ]]; then
+    DATASETS+=("${label}|${DEFAULT_DATASET_PATH}|${label}")
+  elif [[ "$label" == voice_code_bench ]]; then
+    DATASETS+=("${label}|${dataset_path}|default")
+  else
+    DATASETS+=("${label}|${dataset_path}|")
+  fi
+done
 read -r -a requested <<< "${ONLY_DATASETS:-}"
 for wanted in "${requested[@]}"; do
   found=0
@@ -78,7 +81,6 @@ for wanted in "${requested[@]}"; do
     exit 2
   fi
 done
-source "$SCRIPT_DIR/../scripts/submit_utils.sh"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "$SCRIPT_DIR" run_eval.py:leaderboard/run_eval.py) || exit 1
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 if [[ -e "$LOCAL_RESULTS/run_config.json" ]]; then

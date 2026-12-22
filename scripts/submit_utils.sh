@@ -80,6 +80,32 @@ DEFAULT_ENGLISH_DATASET_CONFIGS=(
     "voice_code_bench test besimple-ai/voice-code-bench"
 )
 
+# ── Pinned dataset revisions ─────────────────────────────────────────────────
+# "repo commit_sha" for the Hub repos of DEFAULT_ENGLISH_DATASET_CONFIGS (the parent of the chunked Earnings22 set
+# included), for launchers whose runner takes a dataset revision so that every run reads the same data:
+#
+#   DATASET_PINS=("${DEFAULT_ENGLISH_DATASET_PINS[@]}")
+#   revision=$(dataset_revision "$DATASET_PATH") || exit 1
+DEFAULT_ENGLISH_DATASET_PINS=(
+    "hf-audio/open-asr-leaderboard de79e57adf9983993bcc72586d7313460825f5eb"
+    "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked 27f7d0056d593231974a752ce03c1e965da69b3f"
+    "ArtificialAnalysis/Earnings22-Cleaned-AA 5999936ee3d8d3cde160e3c65a8cc6ff5b7c5276"
+    "VoiceArena/Monsoon_en_IN_test bc1da7b42ef6e2853123c97bf6d22067e4802d11"
+    "besimple-ai/voice-code-bench bef2824f83ef1c796f3e79731a3b0741708730df"
+)
+
+# dataset_revision REPO: prints REPO's commit from DEFAULT_ENGLISH_DATASET_PINS (a repo set with DEFAULT_DATASET_PATH
+# is looked up as hf-audio/open-asr-leaderboard); returns 1, with an error, when it has no pin.
+dataset_revision() {
+    local repo=$1 pin
+    [[ "$repo" == "$DEFAULT_DATASET_PATH" ]] && repo="hf-audio/open-asr-leaderboard"
+    for pin in "${DEFAULT_ENGLISH_DATASET_PINS[@]}"; do
+        [[ "${pin%% *}" == "$repo" ]] && { printf '%s\n' "${pin##* }"; return 0; }
+    done
+    echo "ERROR: no pinned revision for dataset ${repo}" >&2
+    return 1
+}
+
 # drop_datasets NAME...
 #
 # Removes the DATASET_CONFIGS entries whose first field is NAME, for a model whose runner cannot evaluate that
@@ -143,6 +169,24 @@ filter_only_datasets() {
     fi
     DATASET_CONFIGS=("${selected[@]}")
 }
+
+# ── Default English long-form datasets ───────────────────────────────────────
+# "dataset_path dataset" entries (Earnings21, Earnings22 and the 8 CORAAL splits, all on the test split), used by the
+# long-form launchers as
+#   DATASET_CONFIGS=("${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}")
+# Subset with ONLY_DATASETS, which launchers apply to the second field (filter_only_datasets 2).
+DEFAULT_LONGFORM_DATASET_CONFIGS=(
+    "hf-audio/asr-leaderboard-longform earnings21"
+    "hf-audio/asr-leaderboard-longform earnings22"
+    "bezzam/coraal ATL"
+    "bezzam/coraal DCA"
+    "bezzam/coraal DCB"
+    "bezzam/coraal DTA"
+    "bezzam/coraal LES"
+    "bezzam/coraal PRV"
+    "bezzam/coraal ROC"
+    "bezzam/coraal VLD"
+)
 
 # ── Default multilingual datasets ────────────────────────────────────────────
 # "dataset language" entries of the multilingual launchers. A launcher lists the languages its model supports and

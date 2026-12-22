@@ -17,17 +17,7 @@ MODEL_ID=voxnexusai/VoxNexus-ASR-en-24M-v1
 REVISION=3cba5130733e322232590b03c31762eb635064a8
 # https://huggingface.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval
 IMAGE=registry.hf.space/voxnexusai-open-asr-leaderboard-voxnexus-en-eval@sha256:01eef37bab6d0ba33ec1f9b7341b2a081517d53bf963889cb70dce0a313034b4
-DATASET_CONFIGS=(
-    "ami_cleaned test hf-audio/open-asr-leaderboard"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "gigaspeech_cleaned test hf-audio/open-asr-leaderboard"
-    "spgispeech test hf-audio/open-asr-leaderboard"
-    "urgent2024 test hf-audio/open-asr-leaderboard"
-    "urgent2024_clean test hf-audio/open-asr-leaderboard"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-    "voxpopuli_cleaned_aa test hf-audio/open-asr-leaderboard"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 die() { echo "$*" >&2; exit 2; }
 if (( $# > 1 )) || [[ $# == 1 && $1 != --dry-run ]]; then
     die "Usage: bash voxnexus/submit_jobs.sh [--dry-run]"
@@ -56,7 +46,7 @@ echo "offline | $MODEL_ID@$REVISION | batch 256 (length_safe) | $IMAGE"
 for cfg in "${DATASET_CONFIGS[@]}"; do
     read -r name split DATASET_PATH <<< "$cfg"
     DATASET_CONFIG=""
-    if [[ $DATASET_PATH == hf-audio/open-asr-leaderboard ]]; then DATASET_CONFIG=$name; fi
+    if [[ -z $DATASET_PATH ]]; then DATASET_PATH=$DEFAULT_DATASET_PATH DATASET_CONFIG=$name; fi
     vcb_dataset_config
     printf -v command '%q ' python3 /app/run_eval.py --model_id "$MODEL_ID" --revision "$REVISION" \
         --dataset_path "$DATASET_PATH" --dataset "$DATASET_CONFIG" --split "$split" \

@@ -25,18 +25,11 @@ ORG_NAME="${ORG_NAME:-}"
 MAX_EVAL_SAMPLES="${MAX_EVAL_SAMPLES:--1}"
 
 # ── Datasets: "label dataset_path config split" ──────────────────────────────
-DATASET_CONFIGS=(
-    "earnings21 hf-audio/asr-leaderboard-longform earnings21 test"
-    "earnings22 hf-audio/asr-leaderboard-longform earnings22 test"
-    "ATL bezzam/coraal ATL test"
-    "DCA bezzam/coraal DCA test"
-    "DCB bezzam/coraal DCB test"
-    "DTA bezzam/coraal DTA test"
-    "LES bezzam/coraal LES test"
-    "PRV bezzam/coraal PRV test"
-    "ROC bezzam/coraal ROC test"
-    "VLD bezzam/coraal VLD test"
-)
+DATASET_CONFIGS=()
+for _cfg in "${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}"; do
+    read -r _path _config <<< "${_cfg}"
+    DATASET_CONFIGS+=("${_config} ${_path} ${_config} test")
+done
 
 filter_only_datasets || exit 1
 
