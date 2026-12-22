@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Official Hugging Face Open ASR Leaderboard evaluation runner for Cohere Transcribe 2.0 Cuckoo (v1.1.0)
-(supports both 2.15B flagship and 456M Nano data-free 4-bit standalone .sph containers).
+Official Hugging Face Open ASR Leaderboard evaluation runner for Cohere Transcribe 2.0 Cuckoo
+powered by the closed-binary Cuckoo Runtime v0.1.0 SDK (`libsph_shared.so` + `cuckoo_engine.py`).
+
+Supports both 2.15B flagship and 456M Nano data-free 4-bit standalone `.sph` containers with
+packed variable-length multi-clip GPU batching (`sph_runtime_asr_transcribe_batch_v14`).
 
 Aligned 1-for-1 with upstream `cohere/run_eval.py` and @ebezzam Open ASR Leaderboard guidelines:
   - Dataset-independent synthetic warmup across length buckets up to 35s (untimed).
   - Bounded `call_size` (8192 short-form, 64 VoiceCodeBench) with descending duration sort.
-  - Single synchronized GPU batched call (`model.transcribe_batch`, ENC=256 / DEC=1024 on H200).
+  - Energy-valley splitting for long clips (> 35s) with clean chunk reassembly.
+  - Synchronized GPU multi-clip batched call (`sess.transcribe_batch_pcm`, ENC/DEC auto VRAM-aware or overridden).
   - `remove_brackets(text)` applied to predictions before manifest write (matches upstream Cohere).
   - `STANDALONE_DATASET_REPOS` manifest identity (Earnings22-Cleaned-AA-chunked, Monsoon_en_IN_test).
   - Supports `--language auto` + `--dataset_language` for multilingual WER/CER scoring.
@@ -16,8 +20,10 @@ Aligned 1-for-1 with upstream `cohere/run_eval.py` and @ebezzam Open ASR Leaderb
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
+import struct
 import sys
 import time
 from pathlib import Path
@@ -29,15 +35,17 @@ from huggingface_hub import hf_hub_download
 from normalizer import data_utils, voice_code_bench
 from tqdm import tqdm
 
-_CUCKOO_REPO = Path(os.environ.get("CUCKOO_REPO_DIR", "/app/cohere-transcribe-2-cuckoo"))
-if _CUCKOO_REPO.exists() and str(_CUCKOO_REPO) not in sys.path:
-    sys.path.insert(0, str(_CUCKOO_REPO))
+_SDK_DIR = Path(os.environ.get("CUCKOO_SDK_DIR", "/opt/cuckoo"))
+_SDK_PY = _SDK_DIR / "python"
+if _SDK_PY.exists() and str(_SDK_PY) not in sys.path:
+    sys.path.insert(0, str(_SDK_PY))
 
-from run_cohere import load_cohere  # noqa: E402
+import cuckoo_engine as sdk  # noqa: E402
 
 wer_metric = evaluate.load("wer")
 
 SAMPLE_RATE = 16000
+SPH3_MAGIC = b"SPH3V30\x00"
 _WS_RE = re.compile(r"\s+")
 
 STANDALONE_DATASET_REPOS = {
@@ -81,17 +89,136 @@ def _resolve_model_meta(model_id: str, sph_override: str | None) -> tuple[str, s
     return "cohere_transcribe_2_cuckoo.sph", None, 2_147_302_327
 
 
-def _warmup_independent(
-    model: Any,
+def _extract_cohere_vocab_meta(sph_path: Path, model: Any | None = None) -> dict[str, Any]:
+    """Read embedded `cohere_vocab_json` via C11 reader (SPH3V30 & SPH_UNIFIED) with header fallback."""
+    if model is not None and hasattr(model, "get_asset_bytes"):
+        raw = model.get_asset_bytes("cohere_vocab_json")
+        if raw:
+            return json.loads(raw.decode("utf-8"))
+    with sph_path.open("rb") as f:
+        prefix = f.read(16)
+        if len(prefix) < 16 or prefix[:8] != SPH3_MAGIC:
+            raise ValueError(f"Invalid SPH3V30 magic in {sph_path}")
+        ver, hlen = struct.unpack("<II", prefix[8:16])
+        if ver != 3 or hlen == 0:
+            raise ValueError(f"Corrupt SPH3V30 header in {sph_path}")
+        hdr = json.loads(f.read(hlen).decode("utf-8"))
+        base_off = 16 + hlen
+        for entry in hdr.get("toc", []):
+            if isinstance(entry, dict) and entry.get("name") == "cohere_vocab_json":
+                f.seek(base_off + int(entry["offset"]))
+                return json.loads(f.read(int(entry["nbytes"])).decode("utf-8"))
+    raise ValueError(f"Embedded cohere_vocab_json asset not found in {sph_path}")
+
+
+def _build_prompt_ids(
+    vocab_meta: dict[str, Any],
     language: str,
     mode: str,
     pnc: bool,
+) -> list[int]:
+    if mode not in ("clean", "verbatim"):
+        raise ValueError(f"Unsupported mode {mode!r}; expected 'clean' or 'verbatim'")
+    t_map = vocab_meta["tokens"]
+    langs = vocab_meta["languages"]
+    lang_s = "auto" if not language else str(language).strip().lower()
+    pnc_key = "pnc" if pnc else "nopnc"
+    if lang_s == "auto":
+        lang_id = int(t_map["unklang"])
+    elif lang_s in langs:
+        lang_id = int(langs[lang_s])
+    else:
+        raise ValueError(f"Unsupported Cohere language {language!r}; available={sorted(langs.keys())}")
+    return [
+        int(t_map["decoder_start"]),
+        int(t_map["startofcontext"]),
+        int(t_map["startoftranscript"]),
+        int(t_map[pnc_key]),
+        int(t_map[mode]),
+        lang_id,
+    ]
+
+
+def _split_energy_valley(
+    wav: np.ndarray,
+    max_s: float = 35.0,
+    target_s: float = 30.0,
+    search_s: float = 4.0,
+) -> list[np.ndarray]:
+    """Split long utterances (> 35s) at minimum-energy valleys so every chunk fits Cohere's 35s window."""
+    max_n = int(max_s * SAMPLE_RATE)
+    if len(wav) <= max_n:
+        return [wav]
+    target_n = int(target_s * SAMPLE_RATE)
+    search_n = int(search_s * SAMPLE_RATE)
+    win = 1600  # 100 ms sliding RMS window
+    chunks: list[np.ndarray] = []
+    pos = 0
+    n = len(wav)
+    while pos < n:
+        if n - pos <= max_n:
+            if n - pos >= 400:
+                chunks.append(np.ascontiguousarray(wav[pos:], dtype=np.float32))
+            break
+        lo = max(pos + target_n - search_n, pos + 10 * SAMPLE_RATE)
+        hi = min(pos + target_n + search_n, pos + max_n - win)
+        best_cut = pos + target_n
+        if hi > lo + win:
+            seg = wav[lo : hi + win]
+            cs = np.concatenate(([0.0], np.cumsum(seg.astype(np.float64) ** 2)))
+            e = cs[win:] - cs[:-win]
+            best_cut = lo + int(np.argmin(e)) + win // 2
+        chunks.append(np.ascontiguousarray(wav[pos:best_cut], dtype=np.float32))
+        pos = best_cut
+    return chunks if chunks else [np.ascontiguousarray(wav[:max_n], dtype=np.float32)]
+
+
+def _transcribe_batch_with_chunking(
+    sess: Any,
+    audios: list[np.ndarray],
+    prompt_ids: list[int],
+    max_new_tokens: int,
+    enc_batch_size: int,
+    dec_batch_size: int,
+    compute_mode: str,
+) -> list[str]:
+    """Flatten long clips into <=35s energy-valley chunks, execute one batched GPU call, and reassemble."""
+    flat_wavs: list[np.ndarray] = []
+    owners: list[int] = []
+    for idx, wav in enumerate(audios):
+        for ch in _split_energy_valley(wav):
+            flat_wavs.append(ch)
+            owners.append(idx)
+    if not flat_wavs:
+        return [""] * len(audios)
+    flat_pids = [prompt_ids] * len(flat_wavs)
+    res_list = sess.transcribe_batch_pcm(
+        flat_wavs,
+        prompt_ids_list=flat_pids,
+        max_tokens=max_new_tokens,
+        enc_batch_size=enc_batch_size,
+        dec_batch_size=dec_batch_size,
+        compute=compute_mode,
+    )
+    if len(res_list) != len(flat_wavs):
+        raise RuntimeError(f"transcribe_batch_pcm returned {len(res_list)} items for {len(flat_wavs)} chunks")
+    per_clip: list[list[str]] = [[] for _ in range(len(audios))]
+    for r, owner in zip(res_list, owners):
+        txt = str(r.text).strip()
+        if txt:
+            per_clip[owner].append(txt)
+    return [remove_brackets(" ".join(parts)) for parts in per_clip]
+
+
+def _warmup_independent(
+    sess: Any,
+    prompt_ids: list[int],
     max_new_tokens: int,
     warmup_steps: int,
     warmup_batch_size: int,
     enc_batch_size: int,
     dec_batch_size: int,
-    strict_gemv: bool,
+    compute_mode: str,
 ) -> None:
     """Dataset-independent synthetic warmup across duration buckets up to 35s (untimed)."""
     if warmup_steps <= 0:
@@ -99,24 +226,18 @@ def _warmup_independent(
     rng = np.random.default_rng(0)
     bucket_durs_s = [3.0, 12.0, 35.0]
     bs = max(1, int(warmup_batch_size))
-    has_batch = hasattr(model, "transcribe_batch")
     for step in range(warmup_steps):
         dur = bucket_durs_s[step % len(bucket_durs_s)]
         n_samp = int(dur * SAMPLE_RATE)
         dummies = [(0.005 * rng.standard_normal(n_samp)).astype(np.float32) for _ in range(bs)]
-        if has_batch:
-            model.transcribe_batch(
-                dummies,
-                language=language,
-                mode=mode,
-                pnc=pnc,
-                max_new_tokens=max_new_tokens,
-                enc_batch_size=enc_batch_size,
-                dec_batch_size=dec_batch_size,
-                strict_gemv=strict_gemv,
-            )
-        else:
-            model.transcribe(dummies[0], language=language, mode=mode, pnc=pnc, max_new_tokens=max_new_tokens)
+        _ = sess.transcribe_batch_pcm(
+            dummies,
+            prompt_ids_list=[prompt_ids] * bs,
+            max_tokens=min(64, max_new_tokens),
+            enc_batch_size=enc_batch_size,
+            dec_batch_size=dec_batch_size,
+            compute=compute_mode,
+        )
 
 
 def _iter_rows(dataset: Any, streaming: bool, call_size: int):
@@ -175,15 +296,13 @@ def main(args: argparse.Namespace) -> None:
 
     backend = args.backend
     if backend == "auto":
-        backend = "cuda" if args.device >= 0 else "mlx"
+        backend = "cuda" if args.device >= 0 else "cpu"
+    elif backend == "mlx":
+        backend = "metal"
 
-    model = load_cohere(
-        sph_path,
-        backend=backend,
-        device=max(0, int(args.device)),
-        threads=int(args.threads),
-        cpu_bin=args.cpu_bin,
-    )
+    compute_mode = "strict_fp32" if args.strict_gemv else "turbo"
+    lib_path = os.environ.get("CUCKOO_LIB_PATH") or None
+
     transcript_mode = args.mode
     lang = args.language or "auto"
     norm_lang = args.dataset_language or lang
@@ -193,24 +312,10 @@ def main(args: argparse.Namespace) -> None:
     print(f"Model size: {exact_params / 1e9:.2f}B parameters", flush=True)
     print(
         f"Container: {sph_path.name} ({sph_path.stat().st_size / 1e9:.3f} GB) | "
-        f"backend={backend} | device={args.device} | language={lang} (norm={norm_lang}) | "
-        f"mode={transcript_mode} | pnc={pnc} | call_size={args.call_size} | "
-        f"enc_bs={args.enc_batch_size} | dec_bs={args.dec_batch_size} | strict_gemv={args.strict_gemv}",
+        f"sdk_lib={lib_path} | backend={backend} | compute={compute_mode} | "
+        f"language={lang} (norm={norm_lang}) | mode={transcript_mode} | pnc={pnc} | "
+        f"call_size={args.call_size} | enc_bs={args.enc_batch_size} | dec_bs={args.dec_batch_size}",
         flush=True,
-    )
-
-    # Dataset-independent synthetic warmup (untimed)
-    _warmup_independent(
-        model,
-        language=lang,
-        mode=transcript_mode,
-        pnc=pnc,
-        max_new_tokens=max_tok,
-        warmup_steps=args.warmup_steps,
-        warmup_batch_size=args.warmup_batch_size,
-        enc_batch_size=args.enc_batch_size,
-        dec_batch_size=args.dec_batch_size,
-        strict_gemv=args.strict_gemv,
     )
 
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
@@ -244,78 +349,85 @@ def main(args: argparse.Namespace) -> None:
     for key in metadata_keys:
         all_results[key] = []
 
-    has_batch = hasattr(model, "transcribe_batch")
     count = 0
-
-    for rows in tqdm(_iter_rows(dataset, args.streaming, args.call_size), desc="Batches..."):
-        audios: list[np.ndarray] = []
-        row_refs: list[str] = []
-        row_paths: list[Any] = []
-        row_meta: list[dict[str, Any]] = []
-
-        for row in rows:
-            wav = np.ascontiguousarray(row["audio"]["array"], dtype=np.float32)
-            audios.append(wav)
-            row_refs.append(row["original_text"])
-            if hasattr(data_utils, "extract_audio_filepath_from_sample"):
-                row_paths.append(data_utils.extract_audio_filepath_from_sample(row))
-            else:
-                row_paths.append(row["audio"].get("path"))
-            if is_vcb:
-                row_meta.append(_extract_vcb_meta(row, metadata_keys))
-            elif is_chunked:
-                row_meta.append({key: row.get(key) for key in metadata_keys})
-
-        # Duration-sort descending within each bounded call_size bucket
-        order = sorted(range(len(audios)), key=lambda i: (-len(audios[i]), str(row_paths[i] or i)))
-        audios = [audios[i] for i in order]
-        row_refs = [row_refs[i] for i in order]
-        row_paths = [row_paths[i] for i in order]
-        if metadata_keys:
-            row_meta = [row_meta[i] for i in order]
-
-        t0 = time.perf_counter()
-        if has_batch:
-            res_list = model.transcribe_batch(
-                audios,
-                language=lang,
-                mode=transcript_mode,
-                pnc=pnc,
+    with sdk.CuckooModel(sph_path, lib_path=lib_path) as model:
+        vocab_meta = _extract_cohere_vocab_meta(sph_path, model=model)
+        prompt_ids = _build_prompt_ids(vocab_meta, language=lang, mode=transcript_mode, pnc=pnc)
+        with model.create_session(
+            backend=backend,
+            threads=max(0, int(args.threads)),
+            audio_dither=1e-5,
+            compute=compute_mode,
+        ) as sess:
+            # Dataset-independent synthetic warmup (untimed)
+            _warmup_independent(
+                sess,
+                prompt_ids=prompt_ids,
                 max_new_tokens=max_tok,
+                warmup_steps=args.warmup_steps,
+                warmup_batch_size=args.warmup_batch_size,
                 enc_batch_size=args.enc_batch_size,
                 dec_batch_size=args.dec_batch_size,
-                strict_gemv=args.strict_gemv,
+                compute_mode=compute_mode,
             )
-            elapsed = time.perf_counter() - t0
-            if len(res_list) != len(audios):
-                raise RuntimeError(f"transcribe_batch returned {len(res_list)} items for {len(audios)} inputs")
-            preds = [remove_brackets(str(r.get("text", ""))) for r in res_list]
-            share = elapsed / len(audios)
-            times_s = [share] * len(audios)
-        else:
-            preds = []
-            times_s = []
-            for wav in audios:
-                ts = time.perf_counter()
-                r = model.transcribe(wav, language=lang, mode=transcript_mode, pnc=pnc, max_new_tokens=max_tok)
-                times_s.append(time.perf_counter() - ts)
-                preds.append(remove_brackets(str(r.get("text", ""))))
-            elapsed = sum(times_s)
 
-        all_results["audio_length_s"].extend(len(w) / float(SAMPLE_RATE) for w in audios)
-        all_results["transcription_time_s"].extend(times_s)
-        all_results["predictions"].extend(preds)
-        all_results["references"].extend(row_refs)
-        all_results["audio_filepath"].extend(row_paths)
-        for key in metadata_keys:
-            all_results[key].extend(m.get(key) for m in row_meta)
+            for rows in tqdm(_iter_rows(dataset, args.streaming, args.call_size), desc="Batches..."):
+                audios: list[np.ndarray] = []
+                row_refs: list[str] = []
+                row_paths: list[Any] = []
+                row_meta: list[dict[str, Any]] = []
 
-        count += len(audios)
-        print(
-            f"Processed {count} clips | batch={len(audios)} | wall={elapsed:.2f}s | "
-            f"peak_vram={getattr(model, 'peak_vram_alloc_gib', 0.0):.2f}GiB",
-            flush=True,
-        )
+                for row in rows:
+                    wav = np.ascontiguousarray(row["audio"]["array"], dtype=np.float32)
+                    wav = np.nan_to_num(wav, nan=0.0, posinf=0.0, neginf=0.0)
+                    audios.append(wav)
+                    row_refs.append(row["original_text"])
+                    if hasattr(data_utils, "extract_audio_filepath_from_sample"):
+                        row_paths.append(data_utils.extract_audio_filepath_from_sample(row))
+                    else:
+                        row_paths.append(row["audio"].get("path"))
+                    if is_vcb:
+                        row_meta.append(_extract_vcb_meta(row, metadata_keys))
+                    elif is_chunked:
+                        row_meta.append({key: row.get(key) for key in metadata_keys})
+
+                # Duration-sort descending within each bounded call_size bucket
+                order = sorted(range(len(audios)), key=lambda i: (-len(audios[i]), str(row_paths[i] or i)))
+                audios = [audios[i] for i in order]
+                row_refs = [row_refs[i] for i in order]
+                row_paths = [row_paths[i] for i in order]
+                if metadata_keys:
+                    row_meta = [row_meta[i] for i in order]
+
+                t0 = time.perf_counter()
+                preds = _transcribe_batch_with_chunking(
+                    sess,
+                    audios,
+                    prompt_ids=prompt_ids,
+                    max_new_tokens=max_tok,
+                    enc_batch_size=args.enc_batch_size,
+                    dec_batch_size=args.dec_batch_size,
+                    compute_mode=compute_mode,
+                )
+                elapsed = time.perf_counter() - t0
+                share = elapsed / len(audios)
+                times_s = [share] * len(audios)
+
+                all_results["audio_length_s"].extend(len(w) / float(SAMPLE_RATE) for w in audios)
+                all_results["transcription_time_s"].extend(times_s)
+                all_results["predictions"].extend(preds)
+                all_results["references"].extend(row_refs)
+                all_results["audio_filepath"].extend(row_paths)
+                for key in metadata_keys:
+                    all_results[key].extend(m.get(key) for m in row_meta)
+
+                count += len(audios)
+                batch_audio_s = sum(len(w) for w in audios) / float(SAMPLE_RATE)
+                print(
+                    f"Processed {count} clips | batch={len(audios)} | wall={elapsed:.2f}s | "
+                    f"batch_RTFx={batch_audio_s / max(elapsed, 1e-9):.1f}x",
+                    flush=True,
+                )
 
     if count == 0:
         raise ValueError("No evaluable samples found in dataset.")
@@ -369,11 +481,13 @@ def main(args: argparse.Namespace) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Open ASR Leaderboard evaluator for Cohere Transcribe 2.0 Cuckoo (v1.1.0)")
+    parser = argparse.ArgumentParser(
+        description="Open ASR Leaderboard evaluator for Cohere Transcribe 2.0 Cuckoo (Cuckoo Runtime v0.1.0 SDK)"
+    )
     parser.add_argument("--model_id", type=str, default="Nondual-Observer/Cohere-Transcribe-2.0-DOT-Cuckoo")
     parser.add_argument("--revision", type=str, default=None)
     parser.add_argument("--sph", type=str, default=None)
-    parser.add_argument("--backend", type=str, default="auto", choices=["auto", "cuda", "mlx", "cpu"])
+    parser.add_argument("--backend", type=str, default="auto", choices=["auto", "cuda", "metal", "mlx", "cpu"])
     parser.add_argument("--dataset_path", type=str, default="hf-audio/open-asr-leaderboard")
     parser.add_argument("--dataset_revision", type=str, default=None)
     parser.add_argument("--dataset", type=str, default="")
@@ -387,11 +501,11 @@ if __name__ == "__main__":
         dest="call_size",
         type=int,
         default=8192,
-        help="Bounded duration-sorted bucket size per transcribe_batch call (alias: --batch_size).",
+        help="Bounded duration-sorted bucket size per transcribe_batch_pcm call (alias: --batch_size).",
     )
-    parser.add_argument("--enc_batch_size", type=int, default=0, help="CUDA encoder microbatch size (0=auto up to 256).")
-    parser.add_argument("--dec_batch_size", type=int, default=0, help="CUDA decoder batch size (0=auto up to 1024).")
-    parser.add_argument("--strict_gemv", action="store_true", help="Use row-independent batched GEMV instead of cuBLAS GEMM.")
+    parser.add_argument("--enc_batch_size", type=int, default=0, help="CUDA encoder microbatch size (0=auto VRAM-aware).")
+    parser.add_argument("--dec_batch_size", type=int, default=0, help="CUDA decoder batch size (0=auto VRAM-aware).")
+    parser.add_argument("--strict_gemv", action="store_true", help="Disable TURBO_FP16 Tensor Core batching (strict FP32 B=1).")
     parser.add_argument("--max_eval_samples", type=int, default=None)
     parser.add_argument("--streaming", action="store_true")
     parser.add_argument("--max_new_tokens", type=int, default=512)
