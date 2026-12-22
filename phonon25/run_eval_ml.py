@@ -73,6 +73,8 @@ def main(args):
         )
     else:
         dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming)
+    if args.dataset == "google/fleurs" and config_name == "pl_pl":
+        dataset = dataset.rename_column("raw_transcription", "text")
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))

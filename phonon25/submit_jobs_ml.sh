@@ -30,12 +30,14 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # ── Models: "model_id batch_size" ───────────────────────────────────────────
 # Each model entry also lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "FermionResearch/Phonon-2.5      64 de fr it es pt nl"
+    "FermionResearch/Phonon-2.5      64 de fr it es pt nl pl"
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # German, French, Italian, Spanish, Portuguese, Dutch, Armenian
 DATASET_CONFIGS=(
+    "fleurs pl"
+    "mls pl"
     "fleurs de"
     "fleurs fr"
     "fleurs it"
@@ -88,8 +90,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${DATASET_PATH}"
+        set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
             # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).

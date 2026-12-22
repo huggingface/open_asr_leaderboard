@@ -38,6 +38,8 @@ MODEL_REVISION="${MODEL_REVISION:-36481f6c9d353a301df1524dd0124eaf9212713e}"
 # evaluated on in nemo_asr/submit_jobs_ml.sh. Each entry is a config of ${DATASET_PATH}. All run verbatim (no
 # --clean_mode), like the English sets other than SPGISpeech.
 DATASET_CONFIGS=(
+    "fleurs pl"
+    "mls pl"
     "fleurs de"
     "fleurs fr"
     "fleurs it"
@@ -74,7 +76,6 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
             # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
             if [[ "$DATASET" == "eslo-telephony" ]]; then
@@ -86,6 +87,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         else
             JOB_DATASET="${DATASET_PATH}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         fi
         echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 

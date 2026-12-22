@@ -57,6 +57,9 @@ def main(args):
         )
     else:
         dataset = load_dataset(args.dataset, config_name, split=split_name, streaming=args.streaming)
+    if args.dataset == "google/fleurs" and config_name == "pl_pl":
+        dataset = dataset.rename_column("raw_transcription", "text")
+        dataset = dataset.rename_column("path", "file_name")
     dataset = dataset.cast_column("audio", Audio(sampling_rate=16000))
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
@@ -71,7 +74,7 @@ def main(args):
         # Chunked sets name their rows by `id` (no `file_name` column).
         file_names = batch["file_name"] if "file_name" in batch else batch["id"]
         for i, (file_name, sample, duration) in enumerate(
-            zip(file_names, batch["audio"], batch["duration"])
+            zip(file_names, batch["audio"], batch.get("duration", [None] * len(file_names)))
         ):
             unique_id = f"{config_name}_{i}_{os.path.basename(file_name).replace('.wav', '')}"
             audio_path = os.path.join(cache_dir, f"{unique_id}.wav")

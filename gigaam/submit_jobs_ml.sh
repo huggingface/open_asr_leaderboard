@@ -25,6 +25,8 @@ if [[ -n ${ORG_NAME:-} ]]; then
 fi
 
 DATASET_CONFIGS=(
+    "fleurs pl"
+    "mls pl"
     "fleurs de" "mcv de"
     "fleurs es" "mcv es" "mls es"
     "fleurs fr" "mcv fr" "mls fr"
@@ -51,7 +53,13 @@ for config in "${DATASET_CONFIGS[@]}"; do
         dataset=Metric-AI/open-asr-leaderboard-multilingual-datasets
         DATASET_REVISION=3b8e656538d6058d89a92be45572c5939d1251ef
     fi
-    config_name="${corpus}_${language}"
+    JOB_DATASET="$dataset"
+    set_ml_config "$corpus" "$language"
+    config_name="$CONFIG_NAME"
+    dataset="$JOB_DATASET"
+    if [[ $dataset == google/fleurs ]]; then
+        DATASET_REVISION=70bb2e84b976b7e960aa89f1c648e09c59f894dd
+    fi
     if [[ $corpus == eslo-telephony || $corpus == accueil-ubs ]]; then
         # French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
         config_name=chunked
