@@ -30,7 +30,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # ── Models: "model_id batch_size" ───────────────────────────────────────────
 # Each model entry also lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "nvidia/parakeet-tdt-0.6b-v3      64 de fr it es pt nl"
+    "nvidia/parakeet-tdt-0.6b-v3      64 de fr it es pt nl pl"
     "nvidia/canary-1b-v2              64 de fr it es pt nl"
     "nvidia/stt_hy_fastconformer_hybrid_large_pc 64 hy"
     "davitlive5/Lapillus-v2           64 hy"
@@ -46,6 +46,8 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs pl"
+    "mls pl"
     "fleurs hy"
     "mcv hy"
     "mcv de"
@@ -95,8 +97,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${DATASET_PATH}"
+        set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
             # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).

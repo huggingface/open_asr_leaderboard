@@ -77,6 +77,10 @@ def main(args):
         )
     else:
         dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming)
+    if args.dataset == "google/fleurs":
+        from normalizer.fleurs import reference_column
+        dataset = dataset.rename_column(reference_column(args.dataset, CONFIG_NAME), "text")
+        dataset = dataset.rename_column("path", "file_name")
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
 
     # Re-sample and cast audio to a consistent dict format ({"array", "sampling_rate"}),
@@ -113,7 +117,7 @@ def main(args):
         # Chunked sets name their rows by `id` (no `file_name` column).
         file_names = batch["file_name"] if "file_name" in batch else batch["id"]
         for i, (file_name, sample, duration, text) in enumerate(zip(
-            file_names, batch["audio"], batch["duration"], batch["text"]
+            file_names, batch["audio"], batch.get("duration", [None] * len(file_names)), batch["text"]
         )):
             # Create unique filename using index to avoid conflicts
             unique_id = f"{CONFIG_NAME}_{i}_{os.path.basename(file_name).replace('.wav', '')}"
