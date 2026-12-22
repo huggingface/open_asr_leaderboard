@@ -65,7 +65,7 @@ def main(args):
             # scoring decodes it and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = list(batch[reference_column(batch)])
+            batch["references"] = list(batch["raw_transcription" if args.dataset == "google/fleurs" and language == "tr" else reference_column(batch)])
         return batch
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
