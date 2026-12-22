@@ -18,6 +18,7 @@ from .eval_utils import (
     read_manifest,
     write_manifest,
 )
+from .turkish_normalizer import turkish_prenormalize
 
 
 def is_target_text_in_range(ref):
@@ -135,6 +136,13 @@ def french_written_forms(text):
         text = re.sub(rf"(?<!\S){compound}(?!\S)", compound.replace(" ", ""), text)
     return _FRENCH_TITLES_PATTERN.sub(lambda m: FRENCH_TITLES[m.group(1)], text)
 
+# Language-specific fixes applied to the raw text before the generic path. Unlike
+# _language_normalizers, which replace the generic path, these keep num2words and
+# the filler removal.
+LANGUAGE_PRENORMALIZERS = {
+    "tr": turkish_prenormalize,
+}
+
 
 class MultilingualNormalizer(BasicMultilingualTextNormalizer):
     """BasicMultilingualTextNormalizer with optional number normalization.
@@ -242,6 +250,9 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
             s = self._normalize_vi_numbers(s)
         if lang == "fr":
             s = french_spoken_forms(s)
+        prenormalize = LANGUAGE_PRENORMALIZERS.get(lang)
+        if prenormalize is not None:
+            s = prenormalize(s)
         s = super().__call__(s)
         if lang == "vi":
             s = self._normalize_vi_tone_placement(s)
