@@ -2,7 +2,7 @@
 # Local script to submit HF Jobs for the evaluation of the Armenian-only OhanASR models
 # (fairseq2 checkpoints fine-tuned from omniASR-LLM-1B-v2).
 # Evaluates on the Armenian FLEURS and MCV (Mozilla Common Voice) test sets.
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 #        HF_TOKEN=hf_... ONLY_DATASETS="fleurs" bash submit_jobs_ml.sh
 
@@ -19,7 +19,7 @@ FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_ml.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1

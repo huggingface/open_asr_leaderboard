@@ -19,11 +19,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Runs your local run_eval.py (the default; set USE_LOCAL_SCRIPT=0 to run the
-# version committed to the Space instead).
+# version baked into the image instead).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Injects your local normalizer/ package into the job (the default; set
-# USE_LOCAL_NORMALIZER=0 to use the Space's copy).
+# USE_LOCAL_NORMALIZER=0 to use the image's copy).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id revision batch_size" ───────────────────────────────────

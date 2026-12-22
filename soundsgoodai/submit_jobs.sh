@@ -37,7 +37,7 @@ LOCAL_DIR=${SCRIPT_DIR}/results/${RUN_ID}
 export PYTHONPATH=${REPO_ROOT}:${PYTHONPATH:-}
 
 # Local normalizer/ package is injected into the job by default, so normalizer
-# changes take effect without updating the HF Space; USE_LOCAL_NORMALIZER=0 uses
+# changes take effect without rebuilding the image; USE_LOCAL_NORMALIZER=0 uses
 # the image's version instead.
 LOCAL_NORMALIZER_INJECT=
 if [[ ${USE_LOCAL_NORMALIZER:-1} == 1 ]]; then

@@ -7,7 +7,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-HojoAI/open-asr-leaderboard-hojo-asr}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-hojo-asr:20261222.1}"    # pinned container image (hf-audio/open-asr-leaderboard-hojo-asr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
@@ -17,11 +17,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models ────────────────────────────────────────────────────────────────────
@@ -77,7 +77,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

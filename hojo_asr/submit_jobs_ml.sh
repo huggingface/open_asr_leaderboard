@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual Hojo ASR evaluation.
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_ml_jobs.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -18,12 +18,12 @@ FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_ml.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 (the default) to inject your local normalizer/ package into the
-# job, so the chunked-dataset support takes effect without updating the HF Space.
+# job, so the chunked-dataset support takes effect without rebuilding the image.
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size" ───────────────────────────────────────────

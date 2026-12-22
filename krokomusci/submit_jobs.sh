@@ -2,11 +2,11 @@
 set -euo pipefail
 
 if (( $# > 1 )) || [[ "${1:-}" != "" && "${1:-}" != --dry-run ]]; then
-    echo 'Usage: RESULTS_BUCKET=OWNER/BUCKET bash krokomusci/submit_jobs.sh [--dry-run]' >&2
+    echo 'Usage: [RESULTS_BUCKET=OWNER/BUCKET] bash krokomusci/submit_jobs.sh [--dry-run]' >&2
     exit 2
 fi
 
-: "${RESULTS_BUCKET:?Set RESULTS_BUCKET to a private bucket you can write to, in OWNER/BUCKET form}"
+RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 if [[ ! "$RESULTS_BUCKET" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
     echo 'RESULTS_BUCKET must be in OWNER/BUCKET form.' >&2
     exit 2

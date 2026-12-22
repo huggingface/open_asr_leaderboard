@@ -32,11 +32,11 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${script_dir}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

@@ -3,8 +3,9 @@
 set -euo pipefail
 
 : "${HF_TOKEN:?Set an HF write token in the process environment.}"
-SPACE=${SPACE:-SpeedAudio/open-asr-leaderboard-speedasr}
-RESULTS_BUCKET=${RESULTS_BUCKET:-SpeedAudio/speedasr-open-asr-results}
+# Pinned container image built from the SpeedAudio/open-asr-leaderboard-speedasr Space (hf-audio/open-asr-leaderboard-speedasr).
+IMAGE=${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-speedasr:20261222}
+RESULTS_BUCKET=${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}
 MODEL_ID=${MODEL_ID:-SpeedAudio261119/SpeedASR-v1-65M}
 MODEL_REVISION=${MODEL_REVISION:-a6f5cacea359929b52ae41b77f6f634441cf0546}
 FLAVOR=${FLAVOR:-h200}
@@ -18,7 +19,7 @@ PYTHON=${PYTHON:-python}
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 MODEL_FOLDER=${MODEL_ID//\//-}
 LOCAL_RESULTS="$SCRIPT_DIR/cloud_runs/$RUN_ID"
-export SPACE RESULTS_BUCKET MODEL_ID MODEL_REVISION FLAVOR TIMEOUT BATCH_SIZE
+export IMAGE RESULTS_BUCKET MODEL_ID MODEL_REVISION FLAVOR TIMEOUT BATCH_SIZE
 export BATCH_AUDIO_SECONDS TORCH_THREADS INCLUDE_URGENT_CLEAN RUN_ID
 
 command -v hf >/dev/null
@@ -30,13 +31,13 @@ import re
 
 if importlib.metadata.version("huggingface_hub") != "1.18.0":
     raise SystemExit("Install huggingface_hub==1.18.0 in the environment providing python and hf.")
-for key in ("SPACE", "RESULTS_BUCKET", "MODEL_ID"):
+for key in ("RESULTS_BUCKET", "MODEL_ID"):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", os.environ[key]):
         raise SystemExit(f"Invalid namespace/name in {key}")
 if not re.fullmatch(r"[0-9a-fA-F]{40}", os.environ["MODEL_REVISION"]):
     raise SystemExit("MODEL_REVISION must be an immutable full model commit SHA.")
-if os.getenv("SPACE_REVISION") and not re.fullmatch(r"[0-9a-fA-F]{40}", os.environ["SPACE_REVISION"]):
-    raise SystemExit("SPACE_REVISION must be a full Space source commit SHA.")
+if not re.fullmatch(r"cr\.hf\.co/[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*:[A-Za-z0-9][A-Za-z0-9._-]*", os.environ["IMAGE"]):
+    raise SystemExit("IMAGE must be a tagged cr.hf.co container image.")
 if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", os.environ["RUN_ID"]):
     raise SystemExit("RUN_ID must be a single safe directory name.")
 if os.environ["FLAVOR"] != "h200":
@@ -95,25 +96,18 @@ import sys
 from huggingface_hub import HfApi
 
 api = HfApi()
-space = api.space_info(os.environ["SPACE"])
-stage = getattr(space.runtime, "stage", "UNKNOWN")
-stage = getattr(stage, "value", stage)
-if stage not in {"RUNNING", "SLEEPING"}:
-    raise SystemExit(f"Space build is not ready: {stage}")
-if os.getenv("SPACE_REVISION") and space.sha != os.environ["SPACE_REVISION"]:
-    raise SystemExit("Space source commit differs from SPACE_REVISION.")
 if api.model_info(os.environ["MODEL_ID"], revision=os.environ["MODEL_REVISION"]).sha != os.environ["MODEL_REVISION"]:
     raise SystemExit("Model commit did not resolve to the requested immutable revision.")
-keys = ("SPACE", "RESULTS_BUCKET", "MODEL_ID", "MODEL_REVISION", "FLAVOR", "TIMEOUT",
+keys = ("IMAGE", "RESULTS_BUCKET", "MODEL_ID", "MODEL_REVISION", "FLAVOR", "TIMEOUT",
         "BATCH_SIZE", "BATCH_AUDIO_SECONDS", "TORCH_THREADS", "INCLUDE_URGENT_CLEAN", "RUN_ID")
 data = {key: os.environ[key] for key in keys}
-data.update(space_revision=space.sha, space_stage=stage, hub_version="1.18.0",
+data.update(hub_version="1.18.0",
             only_datasets=os.getenv("ONLY_DATASETS", ""), org_name=os.getenv("ORG_NAME"))
 with open(sys.argv[1], "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2)
     f.write("\n")
 print(f"Model: {data['MODEL_ID']}@{data['MODEL_REVISION']}", flush=True)
-print(f"Space source: {data['SPACE']}@{space.sha}", flush=True)
+print(f"Image: {data['IMAGE']}", flush=True)
 PY
 
 JOB_COMMAND=$(cat <<'JOB'
@@ -148,7 +142,7 @@ if [[ -n "$LOCAL_SCRIPT_INJECT" ]]; then
   JOB_COMMAND="$LOCAL_SCRIPT_INJECT $JOB_COMMAND"
 fi
 if [[ -n "$LOCAL_NORMALIZER_INJECT" ]]; then
-  # The Space image imports its own normalizer from /opt/open_asr_leaderboard; give that copy the local one
+  # The image imports its own normalizer from /opt/open_asr_leaderboard; give that copy the local one
   # (VoiceCodeBench needs the current normalizer.voice_code_bench / data_utils).
   JOB_COMMAND="$LOCAL_NORMALIZER_INJECT cp -r /app/normalizer/. /opt/open_asr_leaderboard/normalizer/ && $JOB_COMMAND"
 fi
@@ -164,19 +158,6 @@ for cfg in "${DATASETS[@]}"; do
     continue
   fi
   selected=$((selected + 1))
-  # The Space shorthand has no documented revision argument in Hub 1.18.0.
-  # Refuse to mix Space source revisions within a run; save the observed SHA.
-  "$PYTHON" - "$LOCAL_RESULTS/run_config.json" <<'PY'
-import json
-import sys
-from huggingface_hub import HfApi
-with open(sys.argv[1], encoding="utf-8") as f:
-    config = json.load(f)
-space = HfApi().space_info(config["SPACE"])
-stage = getattr(space.runtime, "stage", "UNKNOWN")
-if space.sha != config["space_revision"] or getattr(stage, "value", stage) not in {"RUNNING", "SLEEPING"}:
-    raise SystemExit("Space source/build changed during this run; stop before launching another job.")
-PY
   printf 'Launching %s on one %s; runtime limit %s\n' "$label" "$FLAVOR" "$TIMEOUT"
   # The SDK returns a structured job ID so status checks do not depend on CLI output.
   if "$PYTHON" - "$LOCAL_RESULTS" "$label" "$dataset_path" "$dataset_config" "$JOB_COMMAND" <<'PY'
@@ -208,7 +189,7 @@ env = {
     "SPEEDASR_TORCH_THREADS": run_config["TORCH_THREADS"],
 }
 job = api.run_job(
-    image=f"hf.co/spaces/{run_config['SPACE']}",
+    image=run_config["IMAGE"],
     command=["bash", "-c", job_command],
     flavor=run_config["FLAVOR"],
     timeout=run_config["TIMEOUT"],
@@ -232,8 +213,7 @@ try:
         data = {"id": job.id, "url": job.url, "stage": stage,
                 "message": getattr(job.status, "message", None), "flavor": job.flavor,
                 "model_revision": os.environ["MODEL_REVISION"],
-                "space_revision_at_submission": run_config["space_revision"],
-                "space_id": job.space_id, "docker_image": job.docker_image}
+                "docker_image": job.docker_image}
         with (local_results / "jobs" / f"{label}.status.json").open("w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
             f.write("\n")

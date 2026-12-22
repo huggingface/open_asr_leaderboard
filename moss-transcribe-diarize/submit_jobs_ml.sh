@@ -49,7 +49,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 MODEL_FOLDER="${MODEL_ID//\//-}"
 
 # Use the local scripts while iterating; set USE_LOCAL_SCRIPT=0 to use the
-# versions committed to the evaluator Space.
+# versions baked into the image.
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py run_eval_ml.py) || exit 1
 
 # Keep scoring identical to the local repository while iterating.

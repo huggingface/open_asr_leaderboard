@@ -10,8 +10,9 @@ LEADERBOARD_COMMIT=${LEADERBOARD_COMMIT:-$(git -C "$REPO_ROOT" rev-parse HEAD 2>
 FAST_GPU_ASR_COMMIT=${FAST_GPU_ASR_COMMIT:-6ecd2d5c7a3dca12d9dbfe0c5e776fc64a6072b5}
 export LEADERBOARD_COMMIT FAST_GPU_ASR_COMMIT
 
-# Public Docker Space used as the HF Jobs image: it bundles fast-gpu-asr at FAST_GPU_ASR_COMMIT.
-SPACE=${SPACE:-hf-audio/open-asr-leaderboard-cohere}
+# Pinned container image used for the HF Jobs (hf-audio/open-asr-leaderboard-cohere): it bundles fast-gpu-asr at
+# FAST_GPU_ASR_COMMIT. Override with IMAGE=...
+IMAGE=${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-cohere:20261222}
 
 # HF Hub checkpoints, pinned to immutable revisions.
 MODEL_ID_05B=CohereLabs/cohere-transcribe-2.0-nano

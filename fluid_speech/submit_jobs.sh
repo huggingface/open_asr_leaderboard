@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local script to submit HF Jobs for Fluid Speech evaluation. Runs on the Fluid Speech Space (the NeMo Space with
+# Local script to submit HF Jobs for Fluid Speech evaluation. Runs on the Fluid Speech image (the NeMo image with
 # NeMo 3.0) with this folder's run_eval.py and fluid_speech.py injected into /app.
 # Usage: HF_TOKEN=hf_... bash submit_jobs.sh
 
@@ -17,11 +17,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py fluid_speech.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────

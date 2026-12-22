@@ -23,12 +23,12 @@ MODEL_CONFIGS=(
 )
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_nar_ml.py instead of the
-# version committed to the Space (useful for iterating without pushing to the Space).
+# version baked into the image (useful for iterating without rebuilding the image).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_nar_ml.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 (the default) to inject your local normalizer/ package into the
-# job, so the chunked-dataset support takes effect without updating the HF Space.
+# job, so the chunked-dataset support takes effect without rebuilding the image.
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

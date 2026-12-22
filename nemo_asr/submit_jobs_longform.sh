@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for English long-form evaluation of Parakeet TDT models.
 # Evaluates on earnings21 and earnings22 (hf-audio/asr-leaderboard-longform) and the CORAAL subsets (bezzam/coraal).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_longform.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -17,13 +17,13 @@ ORG_NAME="${ORG_NAME:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Runs your local run_eval_long.py by default: the Space's copy fails on the decoder
+# Runs your local run_eval_long.py by default: the image's copy fails on the decoder
 # objects that current datasets releases return for audio. Set USE_LOCAL_SCRIPT=0
-# to run the version committed to the Space instead.
+# to run the version baked into the image instead.
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_long.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for the Phonon-2.5 family (FermionResearch/Phonon-2.5, FermionResearch/Phonon-2.5-English)
-# English short-form evaluation; the model runs through the published phonon-cuda image, which the Space builds on.
+# English short-form evaluation; the model runs through the published phonon-cuda image, which the container image builds on.
 # Usage: HF_TOKEN=hf_... bash submit_jobs.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -17,11 +17,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────

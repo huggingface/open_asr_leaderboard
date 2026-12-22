@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual Phi-4 multimodal ASR evaluation.
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 #        HF_TOKEN=hf_... ONLY_LANGUAGES="de" bash submit_jobs_ml.sh
 
@@ -22,12 +22,12 @@ MAX_NEW_TOKENS=128
 USER_PROMPT="Transcribe the audio clip into text."
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_ml.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 (the default) to inject your local normalizer/ package into the
-# job, so the chunked-dataset support takes effect without updating the HF Space.
+# job, so the chunked-dataset support takes effect without rebuilding the image.
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size" ───────────────────────────────────────────

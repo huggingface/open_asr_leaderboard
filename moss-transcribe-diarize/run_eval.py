@@ -406,7 +406,7 @@ def main(args: argparse.Namespace) -> int:
             minibatch_size,
         )
         # Keep original references and raw-cleaned predictions here. The
-        # standard Space normalizer performs the official scoring normalization.
+        # standard normalizer performs the official scoring normalization.
         batch["references"] = batch["original_text"]
         batch["predictions"] = predictions
         print(

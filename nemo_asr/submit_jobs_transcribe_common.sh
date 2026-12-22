@@ -8,7 +8,7 @@ source "${REPO_ROOT}/scripts/submit_utils.sh"
 
 MODEL_ID="${MODEL_ID:-nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B}"
 MODEL_FOLDER="${MODEL_ID//\//-}"
-SPACE="${SPACE:-nvidia/open-asr-nemotron-3dot5-transcribe}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-nemotron-transcribe:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-nemotron-transcribe); override with IMAGE=...
 FLAVOR="${FLAVOR:-h200}"
 JOB_TIMEOUT="${JOB_TIMEOUT:-8h}"
 ORG_NAME="${ORG_NAME:-}"
@@ -22,7 +22,7 @@ JOB_LABELS=()
 
 require_submission_environment() {
     local missing=0
-    for name in HF_TOKEN SPACE RESULTS_BUCKET; do
+    for name in HF_TOKEN IMAGE RESULTS_BUCKET; do
         if [[ -z "${!name:-}" ]]; then
             echo "ERROR: ${name} must be set." >&2
             missing=1
@@ -88,7 +88,7 @@ submit_hf_job() {
         --env SERVER_START_TIMEOUT_S="${SERVER_START_TIMEOUT_S:-$startup_timeout}" \
         "${namespace_args[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        "hf.co/spaces/${SPACE}" \
+        "$IMAGE" \
         bash -c "${job_command}" >"${log_file}" 2>&1 &
     JOB_PIDS+=("$!")
     JOB_LABELS+=("${label}")

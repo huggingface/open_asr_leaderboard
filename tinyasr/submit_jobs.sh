@@ -17,10 +17,10 @@ ORG_NAME="${ORG_NAME:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Set USE_LOCAL_SCRIPT=0 to run the copy of run_eval.py baked into the Space instead.
+# Set USE_LOCAL_SCRIPT=0 to run the copy of run_eval.py baked into the image instead.
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py tinyasr_runtime.py) || exit 1
 
-# Set USE_LOCAL_NORMALIZER=0 to use the Space's normalizer/ instead of the local one.
+# Set USE_LOCAL_NORMALIZER=0 to use the image's normalizer/ instead of the local one.
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner)
 
 # ── Model (pinned revision of the TelegramMessenger/TinyASR Hub repo) ────────

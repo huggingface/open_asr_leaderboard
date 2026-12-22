@@ -8,7 +8,7 @@ from normalizer.eval_utils import normalize_compound_pairs
 try:
     from normalizer.eval_utils import CER_LANGUAGES, print_ml_cer
 except ImportError:
-    # submit_jobs_ml.sh uses the Space's copy of normalizer/, which may predate
+    # submit_jobs_ml.sh uses the image's copy of normalizer/, which may predate
     # CER scoring. Every language then prints WER; score_results computes the CER.
     CER_LANGUAGES = ()
 import time

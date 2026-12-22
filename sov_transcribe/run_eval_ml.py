@@ -42,7 +42,7 @@ def main(args):
         raise ValueError(f"SOV-Transcribe-1 does not support '{LANGUAGE}' (supported: {sorted(SUPPORTED_LANGUAGES)}).")
     print(f"Language: {LANGUAGE}, prompt: {PROMPT!r}")
 
-    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the Space's
+    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the image's
     # Dockerfile), registered through the `vllm.general_plugins` entry point.
     llm = LLM(
         model=args.model_id,

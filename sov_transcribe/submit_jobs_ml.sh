@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual SOV-Transcribe-1 (vLLM + the model repo's vLLM plugin) evaluation.
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -22,11 +22,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Runs your local run_eval_ml.py (the default; set USE_LOCAL_SCRIPT=0 to run the
-# version committed to the Space instead).
+# version baked into the image instead).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1
 
 # Injects your local normalizer/ package into the job (the default; set
-# USE_LOCAL_NORMALIZER=0 to use the Space's copy).
+# USE_LOCAL_NORMALIZER=0 to use the image's copy).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id revision batch_size" ───────────────────────────────────

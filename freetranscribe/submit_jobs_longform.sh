@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for English long-form evaluation of freetranscribe/parakeet-ft-v1.
 # Evaluates on earnings21 and earnings22 (hf-audio/asr-leaderboard-longform) and the CORAAL subsets (bezzam/coraal).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_longform.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -19,12 +19,12 @@ FREETRANSCRIBE_VERSION="0.1.0"   # pins the decoding: 256-frame local attention,
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# This folder's run_eval_long.py always replaces the Space's copy in the job: the Space's own
+# This folder's run_eval_long.py always replaces the image's copy in the job: the image's own
 # run_eval_long.py decodes each recording whole.
 LOCAL_SCRIPT_INJECT=$(USE_LOCAL_SCRIPT=1 local_script_inject "${SCRIPT_DIR}" run_eval_long.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────

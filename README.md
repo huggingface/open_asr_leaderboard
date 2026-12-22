@@ -93,7 +93,7 @@ VoiceCodeBench is part of the short-form submit scripts (`besimple-ai/voice-code
 
 ## Local evaluation
 
-For contributors who want to test locally, the `requirements/` folder contains per-family dependency files. The Dockerfiles in the HF Spaces can also be used to build a local container.
+For contributors who want to test locally, the `requirements/` folder contains per-family dependency files. The [container images](https://huggingface.co/hf-audio/containers) can also be used to run a model locally.
 
 Each model family has a `run_eval.py` entry point, launched on HF Jobs by a `submit_jobs*.sh` script (e.g. `transformers/submit_jobs_whisper.sh`). `run_eval.py` outputs a JSONL file with predictions and prints WER and RTFx after completion.
 

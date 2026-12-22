@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual Fluid Speech evaluation (FLEURS, MCV, MLS). Runs on the Fluid Speech
-# Space with this folder's run_eval_ml.py and fluid_speech.py injected into /app.
+# image with this folder's run_eval_ml.py and fluid_speech.py injected into /app.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 #        HF_TOKEN=hf_... ONLY_LANGUAGES="nl" bash submit_jobs_ml.sh
 
@@ -20,10 +20,10 @@ FLAVOR="${FLAVOR:-h200}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Runs your local run_eval_ml.py and fluid_speech.py (the default; set USE_LOCAL_SCRIPT=0 to run the Space's copies).
+# Runs your local run_eval_ml.py and fluid_speech.py (the default; set USE_LOCAL_SCRIPT=0 to run the image's copies).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py fluid_speech.py) || exit 1
 
-# Injects your local normalizer/ package into the job (the default; set USE_LOCAL_NORMALIZER=0 to use the Space's copy).
+# Injects your local normalizer/ package into the job (the default; set USE_LOCAL_NORMALIZER=0 to use the image's copy).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────

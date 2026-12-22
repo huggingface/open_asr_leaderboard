@@ -23,7 +23,7 @@ _b64() {
 #
 # With USE_LOCAL_SCRIPT=1 (the default), prints a command prefix that writes each
 # local DIR/FILE to /app/DEST in the job (DEST defaults to FILE), so the job runs
-# your local eval script(s) rather than the ones baked into the Space image.
+# your local eval script(s) rather than the ones baked into the image.
 # Prints nothing with USE_LOCAL_SCRIPT=0. Use as:
 #
 #   LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
@@ -35,7 +35,7 @@ local_script_inject() {
         src=${spec%%:*}
         dest=${spec#*:}
         if [[ ! -f "${dir}/${src}" ]]; then
-            echo "ERROR: ${dir}/${src} not found (set USE_LOCAL_SCRIPT=0 to use the Space's copy)." >&2
+            echo "ERROR: ${dir}/${src} not found (set USE_LOCAL_SCRIPT=0 to use the image's copy)." >&2
             return 1
         fi
         # gzipped: the whole job command is one argument, capped at 131072 bytes (see local_normalizer_inject)
@@ -48,7 +48,7 @@ local_script_inject() {
 #
 # With USE_LOCAL_NORMALIZER=1 (the default), prints a command prefix that unpacks
 # your local normalizer/ package into /app in the job, so normalizer changes take
-# effect without updating the Space. TAR_FLAGs are added to the extracting tar
+# effect without rebuilding the image. TAR_FLAGs are added to the extracting tar
 # (e.g. --no-same-owner). Prints nothing with USE_LOCAL_NORMALIZER=0.
 #
 # The whole job command, this prefix included, is one argument of `hf jobs run`, and Linux caps an argument at

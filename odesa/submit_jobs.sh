@@ -16,7 +16,7 @@ source "${REPO_ROOT}/scripts/submit_utils.sh"
 MODEL_ID="${MODEL_ID:-SperoAI/odesa-1-pro}"
 MODEL_REVISION="${MODEL_REVISION:-60e09ead0dfc3aece23e8dfef9c9a7cdb41de1cf}"
 MODEL_FOLDER="${MODEL_ID//\//-}"
-SPACE="${SPACE:-SperoAI/open-asr-leaderboard-odesa}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-odesa:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-odesa); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 FLAVOR="${FLAVOR:-h200}"
 JOB_TIMEOUT="${JOB_TIMEOUT:-8h}"
@@ -62,13 +62,13 @@ if [[ "${PRINT_PLAN:-0}" == "1" ]]; then
 fi
 
 # ── Submit ───────────────────────────────────────────────────────────────────
-for name in HF_TOKEN SPACE RESULTS_BUCKET; do
+for name in HF_TOKEN IMAGE RESULTS_BUCKET; do
     [[ -n "${!name:-}" ]] || { echo "ERROR: ${name} must be set." >&2; exit 2; }
 done
 command -v hf >/dev/null || { echo "ERROR: hf CLI is not installed." >&2; exit 2; }
 
 # Runs your local run_eval.py, odesa_core.py and stage_runner.py and normalizer/ (the default; set USE_LOCAL_SCRIPT=0 / USE_LOCAL_NORMALIZER=0 to use the
-# Space's copies). Each is its own argument of the job's `bash -c` ($1, $2): together they would exceed the 131072-byte
+# image's copies). Each is its own argument of the job's `bash -c` ($1, $2): together they would exceed the 131072-byte
 # limit on a single argument.
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" odesa_core.py stage_runner.py run_eval.py) || exit 1
@@ -80,7 +80,7 @@ echo "Job logs: ${LOG_DIR}"
 JOB_PIDS=()
 JOB_LABELS=()
 
-# submit_job LABEL COMMAND: starts an HF Job on the Space in the background, logging to ${LOG_DIR}/LABEL.log.
+# submit_job LABEL COMMAND: starts an HF Job on the image in the background, logging to ${LOG_DIR}/LABEL.log.
 submit_job() {
     local label=$1 command=$2 safe=${1//[^a-zA-Z0-9_.-]/_} namespace_args=()
     [[ -n "${ORG_NAME}" ]] && namespace_args=(--namespace "${ORG_NAME}")
@@ -95,7 +95,7 @@ submit_job() {
         --env NUMBA_CACHE_DIR=/tmp/numba_cache \
         "${namespace_args[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        "hf.co/spaces/${SPACE}" \
+        "$IMAGE" \
         bash -c "${UNPACK} ${command}" _ "${LOCAL_NORMALIZER_INJECT}" "${LOCAL_SCRIPT_INJECT}" \
         >"${LOG_DIR}/${safe}.log" 2>&1 &
     JOB_PIDS+=("$!")
