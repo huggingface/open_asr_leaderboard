@@ -28,7 +28,7 @@ REVISION="444b8ff30da9237f4b0e9532bf483d158dde40cb"
 BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 # Clips transcribed at once: unset = the job's own CPU allowance (run_eval*.py default).
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
-MODEL_LANGUAGES="de fr it es pt nl zh vi hi hy ur"
+MODEL_LANGUAGES="de fr it es pt nl zh vi hi hy ur pl"
 
 # ── Datasets/languages: "dataset language" ───────────────────────────────────
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config); Armenian is in its own dataset repo;
@@ -40,6 +40,8 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs pl"
+    "mls pl"
     "fleurs zh"
     "fleurs vi"
     "fleurs hy"
@@ -84,7 +86,7 @@ echo "==========================================================================
 for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
     read -r DATASET LANGUAGE <<< "$cfg"
     JOB_DATASET="${DATASET_PATH}"
-    CONFIG_NAME="${DATASET}_${LANGUAGE}"
+    set_ml_config "$DATASET" "$LANGUAGE" || exit 1
     if [[ "$DATASET" == "monsoon" ]]; then
         JOB_DATASET="${MONSOON_DATASET_PATH}"
         CONFIG_NAME=""

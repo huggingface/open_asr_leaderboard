@@ -385,7 +385,7 @@ def load_dataset_for_eval(args: Namespace):
         dataset = dataset.map(data_utils.normalize)
     else:
         def normalize_multilingual(row):
-            row["original_text"] = data_utils.get_text(row)
+            row["original_text"] = row["raw_transcription"] if args.dataset_path == "google/fleurs" and args.dataset == "pl_pl" else data_utils.get_text(row)
             row["norm_text"] = data_utils.ml_normalizer(row["original_text"], lang=args.norm_language)
             return row
         dataset = dataset.map(normalize_multilingual)

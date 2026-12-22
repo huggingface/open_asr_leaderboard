@@ -55,6 +55,7 @@ def remove_brackets(text):
 # Gemma 4 is a general multimodal LLM, not a dedicated ASR model: the task has to
 # come from an explicit instruction in the chat template.
 GEMMA4_LANGUAGE_NAMES = {
+    "pl": "Polish",
     "de": "German",
     "en": "English",
     "es": "Spanish",
@@ -124,6 +125,7 @@ def main(args):
         model = cls_model.from_pretrained(
             args.model_id,
             dtype=torch_dtype,
+            revision=args.revision,
             attn_implementation={
                 "acoustic_tokenizer_encoder_config": "eager",
                 "semantic_tokenizer_encoder_config": "eager",
