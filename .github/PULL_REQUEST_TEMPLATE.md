@@ -11,8 +11,15 @@ Please include a summary of your pull request and how to run/use it.
 
 ## New Model Checklist
 
-To be considered for the English short-form track on the Open ASR Leaderboard, a model must have an average WER below 10% on the default public splits and meet the criterion for its type:
-- [ ] (Open weights) The weights are public on the Hugging Face Hub. A model above the 10% threshold may still be included if it is widely used (e.g. 100K+ monthly downloads on the Hugging Face Hub), at the maintainers' discretion.
+To be considered for the English short-form track on the Open ASR Leaderboard, a model must meet **at least one** of the following quality criteria, and the access criterion for its type:
+
+Quality (evidence from your evaluation on the default public English splits, or from the multilingual evals, must be in the PR):
+- [ ] **Better than Parakeet TDT 0.6B v3:** the average WER on the default public English splits is lower than that of [nvidia/parakeet-tdt-0.6b-v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) on the current leaderboard (6.51% as of 22 December 2026).
+- [ ] **On a Pareto front (open models):** the average WER is below 8% and the model is on the Pareto front of the open models on the current leaderboard for average WER vs. RTFx or average WER vs. checkpoint size (GB, i.e. the total size of the weights files on the Hub).
+- [ ] **Multilingual:** the model is also submitted to the multilingual track, its average WER on the default public English splits is below 8%, and it is better than [Whisper large-v3](https://huggingface.co/openai/whisper-large-v3) on the multilingual evals (average WER over the languages the model supports).
+
+Access:
+- [ ] (Open weights) The weights are public on the Hugging Face Hub. A model that does not meet a quality criterion may still be included at the maintainers' discretion (e.g. 100K+ monthly downloads on the Hugging Face Hub).
 - [ ] (Proprietary) The model is available through a self-serve API or product that serves the evaluated model. If it is only available in a product (no self-serve API), the submitter confirms that the product uses the evaluated model, and inclusion is at the maintainers' discretion (e.g. based on the product's user base).
 
 - [ ] (Open weights and API models) Please provide an X and/or LinkedIn account that we can tag for potential communication.
@@ -57,7 +64,7 @@ License | Size (B) | # Languages | Encoder | Decoder | (Recommended) Link to tra
 
 ### API models
 
-- [ ] Please contact the maintainers (Eric Bezzam or Steven Zheng) to provide an API key.
+- [ ] Please contact the maintainers (Eric Bezzam on [LinkedIn](https://www.linkedin.com/in/eric-bezzam/) or [X](https://x.com/EricBezzam)) to provide an API key.
 - [ ] Add an `<API>_provider.py` file [here](https://github.com/huggingface/open_asr_leaderboard/tree/main/api/providers).
 - [ ] Import your `<API>_provider.py` file [here](https://github.com/huggingface/open_asr_leaderboard/blob/4e4880b9fb203d60830ed2920c521e067026f269/api/providers/__init__.py#L48).
 - [ ] In [api/run_api.sh](https://github.com/huggingface/open_asr_leaderboard/blob/main/api/run_api.sh) add:
