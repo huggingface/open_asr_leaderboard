@@ -13,6 +13,8 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 SPACE="${SPACE:-hf-audio/open-asr-leaderboard-transformers}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MAX_NEW_TOKENS=256
@@ -26,12 +28,12 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
 # job (so normalizer changes take effect without updating the HF Space).
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
-# ── Models: "model_id batch_size" ───────────────────────────────────────────
+# ── Models: "model_id revision batch_size" (revision pinned to a commit SHA) ────────────────
 MODEL_CONFIGS=(
-    "Qwen/Qwen3-ASR-0.6B-hf      64"
-    "Qwen/Qwen3-ASR-1.7B-hf      64"
+    "Qwen/Qwen3-ASR-0.6B-hf 7f1569a48a89f3e3f4dc3a5c9d28bddd903bc76c 64"
+    "Qwen/Qwen3-ASR-1.7B-hf bcd2b5b7f32b480ab5790554cfa8347f246a14f3 64"
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
@@ -42,19 +44,23 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs tr"
     "fleurs zh"
     "aishell1 zh"
+    "fleurs vi"
     "mcv de"
     "mcv es"
     "mcv fr"
     "mcv it"
     "mcv nl"
+    "mcv vi"
     "mls es"
     "mls fr"
     "mls it"
     "mls pt"
     "mls nl"
-    "fleurs tr"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 
 # Optional: restrict this run to specific datasets and/or languages, matched
@@ -65,12 +71,12 @@ filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
-    read -r MODEL_ID BATCH_SIZE <<< "$model_cfg"
+    read -r MODEL_ID REVISION BATCH_SIZE <<< "$model_cfg"
     # Sanitize model ID for use as a folder name (e.g. "Qwen/Qwen3-ASR" -> "Qwen-Qwen3-ASR")
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "████████████████████████████████████████████████████████████████████████████████"
-    echo "  Evaluating: ${MODEL_ID}"
+    echo "  Evaluating: ${MODEL_ID}@${REVISION:0:7}"
     echo "████████████████████████████████████████████████████████████████████████████████"
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -79,9 +85,19 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         # known target language (consistent with the API models, which always
         # pass the language to the provider).
         JOB_DATASET="${DATASET_PATH}"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
+        set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
-        echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
+        if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        fi
+        echo "Submitting job: model=${MODEL_ID}@${REVISION:0:7} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -99,6 +115,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
+                    --revision=${REVISION} \
                     --dataset=${JOB_DATASET} \
                     ${CONFIG_ARG} \
                     --split=test \

@@ -15,6 +15,8 @@ RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -27,13 +29,14 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
 # job (so normalizer changes take effect without updating the HF Space).
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh tr"
-    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh tr"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur tr"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur tr"
+    "vinai/PhoWhisper-large             64 vi"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer
     # (is_multilingual=True) get language/task from this script; models with a
@@ -50,8 +53,11 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Turkish
+# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese, Urdu
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
+# "eslo-telephony fr" and "accueil-ubs fr" (French telephony calls) use the
+# "chunked" config of the standalone repos BrunoHays/eslo-telephony-fr and
+# BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
     "fleurs de"
@@ -60,7 +66,10 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs tr"
+    "fleurs vi"
     "fleurs hy"
+    "fleurs ur"
     "mcv hy"
     "fleurs zh"
     "aishell1 zh"
@@ -69,13 +78,15 @@ DATASET_CONFIGS=(
     "mcv fr"
     "mcv it"
     "mcv nl"
+    "mcv vi"
     "mls es"
     "mls fr"
     "mls it"
     "mls pt"
     "mls nl"
     "monsoon hi"
-    "fleurs tr"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 
 # Optional: restrict this run to specific datasets and/or languages, matched
@@ -113,10 +124,19 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             JOB_DATASET="${MONSOON_DATASET_PATH}"
             CONFIG_ARG="--language=${LANGUAGE}"
             CONFIG_NAME="(none)"
+        elif [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks).
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"

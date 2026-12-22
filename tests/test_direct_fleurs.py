@@ -1,0 +1,50 @@
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from normalizer import eval_utils
+from normalizer.fleurs import reference_column
+from scripts.score_bucket_results import ML_TABLE_DATASETS, _language_row
+
+
+@pytest.mark.parametrize("lang,config,column", [
+    ("tr", "tr_tr", "raw_transcription"),
+    ("ur", "ur_pk", "transcription"),
+])
+def test_direct_routing(lang, config, column):
+    output = subprocess.check_output(
+        ["bash", "-ec", """
+        source scripts/submit_utils.sh
+        JOB_DATASET=mirror
+        set_ml_config fleurs "$1"
+        echo "$JOB_DATASET $CONFIG_NAME"
+        JOB_DATASET=mirror
+        set_ml_config mls nl
+        echo "$JOB_DATASET $CONFIG_NAME"
+        """, "bash", lang],
+        cwd=Path(__file__).resolve().parents[1], text=True,
+    )
+    assert output.splitlines() == [f"google/fleurs {config}", "mirror mls_nl"]
+    assert reference_column("google/fleurs", config) == column
+    assert reference_column("mirror", "mls_nl") == "text"
+
+
+@pytest.mark.parametrize("lang,configs,expected", [
+    ("tr", ["tr_tr"], [0, None, None]),
+    ("ur", ["ur_pk"], [0, None, None]),
+])
+def test_manifest_scoring(monkeypatch, capsys, lang, configs, expected):
+    files = [f"MODEL_org-model_DATASET_google-fleurs_{c}_test.jsonl" for c in configs]
+    files.append("MODEL_org-model_DATASET_other_fleurs_de_test.jsonl")
+    monkeypatch.setattr(eval_utils.glob, "glob", lambda *a, **kw: files)
+    monkeypatch.setattr(eval_utils, "read_manifest", lambda path: [
+        {"text": "test", "pred_text": "test", "duration": 2, "time": 1}
+    ])
+    _, results = eval_utils.score_results(
+        ".", language=lang, families=[f"ml_{lang}"], multilingual=True,
+        num_workers=1, csv_only=True, summary_format="csv",
+    )
+    assert len(results) == len(configs)
+    assert "FLEURS WER" in capsys.readouterr().out
+    assert _language_row(results, lang, ML_TABLE_DATASETS) == (expected, 0, 2)

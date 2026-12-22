@@ -43,6 +43,7 @@ from collections import defaultdict
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
+from normalizer.fleurs import manifest_key
 from normalizer.eval_utils import (
     CER_LANGUAGES,
     SCORE_SUFFIX,
@@ -53,7 +54,7 @@ from normalizer.eval_utils import (
 )
 
 # Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon) benchmarks.
-ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "tr"]
+ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur", "tr"]
 
 # Dataset families selectable via --family, and the language each is scored with.
 # Families not listed in FAMILY_LANGUAGES are scored with the English normalizer;
@@ -72,14 +73,23 @@ FAMILY_BUCKETS = {
 }
 
 # Datasets of the multilingual tables, in column order: (column label, dataset prefix).
-# A language's manifest for a dataset is "<prefix>_<lang>_test".
+# A language's manifest for a dataset is "<prefix>_<lang>_test", except direct google/fleurs configs.
 ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # Languages scored on their own sets get their own table rather than a row of mostly
 # empty FLEURS / MCV / MLS columns: Hindi on Voice Arena Monsoon (with voi_oiwer),
-# Chinese on FLEURS and AISHELL-1 (with CER, see CER_LANGUAGES).
+# Chinese on FLEURS and AISHELL-1 (with CER, see CER_LANGUAGES), and Urdu
+# on the direct google/fleurs ur_pk config.
 ML_SEPARATE_LANGUAGES = {
     "hi": [("Monsoon", "Monsoon")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
+    "ur": [("ur_fleurs", "fleurs")],
+}
+
+# Standalone single-config repos, which count in their language's average: their manifest
+# names do not follow "<prefix>_<lang>_test". {column label: (language, manifest substring)}.
+ML_STANDALONE_DATASETS = {
+    "ESLO Telephony": ("fr", "eslo-telephony-fr_chunked"),
+    "Accueil UBS": ("fr", "accueil-ubs-fr_chunked"),
 }
 
 
@@ -91,13 +101,18 @@ def _model_results(all_results: dict) -> dict:
     return per_model
 
 
-def _language_row(model_results: dict, language: str, datasets: list):
+def _language_row(model_results: dict, language: str, datasets: list,
+                  pattern: str = "{prefix}_{language}_test"):
     """(per-dataset WERs, average WER, pooled RTFx) of one language, or None."""
     wers, timed = [], []
     for _label, prefix in datasets:
-        match = next(
-            (v for k, v in model_results.items() if f"{prefix}_{language}_test" in k), None
-        )
+        if prefix in ML_STANDALONE_DATASETS:
+            # prefix is the column label; only its own language has this dataset.
+            lang_of, manifest_name = ML_STANDALONE_DATASETS[prefix]
+            manifest_name = manifest_name if lang_of == language else None
+        else:
+            manifest_name = manifest_key(prefix, language, pattern)
+        match = next((v for k, v in model_results.items() if manifest_name and manifest_name in k), None)
         wers.append(match["wer"] if match else None)
         if match:
             timed.append(match)
@@ -116,7 +131,7 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
 
     One table of FLEURS / MCV / MLS with a row per language (and per model, when
     several were scored), then one table per language scored on its own sets (Hindi,
-    Chinese). Averages are the plain mean of the language's dataset WERs; RTFx is
+    Chinese, Urdu). Averages are the plain mean of the language's dataset WERs; RTFx is
     pooled (total audio over total time) over the same runs, except in a single
     model's own-set table, which has one row and RTFx per dataset. Chinese is
     scored with CER, and its table is labelled so.
@@ -131,10 +146,13 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
     model_col = ["Model"] if several else []
 
     shared = [lang for lang in languages if lang not in ML_SEPARATE_LANGUAGES]
+    table_datasets = ML_TABLE_DATASETS + [
+        (label, label) for label, (lang, _) in ML_STANDALONE_DATASETS.items() if lang in shared
+    ]
     rows = []
     for model, results in per_model.items():
         for lang in shared:
-            row = _language_row(results, lang, ML_TABLE_DATASETS)
+            row = _language_row(results, lang, table_datasets)
             if row:
                 wers, avg, rtfx = row
                 rows.append(
@@ -145,13 +163,17 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
                 )
     title_model = "" if several else f" — `{next(iter(per_model))}`"
     if rows:
-        header = model_col + ["Lang", "Avg WER"] + [lbl for lbl, _ in ML_TABLE_DATASETS] + ["RTFx"]
+        header = model_col + ["Lang", "Avg WER"] + [lbl for lbl, _ in table_datasets] + ["RTFx"]
         print()
         print(f"**Multilingual**{title_model}")
         print()
         print(markdown_table(header, rows, left_columns=len(model_col) + 1))
 
-    for lang, datasets in ML_SEPARATE_LANGUAGES.items():
+    own_set_tables = [
+        (lang, lang, datasets, "{prefix}_{language}_test")
+        for lang, datasets in ML_SEPARATE_LANGUAGES.items()
+    ]
+    for lang, table_name, datasets, pattern in own_set_tables:
         if lang not in languages:
             continue
         # CER results are stored under "wer" too (see score_results).
@@ -159,14 +181,14 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
         rows = []
         for model, results in per_model.items():
             if several:
-                row = _language_row(results, lang, datasets)
+                row = _language_row(results, lang, datasets, pattern)
                 if row:
                     wers, _avg, rtfx = row
                     rows.append([model] + [format_wer(w) for w in wers] + [format_rtfx(rtfx)])
                 continue
             # One model: a row per dataset, each with its own RTFx.
             for dataset in datasets:
-                row = _language_row(results, lang, [dataset])
+                row = _language_row(results, lang, [dataset], pattern)
                 if row:
                     (wer,), _avg, rtfx = row
                     rows.append([dataset[0], format_wer(wer), format_rtfx(rtfx)])
@@ -177,7 +199,7 @@ def print_multilingual_summary(all_results: dict, languages: list) -> None:
                 else ["Dataset", metric, "RTFx"]
             )
             print()
-            print(f"**Multilingual ({lang})**{title_model}")
+            print(f"**Multilingual ({table_name})**{title_model}")
             print()
             print(markdown_table(header, rows))
 

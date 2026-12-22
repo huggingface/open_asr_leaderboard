@@ -69,6 +69,9 @@ def main(args):
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
 
+    from normalizer.fleurs import reference_column
+    ref_column = reference_column(args.dataset, CONFIG_NAME)
+
     def benchmark(batch):
         # Load audio inputs
         audios = [audio["array"] for audio in batch["audio"]]
@@ -98,7 +101,7 @@ def main(args):
         batch["transcription_time_s"] = minibatch_size * [runtime / minibatch_size]
 
         batch["predictions"] = pred_text  # raw; normalization applied at scoring time
-        batch["references"] = batch["text"]  # raw; normalization applied at scoring time
+        batch["references"] = batch[ref_column]  # raw; normalization applied at scoring time
 
         return batch
 

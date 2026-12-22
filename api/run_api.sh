@@ -18,11 +18,13 @@ MODEL_CONFIGS=(
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
     # "assembly/universal-3-5-pro    4"
+    # "assembly/assemblyai-stt-3-7   24"
     # "eesi-ai/nur-v1                2"
     # "elevenlabs/scribe_v2          8"
     # "revai/machine                 4"
     # "revai/fusion                  4"
-    # "speechmatics/enhanced         4"
+    # "speechmatics/enhanced         10"
+    # "speechmatics/melia-1          10"
     # "aquavoice/avalon-v1-en        5"
     # "zoom/scribe_v1                32"
     # "zoom/scribe_v2_pro            8"
@@ -41,14 +43,20 @@ MODEL_CONFIGS=(
     # "mistral/voxtral-small-transcribe-3      8"
     # "soniox/stt-async-v5           20"
     # "gemini/gemini-3.5-transcribe  8"
+    # "gemini/gemini-transcribe-1    8"
     # "sophea/asr-k1                 16"
+    # "kiefer/sophea-asr-k2          16"
     # "sprag/symphony                8"
     # "OtterAI/speech-v3.1           128"
     # "p99lab/audrey-1                 64"
     # "opusclip/steno-v1-preview     32"
     # "yoob/yoob-asr-pro-v1          16"
+    # "SperoAI/odesa-1-pro             8"
+    # "SperoAI/odesa-1-fast            8"
+    # "SperoAI/odesa-1-mini            8"
     # "lokutor/conv-2.0              8"
     # "gabsy/gabsy-ear               8"
+    # "oruk/oruk-flagship            1"
 )
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
@@ -132,6 +140,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             # SPGISpeech references remove some repetitions, so disable Azure's verbatim prompt.
             PROMPT_ARG="--prompt="
         fi
+        if [[ "$MODEL_ID" == "assembly/assemblyai-stt-3-7" && "$DATASET" == "spgispeech" ]]; then
+            # SPGISpeech references leave out repetitions and filler words: disfluencies=false.
+            PROMPT_ARG="--prompt=clean"
+        fi
         if [[ "$MODEL_ID" == "gabsy/gabsy-ear" && "$DATASET" == "spgispeech" ]]; then
             # SPGISpeech references leave out repetitions and filler words: Gabsy's clean transcript mode.
             PROMPT_ARG="--prompt=clean"
@@ -143,6 +155,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e BESSEL_API_KEY="${BESSEL_API_KEY:-}" \
             -e BESSEL_API_URL="${BESSEL_API_URL:-}" \
             -e SOPHEA_API_KEY="${SOPHEA_API_KEY:-}" -e SOPHEA_API_URL="${SOPHEA_API_URL:-}" \
+            -e KIEFER_API_KEY -e KIEFER_API_URL \
             -e HF_HOME=/tmp/hf_home \
             -e HF_DATASETS_CACHE="${DATASETS_CACHE_DIR}" \
             -e HF_HUB_CACHE=/hf_cache/hub \
@@ -175,7 +188,9 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e P99LAB_API_KEY="${P99LAB_API_KEY:-}" -e P99LAB_API_URL="${P99LAB_API_URL:-}" \
             -e OPUSCLIP_API_KEY="${OPUSCLIP_API_KEY:-}" -e OPUSCLIP_API_URL="${OPUSCLIP_API_URL:-}" \
             -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
+            -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e GABSY_API_KEY="${GABSY_API_KEY:-}" -e GABSY_API_URL="${GABSY_API_URL:-}" \
+            -e ORUK_API_KEY="${ORUK_API_KEY:-}" -e ORUK_API_URL="${ORUK_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \

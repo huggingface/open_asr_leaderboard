@@ -37,11 +37,13 @@ DATASET_CONFIGS=(
     "fleurs_es test hf-audio/open-asr-leaderboard-multilingual-datasets fleurs_es es"
     "fleurs_pt test hf-audio/open-asr-leaderboard-multilingual-datasets fleurs_pt pt"
     "fleurs_nl test hf-audio/open-asr-leaderboard-multilingual-datasets fleurs_nl nl"
+    "fleurs_vi test hf-audio/open-asr-leaderboard-multilingual-datasets fleurs_vi vi"
     "mcv_de test hf-audio/open-asr-leaderboard-multilingual-datasets mcv_de de"
     "mcv_es test hf-audio/open-asr-leaderboard-multilingual-datasets mcv_es es"
     "mcv_fr test hf-audio/open-asr-leaderboard-multilingual-datasets mcv_fr fr"
     "mcv_it test hf-audio/open-asr-leaderboard-multilingual-datasets mcv_it it"
     "mcv_nl test hf-audio/open-asr-leaderboard-multilingual-datasets mcv_nl nl"
+    "mcv_vi test hf-audio/open-asr-leaderboard-multilingual-datasets mcv_vi vi"
     "mls_es test hf-audio/open-asr-leaderboard-multilingual-datasets mls_es es"
     "mls_fr test hf-audio/open-asr-leaderboard-multilingual-datasets mls_fr fr"
     "mls_it test hf-audio/open-asr-leaderboard-multilingual-datasets mls_it it"
@@ -50,6 +52,8 @@ DATASET_CONFIGS=(
     "fleurs_zh test hf-audio/open-asr-leaderboard-multilingual-datasets fleurs_zh zh"
     "aishell1_zh test hf-audio/open-asr-leaderboard-multilingual-datasets aishell1_zh zh"
     "monsoon_hi test VoiceArena/Monsoon_hi_test - hi"
+    "eslo-telephony-fr test BrunoHays/eslo-telephony-fr chunked fr"
+    "accueil-ubs-fr test BrunoHays/accueil-ubs-fr chunked fr"
 )
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:

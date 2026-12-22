@@ -40,6 +40,9 @@ DATASET_CONFIGS=(
     "mls_it test"
     "mls_pt test"
     "mls_nl test"
+    # French telephony calls: "chunked" config of standalone repos (see submit_jobs.sh).
+    "eslo-telephony-fr_fr test BrunoHays/eslo-telephony-fr"
+    "accueil-ubs-fr_fr test BrunoHays/accueil-ubs-fr"
 )
 
 # FLEURS reaches 53 seconds

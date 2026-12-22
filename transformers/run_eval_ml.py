@@ -9,7 +9,7 @@ import evaluate
 from normalizer import data_utils
 from normalizer.eval_utils import normalize_compound_pairs
 from tqdm import tqdm
-from datasets import load_dataset, Audio
+from datasets import IterableDataset, load_dataset, Audio
 import random
 import numpy as np
 
@@ -26,7 +26,15 @@ MODEL_LANGUAGE_CODES = {
     "nl": "nld",
     "hy": "hye",
     "hi": "hin",
+    "vi": "vie",
+    "ur": "urd",
     "tr": "tur",
+}
+
+# Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
+RNNT_LANGUAGE_LOCALES = {
+    "zh": "zh-CN",
+    "vi": "vi-VN",
 }
 
 
@@ -55,6 +63,8 @@ GEMMA4_LANGUAGE_NAMES = {
     "it": "Italian",
     "nl": "Dutch",
     "pt": "Portuguese",
+    "vi": "Vietnamese",
+    "ur": "Urdu",
 }
 
 
@@ -68,6 +78,7 @@ def gemma4_transcribe_prompt(language):
         f"The audio may be only one or two words long; in that case output just those words. "
         f"Output nothing but the transcript."
     )
+
 
 
 def main(args):
@@ -209,22 +220,37 @@ def main(args):
             args.warmup_steps = 10
 
     # Load dataset
+    # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
+    # carries its parent's transcript, chunk predictions are joined per parent before scoring.
+    is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
+
+    def load_eval_dataset():
+        if is_chunked:
+            return data_utils.load_chunked_data(
+                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME), CONFIG_NAME
+            )
+        return load_dataset(
+            args.dataset,
+            CONFIG_NAME,
+            split=SPLIT_NAME,
+            streaming=args.streaming,
+            token=True,
+        )
+
     print(f"Loading dataset: {args.dataset} with config: {CONFIG_NAME}")
-    dataset = load_dataset(
-        args.dataset,
-        CONFIG_NAME,
-        split=SPLIT_NAME,
-        streaming=args.streaming,
-        token=True,
-    )
+    dataset = load_eval_dataset()
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         print(f"Subsampling dataset to first {args.max_eval_samples} samples!")
-        if args.streaming:
+        # A chunked set is loaded as a regular Dataset even with --streaming.
+        if isinstance(dataset, IterableDataset):
             dataset = dataset.take(args.max_eval_samples)
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
+
+    from normalizer.fleurs import reference_column
+    ref_column = reference_column(args.dataset, CONFIG_NAME)
 
     def benchmark(batch, min_new_tokens=None):
         audios = [audio["array"] for audio in batch["audio"]]
@@ -263,8 +289,8 @@ def main(args):
             # Multilingual RNNT models accept a language prompt;
             # English-only models (e.g. nemotron-speech-streaming-en) do not.
             if "-en" not in args.model_id.lower():
-                # The processor keys Mandarin by locale ("zh-CN"); it has no "zh" entry.
-                rnnt_processor_kwargs["language"] = "zh-CN" if norm_language == "zh" else norm_language
+                # Some languages are only in the prompt dictionary as a locale (e.g. "zh-CN", "vi-VN").
+                rnnt_processor_kwargs["language"] = RNNT_LANGUAGE_LOCALES.get(norm_language, norm_language)
             inputs = processor(audios, **rnnt_processor_kwargs)
         elif is_cohere:
             # Cohere ASR requires an explicit language and does not use apply_transcription_request
@@ -435,14 +461,14 @@ def main(args):
             # and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = batch["text"]  # raw; normalization applied at scoring time
+            batch["references"] = batch[ref_column]  # raw; normalization applied at scoring time
 
         return batch
 
     if args.warmup_steps is not None and args.warmup_steps > 0:
         print(f"Running {args.warmup_steps} warmup steps...")
         num_warmup_samples = args.warmup_steps * args.batch_size
-        if args.streaming:
+        if isinstance(dataset, IterableDataset):
             warmup_dataset = dataset.take(num_warmup_samples)
         else:
             warmup_dataset = dataset.select(range(min(num_warmup_samples, len(dataset))))
@@ -454,17 +480,12 @@ def main(args):
             continue
 
     # Reload dataset for actual evaluation (reset streaming pointer)
-    dataset = load_dataset(
-        args.dataset,
-        CONFIG_NAME,
-        split=SPLIT_NAME,
-        streaming=args.streaming,
-        token=True,
-    )
+    dataset = load_eval_dataset()
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
-        if args.streaming:
+        # A chunked set is loaded as a regular Dataset even with --streaming.
+        if isinstance(dataset, IterableDataset):
             dataset = dataset.take(args.max_eval_samples)
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
@@ -480,6 +501,8 @@ def main(args):
         "references": [],
         "audio_filepath": [],
     }
+    metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+    all_results.update({key: [] for key in metadata_keys})
 
     result_iter = iter(dataset)
     for result in tqdm(result_iter, desc="Samples..."):
@@ -487,18 +510,13 @@ def main(args):
             all_results[key].append(result[key])
 
     # Filter empty references (consistent with English pipeline)
+    keys = list(all_results)
     filtered = [
-        (ref, pred, dur, time_s, fpath)
-        for ref, pred, dur, time_s, fpath in zip(
-            all_results["references"], all_results["predictions"],
-            all_results["audio_length_s"], all_results["transcription_time_s"],
-            all_results["audio_filepath"]
-        )
-        if data_utils.is_target_text_in_range(ref)
+        row for row in zip(*(all_results[key] for key in keys))
+        if data_utils.is_target_text_in_range(row[keys.index("references")])
     ]
     if filtered:
-        all_results["references"], all_results["predictions"], all_results["audio_length_s"], all_results["transcription_time_s"], all_results["audio_filepath"] = zip(*filtered)
-        all_results = {k: list(v) for k, v in all_results.items()}
+        all_results = {key: list(values) for key, values in zip(keys, zip(*filtered))}
 
     # Write manifest results (WER and RTFX)
     manifest_path = data_utils.write_manifest(
@@ -511,8 +529,15 @@ def main(args):
         audio_length=all_results["audio_length_s"],
         transcription_time=all_results["transcription_time_s"],
         audio_filepaths=all_results["audio_filepath"],
+        extra_fields={key: all_results[key] for key in metadata_keys},
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
+
+    if is_chunked:
+        # Score whole calls: chunk predictions joined against the call transcript.
+        sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
+        all_results["references"] = [session["text"] for session in sessions]
+        all_results["predictions"] = [session["pred_text"] for session in sessions]
 
     from normalizer.eval_utils import CER_LANGUAGES, OIWER_LANGUAGES, print_ml_cer, score_oiwer
     if norm_language in CER_LANGUAGES:

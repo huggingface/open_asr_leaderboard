@@ -43,6 +43,7 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs tr"
     "fleurs zh"
     "aishell1 zh"
     "mcv de"
@@ -55,8 +56,8 @@ DATASET_CONFIGS=(
     "mls it"
     "mls pt"
     "mls nl"
-    "fleurs tr"
 )
+filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
@@ -70,8 +71,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${DATASET_PATH}"
+        set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         echo "Submitting job: model=${MODEL_ID} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
