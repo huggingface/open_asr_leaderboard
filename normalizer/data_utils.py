@@ -415,6 +415,8 @@ def load_data(args):
         revision=getattr(args, "dataset_revision", None),
     )
 
+    if args.dataset_path == "google/fleurs" and args.dataset == "pl_pl":
+        dataset = dataset.rename_column("raw_transcription", "text")
     return dataset
 
 
