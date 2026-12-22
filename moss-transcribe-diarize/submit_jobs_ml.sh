@@ -25,28 +25,9 @@ WARMUP_STEPS="${WARMUP_STEPS:-1}"
 BATCH_SIZE="${BATCH_SIZE:-256}"
 JOB_TIMEOUT="${JOB_TIMEOUT:-8h}"
 
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs zh"
-    "aishell1 zh"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr it nl pt zh"
+use_default_multilingual_datasets
 
 # Optional smoke-test override: DATASETS="fleurs:pt mcv:de" bash ...
 if [[ -n "${DATASETS:-}" ]]; then

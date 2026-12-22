@@ -31,24 +31,11 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_nar_ml.py) ||
 # job, so the chunked-dataset support takes effect without updating the HF Space.
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
+# ── Datasets ─────────────────────────────────────────────────────────────────
 # Granite NAR supports French, German, Spanish, Portuguese (no Italian).
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs es"
-    "fleurs pt"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mls es"
-    "mls fr"
-    "mls pt"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+SUPPORTED_LANGUAGES="de es fr pt"
+use_default_multilingual_datasets
 
-# Optional: ONLY_DATASETS / ONLY_LANGUAGES restrict the run (see scripts/submit_utils.sh).
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────

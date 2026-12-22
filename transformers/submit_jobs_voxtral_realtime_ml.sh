@@ -35,34 +35,10 @@ MODEL_CONFIGS=(
     "mistralai/Voxtral-Mini-4B-Realtime-2602      64"
 )
 
-# ── Datasets/languages: "dataset language" ──────────────────────────────────
-# German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Hindi
+# ── Datasets ─────────────────────────────────────────────────────────────────
 # Note: --language is not passed so the model auto-detects the language.
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# all others are configs of ${DATASET_PATH}.
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs zh"
-    "aishell1 zh"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "monsoon hi"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+SUPPORTED_LANGUAGES="de es fr hi it nl pt zh"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 

@@ -36,31 +36,9 @@ MODEL_CONFIGS=(
     "Qwen/Qwen3-ASR-1.7B-hf bcd2b5b7f32b480ab5790554cfa8347f246a14f3 64"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs zh"
-    "aishell1 zh"
-    "fleurs vi"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mcv vi"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr it nl pt vi zh"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 

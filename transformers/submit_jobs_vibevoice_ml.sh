@@ -34,30 +34,9 @@ MODEL_CONFIGS=(
     "microsoft/VibeVoice-ASR-HF      64"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-DATASET_CONFIGS=(
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs zh"
-    "aishell1 zh"
-    "fleurs vi"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mcv vi"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr it nl pt vi zh"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 

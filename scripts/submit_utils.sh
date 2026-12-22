@@ -144,6 +144,58 @@ filter_only_datasets() {
     DATASET_CONFIGS=("${selected[@]}")
 }
 
+# ── Default multilingual datasets ────────────────────────────────────────────
+# "dataset language" entries of the multilingual launchers. A launcher lists the languages its model supports and
+# gets the matching entries:
+#
+#   SUPPORTED_LANGUAGES="de es fr it nl pt"
+#   use_default_multilingual_datasets
+#
+# Drop whole datasets with drop_datasets (e.g. drop_datasets eslo-telephony accueil-ubs), and narrow a run with
+# ONLY_DATASETS / ONLY_LANGUAGES (see filter_only_datasets_languages).
+#
+# Where each entry is read from (by the launchers): "monsoon hi" is the standalone VoiceArena/Monsoon_hi_test repo
+# (no config); "eslo-telephony fr" and "accueil-ubs fr" (French telephony calls) use the "chunked" config of the
+# standalone repos BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call); every
+# other entry is a config of the multilingual datasets repo.
+DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
+    "fleurs de"
+    "fleurs fr"
+    "fleurs it"
+    "fleurs es"
+    "fleurs pt"
+    "fleurs nl"
+    "fleurs zh"
+    "fleurs vi"
+    "fleurs hy"
+    "fleurs ur"
+    "mcv de"
+    "mcv es"
+    "mcv fr"
+    "mcv it"
+    "mcv nl"
+    "mcv vi"
+    "mcv hy"
+    "mls es"
+    "mls fr"
+    "mls it"
+    "mls pt"
+    "mls nl"
+    "aishell1 zh"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
+    "monsoon hi"
+)
+
+# use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES.
+use_default_multilingual_datasets() {
+    local cfg out=()
+    for cfg in "${DEFAULT_MULTILINGUAL_DATASET_CONFIGS[@]}"; do
+        [[ " ${SUPPORTED_LANGUAGES:?set SUPPORTED_LANGUAGES} " == *" ${cfg##* } "* ]] && out+=("$cfg")
+    done
+    DATASET_CONFIGS=(${out[@]+"${out[@]}"})
+}
+
 # filter_only_datasets_languages
 #
 # For multilingual DATASET_CONFIGS ("dataset language ..."): if ONLY_DATASETS

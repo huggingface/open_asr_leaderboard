@@ -34,12 +34,9 @@ MODEL_CONFIGS=(
     "Metric-AI/OhanASR-Streaming-v0.1   9d0e970398ee4f1a8ae5a0a4c83422508ca32c1c 16 hy"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# Armenian
-DATASET_CONFIGS=(
-    "fleurs hy"
-    "mcv hy"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="hy"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 

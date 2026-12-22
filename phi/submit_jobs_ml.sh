@@ -35,28 +35,10 @@ MODEL_CONFIGS=(
     "microsoft/Phi-4-multimodal-instruct      64"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Chinese
+# ── Datasets ─────────────────────────────────────────────────────────────────
 # (Dutch is omitted: not supported for audio inputs by Phi-4 multimodal.)
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs zh"
-    "aishell1 zh"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+SUPPORTED_LANGUAGES="de es fr it pt zh"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 

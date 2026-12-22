@@ -27,27 +27,9 @@ MODEL_CONFIGS=(
 )
 MODEL_REVISION="${MODEL_REVISION:-cce3561247a90ecaf99e5a1891b7a2fb5659d45e}"
 
-# ── Datasets/languages: "dataset language" ───────────────────────────────────
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr it nl pt"
+use_default_multilingual_datasets
 # Transcription mode exception: FLEURS consists of read Wikipedia prose with standard written numbers/quantities
 # and no disfluencies; MCV and MLS run verbatim.
 CLEAN_MODE_DATASETS="fleurs"

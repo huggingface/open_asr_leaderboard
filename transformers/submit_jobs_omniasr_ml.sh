@@ -44,37 +44,9 @@ MODEL_CONFIGS=(
     "hf-audio/omniasr-llm-7b-v2 64 de fr it es pt nl hi hy zh vi"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# all other entries are configs of ${DATASET_PATH}.
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs vi"
-    "fleurs hy"
-    "mcv hy"
-    "fleurs zh"
-    "aishell1 zh"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mcv vi"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "monsoon hi"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt vi zh"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 

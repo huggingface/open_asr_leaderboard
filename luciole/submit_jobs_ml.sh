@@ -35,30 +35,11 @@ MODEL_CONFIGS=(
     "OpenLLM-France/Luciole-8B-Audio-1.0 3444ad9e78f018a4b7dc6350125036733bc97927 ${BATCH_SIZE:-512}"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch
+# ── Datasets ─────────────────────────────────────────────────────────────────
 # Each entry is a config of ${DATASET_PATH}. The ASR prompt is chosen from the
 # language (PROMPTS in run_eval_ml.py).
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+SUPPORTED_LANGUAGES="de es fr it nl pt"
+use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────

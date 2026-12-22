@@ -39,12 +39,9 @@ MODEL_CONFIGS=(
 REVISION="${REVISION:-3708497252b89dd54e37b011792273598d3dec8a}"
 MODE="${MODE:-mixedcode}"
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# all others would be configs of ${DATASET_PATH} (none currently cover Hindi).
-DATASET_CONFIGS=(
-    "monsoon hi"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="hi"
+use_default_multilingual_datasets
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do

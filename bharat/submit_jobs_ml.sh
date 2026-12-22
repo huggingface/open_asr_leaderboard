@@ -34,13 +34,9 @@ MODEL_CONFIGS=(
     "bharatgenai/Shrutam-2      128"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# all others would be configs of ${DATASET_PATH} (none currently cover the
-# Indic languages Shrutam-2 supports).
-DATASET_CONFIGS=(
-    "monsoon hi"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="hi"
+use_default_multilingual_datasets
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do

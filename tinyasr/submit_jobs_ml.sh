@@ -30,35 +30,10 @@ BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
 MODEL_LANGUAGES="de fr it es pt nl zh vi hi hy ur"
 
-# ── Datasets/languages: "dataset language" ───────────────────────────────────
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config); Armenian is in its own dataset repo;
-# Urdu FLEURS is the google/fleurs config ur_pk; all others are configs of ${DATASET_PATH}.
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs zh"
-    "fleurs vi"
-    "fleurs hy"
-    "fleurs ur"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mcv vi"
-    "mcv hy"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "aishell1 zh"
-    "monsoon hi"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
+use_default_multilingual_datasets
+drop_datasets accueil-ubs eslo-telephony
 
 filter_only_datasets_languages || exit 1
 

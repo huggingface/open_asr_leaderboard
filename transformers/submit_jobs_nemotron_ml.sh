@@ -34,34 +34,9 @@ MODEL_CONFIGS=(
     "nvidia/nemotron-3.5-asr-streaming-0.6b   64"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# all others are configs of ${DATASET_PATH}.
-DATASET_CONFIGS=(
-    "fleurs de"
-    "mcv de"
-    "fleurs fr"
-    "mcv fr"
-    "mls fr"
-    "fleurs it"
-    "mcv it"
-    "mls it"
-    "fleurs es"
-    "mcv es"    
-    "mls es"
-    "mls pt"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs vi"
-    "mcv nl"
-    "mcv vi"
-    "mls nl"
-    "fleurs zh"
-    "aishell1 zh"
-    "monsoon hi"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 

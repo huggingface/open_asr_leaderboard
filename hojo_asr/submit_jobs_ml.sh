@@ -31,27 +31,10 @@ MODEL_CONFIGS=(
     "HojoAI/Hojo-ASR-Multi-V1      32"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr it pt"
+use_default_multilingual_datasets
 
-# Optional: ONLY_DATASETS / ONLY_LANGUAGES restrict the run (see scripts/submit_utils.sh).
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────

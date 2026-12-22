@@ -35,12 +35,10 @@ MODEL_CONFIGS=(
     "udgamlabs/Shruti      64"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
+# ── Datasets ─────────────────────────────────────────────────────────────────
 # Shruti's other languages are English and Hinglish (no multilingual set).
-DATASET_CONFIGS=(
-    "monsoon hi"
-)
+SUPPORTED_LANGUAGES="hi"
+use_default_multilingual_datasets
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do

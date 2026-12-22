@@ -37,27 +37,9 @@ MODEL_CONFIGS=(
     "moondream/parakeet-ultra 73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b 16"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+SUPPORTED_LANGUAGES="de es fr it nl pt"
+use_default_multilingual_datasets
 
 filter_only_datasets_languages || exit 1
 
