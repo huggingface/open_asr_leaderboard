@@ -375,7 +375,7 @@ def benchmark_dataset(dataset, model: CohereASR, args: Namespace, dataset_info: 
 
 def load_dataset_for_eval(args: Namespace):
     """Load normalized metadata; stream recordings in long-form to bound RAM."""
-    longform = args.dataset_path == "hf-audio/asr-leaderboard-longform" or args.dataset_path == "bezzam/coraal"
+    longform = args.dataset_path in ("hf-audio/asr-leaderboard-longform", "bezzam/coraal", "apptek-com/apptek_callcenter_dialogues")
     args.streaming = longform
     data_args = Namespace(**vars(args))
     if args.dataset_config:

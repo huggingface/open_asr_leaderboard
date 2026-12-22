@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for OpenWhispr Ribbon 1 English long-form evaluation
-# (earnings21, earnings22, and the eight CORAAL subsets).
+# (earnings21, earnings22, the eight CORAAL subsets and AppTek Call-Center Dialogues).
 # Runs on hf-audio/open-asr-leaderboard-fluid-speech (NeMo 3.0.0) with this folder's run_eval_long.py and
 # openwhispr_ribbon.py injected into /app.
 # Usage: HF_TOKEN=hf_... bash openwhispr/submit_jobs_longform.sh
@@ -37,6 +37,7 @@ DATASET_CONFIGS=(
     "bezzam/coraal PRV"
     "bezzam/coraal ROC"
     "bezzam/coraal VLD"
+    "apptek-com/apptek_callcenter_dialogues leaderboard_longform"
 )
 filter_only_datasets 2 || exit 1
 

@@ -105,7 +105,7 @@ MULTILINGUAL_DATASETS+=(
     "BrunoHays/accueil-ubs-fr|chunked|test|fr"
 )
 
-# English long-form, as in transformers/submit_jobs_cohere_longform.sh.
+# English long-form, as in transformers/submit_jobs_cohere_longform.sh, plus AppTek Call-Center Dialogues.
 LONGFORM_DATASETS=(
     "hf-audio/asr-leaderboard-longform|earnings21|test|en"
     "hf-audio/asr-leaderboard-longform|earnings22|test|en"
@@ -113,6 +113,7 @@ LONGFORM_DATASETS=(
     "bezzam/coraal|DCB|test|en" "bezzam/coraal|DTA|test|en"
     "bezzam/coraal|LES|test|en" "bezzam/coraal|PRV|test|en"
     "bezzam/coraal|ROC|test|en" "bezzam/coraal|VLD|test|en"
+    "apptek-com/apptek_callcenter_dialogues|leaderboard_longform|test|en"
 )
 
 # select_datasets: sets DATASETS to "call_size|<dataset entry>" for the suites in SUITES
