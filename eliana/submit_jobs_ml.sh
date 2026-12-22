@@ -12,7 +12,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-transformers}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 ELIANA_VERSION="${ELIANA_VERSION:-2.0.0}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
@@ -27,7 +27,7 @@ USE_LOCAL_SCRIPT=1
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" ───────────────────────────────────────────
@@ -39,11 +39,11 @@ MODEL_CONFIGS=(
 # Pinned checkpoint (the decoding parameters are stored in its config).
 REVISION="${REVISION:-7215286ed2d112a70132a7aff0bbd10c60111d8b}"
 
-# ── Datasets/languages: "dataset language" ──────────────────────────────────
-DATASET_CONFIGS=(
-    "fleurs vi"
-    "mcv vi"
-)
+SUPPORTED_LANGUAGES="vi"
+
+# ── Datasets/languages: the shared multilingual datasets of SUPPORTED_LANGUAGES ──
+use_default_multilingual_datasets
+filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
@@ -65,11 +65,11 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

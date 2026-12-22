@@ -3,24 +3,22 @@
 set -e -o pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$DIR/../scripts/submit_utils.sh"
+RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 if [[ "${DRY_RUN:-0}" != 1 ]]; then
-    : "${RESULTS_BUCKET:?Set RESULTS_BUCKET to your writable HF bucket (owner/name)}"
     : "${HF_TOKEN:?Export a Hugging Face token for model access and grading}"
 fi
-# An explicitly empty SPACE selects the original measurement image.
 SKIM_DEPS="transformers==5.27.0 soundfile==0.14.0 soxr==0.5.0 kaldialign==0.12.0 pyarrow==26.0.1 zstandard==0.26.0 numpy==2.4.3 datasets==5.2.0 num2words==0.5.14"
-SPACE="${SPACE-hf-audio/open-asr-leaderboard-transformers}"
-if [[ -n "$SPACE" ]]; then
-    IMAGE="hf.co/spaces/$SPACE"
-    if [[ "$SPACE" == hf-audio/open-asr-leaderboard-transformers ]]; then
-        # Keep the Space's system PyTorch and its extensions out of this run.
-        SETUP='python -m pip install uv==0.13.9 &&
-            uv venv --python 3.12 /app/skim-env &&
-            source /app/skim-env/bin/activate &&
-            uv pip install --torch-backend cu128 torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 '"$SKIM_DEPS"
-    else
-        SETUP="true"
-    fi
+DEFAULT_IMAGE=cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222
+# An explicitly empty IMAGE selects the original measurement image.
+IMAGE="${IMAGE-$DEFAULT_IMAGE}"
+if [[ "$IMAGE" == "$DEFAULT_IMAGE" ]]; then
+    # Keep the image's system PyTorch and its extensions out of this run.
+    SETUP='python -m pip install uv==0.13.9 &&
+        uv venv --python 3.12 /app/skim-env &&
+        source /app/skim-env/bin/activate &&
+        uv pip install --torch-backend cu128 torch==2.11.0 torchaudio==2.11.0 torchvision==0.26.0 '"$SKIM_DEPS"
+elif [[ -n "$IMAGE" ]]; then
+    SETUP="true"
 else
     IMAGE="pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime"
     SETUP='python -m pip install --target /tmp/deps -q '"$SKIM_DEPS"
@@ -30,17 +28,14 @@ if (( ${#PAYLOAD} > 128000 )); then echo 'Injection too large' >&2; exit 1; fi
 MODEL_ID=milk-labs/skim-0.5_cohere-transcribe-2.0-nano
 MODEL_FOLDER="${MODEL_ID//\//-}"
 REVISION=f860f2ea60257aa0683044a9f89afa240162fa10
-DATASET_CONFIGS=(
-    "voice_code_bench test 16 besimple-ai/voice-code-bench"
-    "urgent2024_clean test 128"
-    "voxpopuli_cleaned_aa test 128"
-    "urgent2024 test 128"
-    "monsoon_en_in test 128 VoiceArena/Monsoon_en_IN_test"
-    "ami_cleaned test 192"
-    "gigaspeech_cleaned test 192"
-    "spgispeech test 192"
-    "earnings22_cleaned_aa_chunked test 96 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-128}"
+BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-16}"
+BATCH_SIZE_ami_cleaned="${BATCH_SIZE_ami_cleaned:-192}"
+BATCH_SIZE_gigaspeech_cleaned="${BATCH_SIZE_gigaspeech_cleaned:-192}"
+BATCH_SIZE_spgispeech="${BATCH_SIZE_spgispeech:-192}"
+BATCH_SIZE_earnings22_cleaned_aa_chunked="${BATCH_SIZE_earnings22_cleaned_aa_chunked:-96}"
+add_batch_sizes || exit 1
 PROFILE="${PROFILE:-wide}"
 case "$PROFILE" in
     standard|wide) ;;

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual TranscribePsy2 evaluation (FLEURS, MCV, MLS). Runs on the
-# leaderboard's NeMo Space hf-audio/open-asr-leaderboard-nemo with this folder's run_eval_ml.py and transcribepsy2.py
+# leaderboard's NeMo image (hf-audio/open-asr-leaderboard-nemo) with this folder's run_eval_ml.py and transcribepsy2.py
 # injected into /app.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 #        HF_TOKEN=hf_... ONLY_LANGUAGES="nl" bash submit_jobs_ml.sh
@@ -10,7 +10,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-nemo}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-nemo:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-nemo); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
@@ -22,10 +22,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Injects this folder's run_eval_ml.py and transcribepsy2.py (USE_LOCAL_SCRIPT=1, the default). Keep it on: the NeMo
-# Space's own run_eval_ml.py neither loads TranscribePsy2-0.6B nor runs beam search.
+# image's own run_eval_ml.py neither loads TranscribePsy2-0.6B nor runs beam search.
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py transcribepsy2.py) || exit 1
 
-# Injects your local normalizer/ package into the job (the default; set USE_LOCAL_NORMALIZER=0 to use the Space's copy).
+# Injects your local normalizer/ package into the job (the default; set USE_LOCAL_NORMALIZER=0 to use the image's copy).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id revision batch_size beam_size" ─────────────────────────
@@ -35,30 +35,13 @@ MODEL_CONFIGS=(
     "qvac/TranscribePsy2-250M-EU-sub c3f5ba66eac916473f9ca74b22cacfc292382200 128 6"
 )
 
+SUPPORTED_LANGUAGES="de es fr it nl pt"
+
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # German, French, Italian, Spanish, Portuguese, Dutch: the languages Parakeet TDT 0.6B v3 (the base model of
 # TranscribePsy2-0.6B) is evaluated on in nemo_asr/submit_jobs_ml.sh, all of them supported by both models. Each entry is
 # a config of ${DATASET_PATH}. All run verbatim (no --clean_mode), like the English sets other than SPGISpeech.
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+use_default_multilingual_datasets
 # Optional: restrict this run to specific datasets and/or languages, matched
 # against the first and second field of each DATASET_CONFIGS entry, e.g.:
 #   ONLY_LANGUAGES="nl" bash <this script>
@@ -96,10 +79,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

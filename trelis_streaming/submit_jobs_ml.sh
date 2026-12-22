@@ -6,7 +6,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-Trelis/open-asr-leaderboard-trelis-streaming}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-trelis-streaming:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-trelis-streaming); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
@@ -28,33 +28,13 @@ MODEL_CONFIGS=(
     "Trelis/streaming-transcription-1 ${BATCH_SIZE:-128} de fr it es pt nl hi vi"
 )
 
+SUPPORTED_LANGUAGES="de es fr hi it nl pt vi"
+
 # ── Datasets/languages: "dataset language" ───────────────────────────────────
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
 # "eslo-telephony fr" and "accueil-ubs fr" use the "chunked" config of their standalone repos;
 # all others are configs of ${DATASET_PATH}.
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs vi"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mcv vi"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "monsoon hi"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
@@ -104,10 +84,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
