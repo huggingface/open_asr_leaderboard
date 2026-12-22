@@ -57,6 +57,7 @@ MODEL_CONFIGS=(
     # "lokutor/conv-2.0              8"
     # "gabsy/gabsy-ear               8"
     # "oruk/oruk-flagship            1"
+    # "murf/finch-global-1.0          5"
 )
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
@@ -167,6 +168,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
             -e META_STREAMING_PACE="${META_STREAMING_PACE:-}" \
             -e MISTRAL_API_KEY="${MISTRAL_API_KEY:-}" -e MISTRAL_API_URL="${MISTRAL_API_URL:-}" \
+            -e MURF_API_KEY="${MURF_API_KEY:-}" -e MURF_API_URL="${MURF_API_URL:-}" \
             -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
