@@ -1,17 +1,16 @@
-FROM nvidia/cuda:12.6.3-devel-ubuntu24.04
+FROM nvidia/cuda:12.6.3-runtime-ubuntu24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
-ENV CUCKOO_REPO_DIR=/app/cohere-transcribe-2-cuckoo
-ENV PYTHONPATH=/app:/app/cohere-transcribe-2-cuckoo
+ENV CUCKOO_SDK_DIR=/opt/cuckoo
+ENV CUCKOO_LIB_PATH=/opt/cuckoo/lib/libsph_shared.so
+ENV PYTHONPATH=/app:/opt/cuckoo/python
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-pip \
-    python3-dev \
-    cmake \
-    g++ \
-    git \
+    curl \
+    ca-certificates \
     libsndfile1 \
     ffmpeg \
     && rm -rf /var/lib/apt/lists/* \
@@ -19,20 +18,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Build Cohere Transcribe 2.0 Cuckoo native CUDA C++17 batched shared library (sm_75..sm_90 incl. T4, L4, A100, H100/H200)
-# Pinned to immutable v1.1.0 release commit SHA
-ARG CUCKOO_COHERE_SHA=c119a393cf468ae729aa8956c649e0b060c45391
-RUN mkdir -p /app/cohere-transcribe-2-cuckoo \
-    && git -C /app/cohere-transcribe-2-cuckoo init \
-    && git -C /app/cohere-transcribe-2-cuckoo remote add origin https://github.com/Nondual-Observer/cohere-transcribe-2-cuckoo.git \
-    && git -C /app/cohere-transcribe-2-cuckoo fetch --depth 1 origin "${CUCKOO_COHERE_SHA}" \
-    && git -C /app/cohere-transcribe-2-cuckoo checkout --detach FETCH_HEAD \
-    && cmake -S /app/cohere-transcribe-2-cuckoo -B /app/cohere-transcribe-2-cuckoo/build \
-       -DCMAKE_BUILD_TYPE=Release \
-       -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89;90" \
-    && cmake --build /app/cohere-transcribe-2-cuckoo/build --parallel
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
-# Lightweight Open ASR Leaderboard evaluation dependencies (zero PyTorch required for native CUDA C++17)
+# Install prebuilt closed-binary Cuckoo Runtime v0.1.0 CUDA 12.6 SDK (sm_75;80;86;89;90 — T4, A100, L4, H100/H200)
+# Zero C++/CUDA sources, zero nvcc/cmake required at container build time.
+# License: Cuckoo Non-Commercial Research License v1.0 ("No patent license is granted for commercial use.")
+ARG CUCKOO_SDK_URL=https://github.com/Nondual-Observer/cuckoo-runtime/releases/download/v0.1.0/cuckoo-engine-bin-linux-x86_64-cuda.tar.gz
+ARG CUCKOO_SDK_SHA256=60e749d98e40d4e92323285586f89a0823211655cdfc4cdbb1ab53be9bbc0fc1
+RUN mkdir -p /opt/cuckoo \
+    && curl -fsSL "${CUCKOO_SDK_URL}" -o /tmp/cuckoo-sdk.tar.gz \
+    && echo "${CUCKOO_SDK_SHA256}  /tmp/cuckoo-sdk.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/cuckoo-sdk.tar.gz --strip-components=1 -C /opt/cuckoo \
+    && rm -f /tmp/cuckoo-sdk.tar.gz \
+    && test -f /opt/cuckoo/lib/libsph_shared.so \
+    && test -f /opt/cuckoo/python/cuckoo_engine.py \
+    && python3 -B -O /opt/cuckoo/python/cuckoo_engine.py --verify-abi-headers /opt/cuckoo/include/sph/sph_format.h
+
+# Lightweight Open ASR Leaderboard evaluation dependencies (zero PyTorch required)
 RUN pip install --no-cache-dir \
     "numpy>=1.26" \
     "scipy>=1.11" \

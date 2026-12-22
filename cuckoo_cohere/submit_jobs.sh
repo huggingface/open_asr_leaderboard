@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local script to submit HF Jobs for Cohere Transcribe 2.0 Cuckoo (2.15B & Nano 456M, v1.1.0 batched CUDA)
+# Local script to submit HF Jobs for Cohere Transcribe 2.0 Cuckoo (2.15B & Nano 456M, Cuckoo Runtime v0.1.0 SDK)
 # Open ASR Leaderboard evaluation.
 set -uo pipefail
 
@@ -57,7 +57,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "================================================================================"
-    echo "  Evaluating: ${MODEL_ID} @ ${REVISION} (batched CUDA: enc=${ENC_BATCH_SIZE}, dec=${DEC_BATCH_SIZE})"
+    echo "  Evaluating: ${MODEL_ID} @ ${REVISION} (cuckoo-runtime v0.1.0 batched: enc=${ENC_BATCH_SIZE}, dec=${DEC_BATCH_SIZE})"
     echo "================================================================================"
 
     JOB_PIDS=()
@@ -97,7 +97,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 set -euo pipefail
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
-                PYTHONPATH=/app:/app/cohere-transcribe-2-cuckoo python run_eval.py \
+                PYTHONPATH=/app:/opt/cuckoo/python python run_eval.py \
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
                     --backend=cuda \
