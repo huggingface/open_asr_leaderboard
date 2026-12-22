@@ -14,6 +14,7 @@ ML_DATASET_PATH="${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-d
 # Covers all 9 active leaderboard multilingual languages supported by SperoAI/odesa-1-pro
 # (de, fr, it, es, pt, nl, zh, vi, hi).
 DATASET_CONFIGS=(
+    "fleurs ko google/fleurs ko_kr"
     "fleurs de ${ML_DATASET_PATH} fleurs_de"
     "mcv de ${ML_DATASET_PATH} mcv_de"
     "fleurs fr ${ML_DATASET_PATH} fleurs_fr"
