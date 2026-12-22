@@ -28,6 +28,7 @@ MODEL_LANGUAGE_CODES = {
     "hi": "hin",
     "vi": "vie",
     "ur": "urd",
+    "ne": "npi",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -248,10 +249,10 @@ def main(args):
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
 
+    from normalizer.fleurs import reference_column
+    ref_column = reference_column(args.dataset, CONFIG_NAME)
+
     def benchmark(batch, min_new_tokens=None):
-        # Direct google/fleurs uses `transcription`, unlike leaderboard mirrors.
-        if "text" not in batch and "transcription" in batch:
-            batch["text"] = batch["transcription"]
         audios = [audio["array"] for audio in batch["audio"]]
         minibatch_size = len(audios)
         sampling_rate = batch["audio"][0]["sampling_rate"]
@@ -460,7 +461,7 @@ def main(args):
             # and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = batch["text"]  # raw; normalization applied at scoring time
+            batch["references"] = batch[ref_column]  # raw; normalization applied at scoring time
 
         return batch
 

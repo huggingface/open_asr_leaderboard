@@ -269,3 +269,18 @@ vcb_grade() {
     done
     return "$failed"
 }
+
+# Set CONFIG_NAME and override JOB_DATASET only for direct FLEURS configs.
+# The caller initializes JOB_DATASET to its usual multilingual dataset.
+set_ml_config() {
+    local config=""
+    if [[ "$1" == fleurs ]]; then
+        config=$(python "${SUBMIT_UTILS_REPO_ROOT}/normalizer/fleurs.py" "$2") || return 1
+    fi
+    if [[ -n "$config" ]]; then
+        JOB_DATASET="google/fleurs"
+        CONFIG_NAME="$config"
+    else
+        CONFIG_NAME="${1}_${2}"
+    fi
+}
