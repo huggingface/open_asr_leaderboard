@@ -84,15 +84,12 @@ echo "==========================================================================
 for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
     read -r DATASET LANGUAGE <<< "$cfg"
     JOB_DATASET="${DATASET_PATH}"
-    CONFIG_NAME="${DATASET}_${LANGUAGE}"
+    set_ml_config "$DATASET" "$LANGUAGE" || exit 1
     if [[ "$DATASET" == "monsoon" ]]; then
         JOB_DATASET="${MONSOON_DATASET_PATH}"
         CONFIG_NAME=""
     elif [[ "$LANGUAGE" == "hy" ]]; then
         JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-    elif [[ "$LANGUAGE" == "ur" ]]; then
-        JOB_DATASET="google/fleurs"
-        CONFIG_NAME="ur_pk"
     fi
     echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME:-(none)} language=${LANGUAGE} batch_size=${BATCH_SIZE}"
 

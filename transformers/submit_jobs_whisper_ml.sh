@@ -34,8 +34,8 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur"
-    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur tr pl"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur tr pl"
     "vinai/PhoWhisper-large             64 vi"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer
@@ -66,6 +66,9 @@ DATASET_CONFIGS=(
     "fleurs es"
     "fleurs pt"
     "fleurs nl"
+    "fleurs tr"
+    "fleurs pl"
+    "mls pl"
     "fleurs vi"
     "fleurs hy"
     "fleurs ur"
@@ -135,12 +138,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-            if [[ "$LANGUAGE" == "ur" ]]; then
-                JOB_DATASET="google/fleurs"
-                CONFIG_NAME="ur_pk"
-            else
-                CONFIG_NAME="${DATASET}_${LANGUAGE}"
-            fi
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
