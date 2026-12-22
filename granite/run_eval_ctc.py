@@ -39,7 +39,9 @@ from tqdm import tqdm
 import evaluate
 
 from datasets import IterableDataset
+from huggingface_hub import snapshot_download
 from normalizer import data_utils
+from normalizer import voice_code_bench
 from transformers import AutoModel, AutoProcessor
 
 wer_metric = evaluate.load("wer")
@@ -164,13 +166,17 @@ def prefetch_inputs(processor, audios, batch_size, device, frame_bucket, pad_las
 
 
 def main(args):
+    is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     device = torch.device(f"cuda:{args.device}" if (torch.cuda.is_available() and args.device >= 0) else "cpu")
     model = load_model(args.model_id, device, revision=args.revision,
                        compile_scope=args.compile_scope)
     print(f"Model size: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B parameters")
-    processor = AutoProcessor.from_pretrained(
-        args.model_id, trust_remote_code=True, revision=args.revision
-    )
+    # Loaded from the pinned snapshot: transformers 4.57's AutoProcessor looks up its
+    # config files without `revision`, so it would read the repo's main branch.
+    processor_source = args.model_id
+    if args.revision is not None and not os.path.isdir(args.model_id):
+        processor_source = snapshot_download(args.model_id, revision=args.revision)
+    processor = AutoProcessor.from_pretrained(processor_source, trust_remote_code=True)
     is_cuda = device.type == "cuda"
 
     # --- Gather the whole corpus up front (decode / I/O OUTSIDE the timer) ---
@@ -186,15 +192,19 @@ def main(args):
             dataset = dataset.take(args.max_eval_samples)
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
-    dataset = data_utils.prepare_data(dataset)
+    dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
 
     # Chunked datasets give every chunk of a session the *session* transcript as
     # its reference, so per-chunk scoring is meaningless: the chunk ids are kept
     # alongside each row and the predictions are merged per session before WER.
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
+    metadata_keys = (
+        voice_code_bench.MANIFEST_KEYS if is_vcb
+        else data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+    )
 
     audios, durations, references = [], [], []
-    chunk_metadata = {key: [] for key in data_utils.CHUNK_METADATA_KEYS} if is_chunked else {}
+    chunk_metadata = {key: [] for key in metadata_keys}
     for sample in tqdm(iter(dataset), desc="Loading samples..."):
         arr = sample["audio"]["array"]
         audios.append(arr)
@@ -221,21 +231,27 @@ def main(args):
             preds.extend(processor.batch_decode(output.preds[:n_real]))
         return preds
 
-    # --- Warmup (untimed): one batch per distinct compiled shape ---
-    # Compile is per-shape, so warming a fixed number of batches would leave later
-    # buckets to compile inside the timed loop.
-    seen = set()
-    warm = []
-    for i in range(0, len(audios), args.batch_size):
-        chunk = audios[i:i + args.batch_size]
-        # Same T' featurize() will produce for this batch in the timed loop.
-        key = bucketed_frames(processor, max(len(a) for a in chunk), args.frame_bucket)
-        if key not in seen:
-            seen.add(key)
-            if len(chunk) < args.batch_size:
-                chunk = chunk + [np.zeros(1, dtype=np.float32)] * (args.batch_size - len(chunk))
-            warm.append(chunk)
-    print(f"Compile warmup: {len(warm)} distinct shape(s) (this is slow, once each)...")
+    # --- Warmup (untimed): one silent batch per frame bucket up to --warmup_max_s ---
+    # Compile is per-shape, so every bucket a deployed system would serve is compiled
+    # here, as it would be at startup. The shapes come from --warmup_max_s and the
+    # bucket size, never from the evaluation data; batches longer than that compile
+    # inside the timed loop.
+    samples_per_bucket = args.frame_bucket * processor.stack_factor * processor.hop_length
+    num_buckets = -(-int(args.warmup_max_s * 16000) // samples_per_bucket)
+    warm = [
+        [np.zeros(k * samples_per_bucket, dtype=np.float32)] * args.batch_size
+        for k in range(1, num_buckets + 1)
+    ]
+    max_warm_frames = num_buckets * args.frame_bucket
+    n_unwarmed = sum(
+        bucketed_frames(processor, max(len(a) for a in audios[i:i + args.batch_size]), args.frame_bucket)
+        > max_warm_frames
+        for i in range(0, len(audios), args.batch_size)
+    )
+    if n_unwarmed:
+        print(f"{n_unwarmed} batch(es) longer than --warmup_max_s={args.warmup_max_s}: "
+              "they compile inside the timed loop.")
+    print(f"Compile warmup: {len(warm)} bucket(s) up to {args.warmup_max_s} s (this is slow, once each)...")
     t0 = time.time()
     # Must warm under inference_mode and through prefetch_inputs, matching the
     # timed loop: dynamo guards on the input tensors' dispatch key set, and a
@@ -270,9 +286,14 @@ def main(args):
         args.dataset_path, args.dataset, args.split,
         audio_length=durations,
         transcription_time=[avg_time] * len(audios),
-        extra_fields=chunk_metadata if is_chunked else None,
+        extra_fields=chunk_metadata,
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
+
+    if is_vcb:
+        # The WER comes from score_results with the other datasets, the CTEM from the grading job.
+        print("RTFx:", round(sum(durations) / total_time, 2))
+        return
 
     if is_chunked:
         # Concatenate each session's chunk predictions (in chunk order) and score
@@ -305,6 +326,10 @@ if __name__ == "__main__":
                         help="Pad stacked frame lengths up to a multiple of this so the "
                              "compiled encoder sees few distinct shapes. Sweep-optimal "
                              "default: 32.")
+    parser.add_argument("--warmup_max_s", type=float, default=40.0,
+                        help="Longest audio (seconds) the untimed warmup compiles for: one "
+                             "silent batch per frame bucket up to this length, independent "
+                             "of the evaluation data.")
     parser.add_argument("--compile_scope", choices=["layers", "encoder", "none"], default="layers",
                         help="What to torch.compile: each conformer block (fast compile, "
                              "one graph shared by all blocks), the whole encoder (slowest "

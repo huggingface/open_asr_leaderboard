@@ -13,6 +13,8 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 SPACE="${SPACE:-hf-audio/open-asr-leaderboard-nemo}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
@@ -31,6 +33,8 @@ MODEL_CONFIGS=(
     "nvidia/parakeet-tdt-0.6b-v3      64 de fr it es pt nl"
     "nvidia/canary-1b-v2              64 de fr it es pt nl"
     "nvidia/stt_hy_fastconformer_hybrid_large_pc 64 hy"
+    "davitlive5/Lapillus-v2           64 hy"
+    "qvac/TranscribePsy-250M-EU-sub   64 de fr it es pt nl"
 )
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
@@ -54,6 +58,8 @@ DATASET_CONFIGS=(
     "mls it"
     "mls pt"
     "mls nl"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 
 # Optional: restrict this run to specific datasets and/or languages, matched
@@ -67,6 +73,9 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
     read -r MODEL_ID BATCH_SIZE MODEL_LANGUAGES <<< "$model_cfg"
     # Sanitize model ID for use as a folder name (e.g. "nvidia/parakeet" -> "nvidia-parakeet")
     MODEL_FOLDER="${MODEL_ID//\//-}"
+    # Pin the checkpoint (commit sha) of models evaluated with their model card's decoding.
+    REVISION_ARG=""
+    [[ "$MODEL_ID" == "davitlive5/Lapillus-v2" ]] && REVISION_ARG="--revision=b6e8646f874534ad2f6b43878031e743744afd61"
 
     MODEL_DATASET_CONFIGS=()
     for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -89,6 +98,16 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${DATASET_PATH}"
         [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
+        if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
@@ -105,7 +124,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_ml.py \
-                    --model_id=${MODEL_ID} \
+                    --model_id=${MODEL_ID} ${REVISION_ARG} \
                     --dataset=${JOB_DATASET} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \

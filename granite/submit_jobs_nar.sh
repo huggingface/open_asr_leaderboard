@@ -39,18 +39,19 @@ DATASET_CONFIGS=(
     "gigaspeech_cleaned test 512"
     "voxpopuli_cleaned_aa test 256"
     "earnings22_cleaned_aa_chunked test 256 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "librispeech test.clean 512"
-    "librispeech test.other 512"
     "spgispeech test 512"
     "urgent2024 test 512"
     "urgent2024_clean test 512"
     "monsoon_en_in test 512 VoiceArena/Monsoon_en_IN_test"
+    # Recordings of 35-123 s (the others are shorter than 30 s), passed whole to the model, so a smaller batch.
+    "voice_code_bench test 32 besimple-ai/voice-code-bench"
 )
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry e.g.:
 #   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="librispeech spgispeech" bash <this script>
+#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
 filter_only_datasets || exit 1
+vcb_init
 
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
@@ -71,6 +72,10 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             DATASET_PATH="$DEFAULT_DATASET_PATH"
             DATASET_CONFIG="$DATASET"
         fi
+        vcb_dataset_config
+        EXTRA_ARGS=""
+        # run_eval_nar.py streams by default; VoiceCodeBench has to be downloaded.
+        [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]] && EXTRA_ARGS="--no-streaming"
 
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${BATCH_SIZE}"
 
@@ -98,6 +103,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
                     --split=${SPLIT} \
                     --device=0 \
                     --batch_size=${BATCH_SIZE} \
+                    ${EXTRA_ARGS} \
                     --max_eval_samples=-1 &&
                 mkdir -p /results/${MODEL_FOLDER} &&
                 cp results/*.jsonl /results/${MODEL_FOLDER}/
@@ -124,4 +130,8 @@ from normalizer.eval_utils import score_results
 score_results('${RUN_RESULTS}', '${MODEL_ID}')
 "
 
+    vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 done
+
+# VoiceCodeBench CTEM, if it was evaluated: one grading job per model, then CTEM and WER are printed.
+vcb_grade

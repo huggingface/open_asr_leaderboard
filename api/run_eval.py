@@ -10,6 +10,7 @@ from tqdm import tqdm
 from kaldialign import batch_error_rate
 from dotenv import load_dotenv
 from normalizer import data_utils
+from normalizer import voice_code_bench
 import concurrent.futures
 from providers import get_provider, PermanentError
 
@@ -107,11 +108,17 @@ def transcribe_dataset(
     max_samples=None,
     max_workers=4,
     prompt=None,
+    streaming=False,
 ):
     is_chunked = data_utils.is_chunked_dataset(dataset_path)
+    is_vcb = voice_code_bench.is_voice_code_bench(dataset_path)
+    metadata_keys = (
+        voice_code_bench.MANIFEST_KEYS if is_vcb
+        else data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+    )
 
     if use_url:
-        if is_chunked:
+        if is_chunked or is_vcb:
             raise ValueError(
                 f"{dataset_path} is a chunked dataset whose audio is not referenced by "
                 "the rows API, run without --use_url."
@@ -126,10 +133,10 @@ def transcribe_dataset(
                 dataset_path=dataset_path,
                 dataset=dataset,
                 split=split,
-                streaming=False,
+                streaming=streaming,
             )
         )
-        ds = data_utils.prepare_data(ds)
+        ds = data_utils.prepare_data(ds, normalize_text=not is_vcb)
         if max_samples:
             ds = ds.take(max_samples)
 
@@ -139,8 +146,7 @@ def transcribe_dataset(
         "audio_length_s": [],
         "transcription_time_s": [],
     }
-    if is_chunked:
-        results.update({key: [] for key in data_utils.CHUNK_METADATA_KEYS})
+    results.update({key: [] for key in metadata_keys})
 
     print(f"Transcribing with model: {model_name}")
 
@@ -184,11 +190,7 @@ def transcribe_dataset(
                     os.unlink(tmp_path)
 
         transcription_time = time.time() - start
-        chunk_metadata = (
-            {key: sample[key] for key in data_utils.CHUNK_METADATA_KEYS}
-            if is_chunked
-            else {}
-        )
+        chunk_metadata = {key: sample[key] for key in metadata_keys}
         return (
             reference,
             transcription,
@@ -229,12 +231,15 @@ def transcribe_dataset(
         split,
         audio_length=results["audio_length_s"],
         transcription_time=results["transcription_time_s"],
-        extra_fields={key: results[key] for key in data_utils.CHUNK_METADATA_KEYS}
-        if is_chunked
-        else None,
+        extra_fields={key: results[key] for key in metadata_keys},
     )
 
     print("Results saved at path:", manifest_path)
+
+    if is_vcb:
+        # The WER comes from score_results with the other datasets, the CTEM from the grading job.
+        print("RTFx:", round(sum(results["audio_length_s"]) / sum(results["transcription_time_s"]), 2))
+        return
 
     if is_chunked:
         sessions = data_utils.merge_chunked_manifest(
@@ -286,6 +291,12 @@ if __name__ == "__main__":
         default=None,
         help="Optional prompt to pass to the provider (e.g., 'Output must be in lexical format.')",
     )
+    parser.add_argument(
+        "--streaming",
+        action="store_true",
+        help="Stream the dataset instead of loading it in full. Needed for long-form "
+        "recordings (up to about an hour), which overflow an Arrow block otherwise.",
+    )
 
     args = parser.parse_args()
 
@@ -298,4 +309,5 @@ if __name__ == "__main__":
         max_samples=args.max_samples,
         max_workers=args.max_workers,
         prompt=args.prompt,
+        streaming=args.streaming,
     )

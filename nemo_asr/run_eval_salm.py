@@ -9,6 +9,7 @@ import lhotse
 
 from tqdm import tqdm
 from normalizer import data_utils
+from normalizer import voice_code_bench
 import numpy as np
 
 from nemo.collections.asr.models import ASRModel
@@ -20,9 +21,6 @@ from omegaconf import OmegaConf
 from pathlib import Path
 from transformers import GenerationConfig
 
-
-
-wer_metric = evaluate.load("wer")
 
 
 class ToAudio(torch.utils.data.Dataset):
@@ -67,6 +65,33 @@ def transcribe(model, dloader) -> list[str]:
     return hyps
 
 
+def chunk_audio_files(audio_files, chunk_length_s):
+    """Split recordings into fixed-size chunks and return paths plus group sizes."""
+    chunk_paths = []
+    chunks_per_file = []
+    for audio_path in audio_files:
+        audio, sample_rate = soundfile.read(audio_path, dtype="float32")
+        chunk_samples = int(chunk_length_s * sample_rate)
+        file_chunk_paths = []
+        for index, start in enumerate(range(0, len(audio), chunk_samples)):
+            chunk_path = f"{audio_path}.chunk-{index:05d}.wav"
+            if not os.path.exists(chunk_path):
+                soundfile.write(chunk_path, audio[start : start + chunk_samples], sample_rate)
+            file_chunk_paths.append(chunk_path)
+        chunk_paths.extend(file_chunk_paths)
+        chunks_per_file.append(len(file_chunk_paths))
+    return chunk_paths, chunks_per_file
+
+
+def merge_chunk_transcriptions(transcriptions, chunks_per_file):
+    merged = []
+    offset = 0
+    for count in chunks_per_file:
+        merged.append(" ".join(transcriptions[offset : offset + count]))
+        offset += count
+    return merged
+
+
 def parse_hyp(answer: torch.Tensor, eos_tokens):
     end = (answer == torch.isin(answer, eos_tokens)).nonzero(as_tuple=True)[0]
     if end.numel() == 0:
@@ -92,7 +117,12 @@ def main(args):
     model = SALM.from_pretrained(args.model_id).eval().to(torch.bfloat16).to(device)
     print(f"Model size: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B parameters")
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
+    is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
+    metadata_keys = (
+        voice_code_bench.MANIFEST_KEYS if is_vcb
+        else data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+    )
 
     dataset = data_utils.load_data(args)
 
@@ -150,7 +180,7 @@ def main(args):
         print(f"Subsampling dataset to first {args.max_eval_samples} samples !")
         dataset = dataset.take(args.max_eval_samples)
 
-    dataset = data_utils.prepare_data(dataset)
+    dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
 
     # prepraing the offline dataset
     dataset = dataset.map(download_audio_files, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
@@ -163,8 +193,7 @@ def main(args):
         "durations": [],
         "references": [],
     }
-    if is_chunked:
-        all_data.update({key: [] for key in data_utils.CHUNK_METADATA_KEYS})
+    all_data.update({key: [] for key in metadata_keys})
 
     data_itr = iter(dataset)
     for data in tqdm(data_itr, desc="Downloading Samples"):
@@ -180,14 +209,26 @@ def main(args):
     total_time = 0
     for _ in range(2): # warmup once and calculate rtf
         if _ == 0:
-            audio_files = all_data["audio_filepaths"][:args.batch_size * 4] # warmup with 4 batches
+            audio_files = all_data["audio_filepaths"][:1]
         else:
             audio_files = all_data["audio_filepaths"]
-        dloader = setup_dloader(audio_files=audio_files, batch_size=args.batch_size, num_workers=1)
+        if args.longform:
+            inference_files, chunks_per_file = chunk_audio_files(audio_files, args.chunk_length_s)
+            if _ == 0:
+                # One fixed-size chunk is sufficient to initialize the model;
+                # the complete recording is processed in the timed pass below.
+                inference_files = inference_files[:1]
+                chunks_per_file = [1]
+        else:
+            inference_files = audio_files
+            chunks_per_file = None
+        dloader = setup_dloader(audio_files=inference_files, batch_size=args.batch_size, num_workers=1)
         with torch.inference_mode():
             start_time = time.time()
             transcriptions = transcribe(model, dloader)
             end_time = time.time()
+        if chunks_per_file is not None:
+            transcriptions = merge_chunk_transcriptions(transcriptions, chunks_per_file)
         if _ == 1:
             total_time += end_time - start_time
     total_time = total_time
@@ -209,12 +250,16 @@ def main(args):
         audio_length=all_data["durations"],
         transcription_time=[avg_time] * len(all_data["audio_filepaths"]),
         audio_filepaths=all_data["original_audio_filepaths"],
-        extra_fields={key: all_data[key] for key in data_utils.CHUNK_METADATA_KEYS}
-        if is_chunked
-        else None,
+        extra_fields={key: all_data[key] for key in metadata_keys},
     )
 
     print("Results saved at path:", os.path.abspath(manifest_path))
+
+    if is_vcb:
+        print("RTFX:", round(sum(all_data["durations"]) / total_time, 2))
+        print("Score CTEM with python -m normalizer.voice_code_bench --manifest", manifest_path,
+              "--verifier-cache results/voice_code_bench.qwen27b-verifier-cache.json --verifier-mode live-fill")
+        return
 
     if is_chunked:
         sessions = data_utils.merge_chunked_manifest(
@@ -225,6 +270,7 @@ def main(args):
     else:
         references = all_data["references"]
 
+    wer_metric = evaluate.load("wer")
     norm_refs = [data_utils.normalizer(r) for r in references]
     norm_preds = [data_utils.normalizer(p) for p in predictions]
     wer = wer_metric.compute(references=norm_refs, predictions=norm_preds)
@@ -246,6 +292,12 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         '--dataset_path', type=str, default='hf-audio/open-asr-leaderboard', help='Dataset path. By default, it is `hf-audio/open-asr-leaderboard`'
+    )
+    parser.add_argument(
+        '--dataset_revision', type=str, default=None, help='Optional immutable dataset revision used for reproducible evaluations.'
+    )
+    parser.add_argument(
+        '--data_files', type=str, default=None, help='Optional local Parquet glob supplied by an HF Jobs dataset mount.'
     )
     parser.add_argument(
         "--dataset",
@@ -276,6 +328,17 @@ if __name__ == "__main__":
         help="Number of samples to be evaluated. Put a lower number e.g. 64 for testing this script.",
     )
     parser.add_argument(
+        "--longform",
+        action="store_true",
+        help="Split long recordings into chunks and concatenate their transcriptions.",
+    )
+    parser.add_argument(
+        "--chunk_length_s",
+        type=float,
+        default=30,
+        help="Chunk length used with --longform.",
+    )
+    parser.add_argument(
         "--streaming",
         action="store_true",
         help="Stream the dataset lazily over the network instead of downloading it in full before the evaluation. Off by default for reproducible benchmark timings.",
@@ -287,5 +350,7 @@ if __name__ == "__main__":
         help="Root directory for caching audio files. Defaults to 'audio_cache' in current directory.",
     )
     args = parser.parse_args()
+    if args.chunk_length_s <= 0:
+        parser.error("--chunk_length_s must be positive")
 
     main(args)

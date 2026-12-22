@@ -25,10 +25,15 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 # job (so normalizer changes take effect without updating the HF Space).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-# ── Models (comment / uncomment to select) ──────────────────────────────────
+# ── Models: "model_id revision" (revision pinned to a commit SHA; comment / uncomment to select) ─────────
 MODEL_IDs=(
-    "Qwen/Qwen3-ASR-0.6B-hf"
-    "Qwen/Qwen3-ASR-1.7B-hf"
+    "Qwen/Qwen3-ASR-0.6B-hf 7f1569a48a89f3e3f4dc3a5c9d28bddd903bc76c"
+    "Qwen/Qwen3-ASR-1.7B-hf bcd2b5b7f32b480ab5790554cfa8347f246a14f3"
+    "Musci-research/Musci-ASR-qwen-1019-hf 90caacb67144e9f105dc1b66964789ae803b6b29"
+    "oruk/orukqwen-asr-1.7b 2c150c1c228192051150392ed52893c67484fa62"
+    "oruk/oruk-fourier-2b f6380e78e53e25c29f011548dcb86fee7548e10a"
+    "AISpeech/aispeech-ASR-1206-hf 39b01beffffe49f1c86a214d0d05341d6fbb903a"
+    "SperoAI/odesa-1-mini ccc89bf1a71db2c3f97f521a0a2b59862a6b71a7"
 )
 
 # ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
@@ -40,26 +45,28 @@ DATASET_CONFIGS=(
     "gigaspeech_cleaned test 256"
     "voxpopuli_cleaned_aa test 256"
     "earnings22_cleaned_aa_chunked test 256 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "librispeech test.clean 256"
-    "librispeech test.other 256"
     "spgispeech test 256"
     "urgent2024 test 256"
     "urgent2024_clean test 256"
     "monsoon_en_in test 256 VoiceArena/Monsoon_en_IN_test"
+    # Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
+    "voice_code_bench test 64 besimple-ai/voice-code-bench"
 )
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:
 #   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="librispeech spgispeech" bash <this script>
+#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
 filter_only_datasets || exit 1
+vcb_init
 
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
-for MODEL_ID in "${MODEL_IDs[@]}"; do
+for MODEL_CFG in "${MODEL_IDs[@]}"; do
+    read -r MODEL_ID MODEL_REVISION <<< "$MODEL_CFG"
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "████████████████████████████████████████████████████████████████████████████████"
-    echo "  Evaluating: ${MODEL_ID}"
+    echo "  Evaluating: ${MODEL_ID}@${MODEL_REVISION:0:7}"
     echo "████████████████████████████████████████████████████████████████████████████████"
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -72,12 +79,22 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
             DATASET_PATH="$DEFAULT_DATASET_PATH"
             DATASET_CONFIG="$DATASET"
         fi
+        vcb_dataset_config
         if [[ -z "${EFFECTIVE_BATCH_SIZE}" ]]; then
             echo "ERROR: batch_size missing for '${DATASET} ${SPLIT}' in DATASET_CONFIGS" >&2
             exit 1
         fi
+        # oruk/oruk-fourier-2b and AISpeech/aispeech-ASR-1206-hf use num_beams=3 in generation_config.json
+        # (3x audio encoder batch expansion); cap batch_size at 64 to fit comfortably on H200.
+        if [[ ("${MODEL_ID}" == "oruk/oruk-fourier-2b" || "${MODEL_ID}" == "AISpeech/aispeech-ASR-1206-hf") && "${EFFECTIVE_BATCH_SIZE}" -gt 64 ]]; then
+            EFFECTIVE_BATCH_SIZE=64
+        fi
+        # VoiceCodeBench clips run 35-123 s, so batch 64 runs out of GPU memory with beam search; use 16.
+        if [[ ("${MODEL_ID}" == "oruk/oruk-fourier-2b" || "${MODEL_ID}" == "AISpeech/aispeech-ASR-1206-hf") && "${DATASET_PATH}" == "${VCB_DATASET_PATH}" && "${EFFECTIVE_BATCH_SIZE}" -gt 16 ]]; then
+            EFFECTIVE_BATCH_SIZE=16
+        fi
 
-        echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${EFFECTIVE_BATCH_SIZE}"
+        echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${EFFECTIVE_BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -94,6 +111,7 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval.py \
                     --model_id=${MODEL_ID} \
+                    --revision=${MODEL_REVISION} \
                     --dataset_path=${DATASET_PATH} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
@@ -126,4 +144,8 @@ from normalizer.eval_utils import score_results
 score_results('${RUN_RESULTS}', '${MODEL_ID}')
 "
 
+    vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 done
+
+# VoiceCodeBench CTEM, if it was evaluated: one grading job per model, then CTEM and WER are printed.
+vcb_grade
