@@ -9,7 +9,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-nemo}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-nemo:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-nemo); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_longform}"      # HF bucket repo for saving results
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
@@ -45,9 +45,6 @@ DATASET_CONFIGS=(
     "bezzam/coraal ROC"
     "bezzam/coraal VLD"
 )
-# Optional: restrict this run to specific datasets, matched against the second
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="earnings21 earnings22" bash <this script>
 filter_only_datasets 2 || exit 1
 
 
@@ -76,7 +73,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             --secrets HF_TOKEN="$HF_TOKEN" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

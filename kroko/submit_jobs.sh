@@ -15,7 +15,7 @@ for arg in "$@"; do
     esac
 done
 
-SPACE="hf-audio/Kroko-ASR-XL-EN-Offline-Eval"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/kroko-asr-xl-en-offline-eval:20261222}"    # pinned container image; override with IMAGE=...
 MODEL_ID="Banafo/Kroko-ASR-XL-EN-Offline"
 MODEL_REVISION="8c1fb9b89831c6cd9f63d0295f2ccb2be6da2964"
 if (( VCB )); then
@@ -42,7 +42,7 @@ if (( VCB )); then
     MODEL_FOLDER="${MODEL_ID//\//-}"
     DATASET_CONFIGS=("voice_code_bench test besimple-ai/voice-code-bench")
     vcb_init
-    hf jobs run "${options[@]}" -- "hf.co/spaces/${SPACE}" bash -euo pipefail -c "
+    hf jobs run "${options[@]}" -- "$IMAGE" bash -euo pipefail -c "
 mkdir -p /tmp/work && cd /tmp/work
 python /app/run_eval.py --model-id ${MODEL_ID} --model-revision ${MODEL_REVISION} \\
     --report-name ${MODEL_ID} --model-family zipformer \\
@@ -63,7 +63,7 @@ fi
 
 # HF Jobs uses the latest build of this Space. The reference build used
 # revision d787a9ea470a22ab9a520efc42c4ea534060f204 and loads fast-gpu-asr/.
-hf jobs run "${options[@]}" -- "hf.co/spaces/${SPACE}" python /app/evaluate.py \
+hf jobs run "${options[@]}" -- "$IMAGE" python /app/evaluate.py \
     --model-id "$MODEL_ID" --model-revision "$MODEL_REVISION" \
     --output-dir "/results/runs/${RUN_ID}" --mode full \
     --batch-size 256 --workers 3 --beam 6 --precision fp16 \

@@ -9,7 +9,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-fluid-speech}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-fluid-speech:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-fluid-speech); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
@@ -57,10 +57,6 @@ DATASET_CONFIGS=(
     "eslo-telephony fr"
     "accueil-ubs fr"
 )
-# Optional: restrict this run to specific datasets and/or languages, matched
-# against the first and second field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_LANGUAGES="nl" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="nl de" bash <this script>
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
@@ -98,7 +94,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             --secrets HF_TOKEN="$HF_TOKEN" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

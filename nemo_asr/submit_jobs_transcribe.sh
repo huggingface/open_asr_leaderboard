@@ -7,7 +7,6 @@ set -Eeuo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/submit_jobs_transcribe_common.sh"
 
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 SHORTFORM_CONCURRENCY="${SHORTFORM_CONCURRENCY:-192}"
 SHORTFORM_WARMUP_SAMPLES="${SHORTFORM_WARMUP_SAMPLES:-192}"
 # VoiceCodeBench recordings are 35-123 s long; the server takes them whole (audio limit 120 s+ per prompt in

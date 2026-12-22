@@ -9,7 +9,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 
 set -euo pipefail
 
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-moss-transcribe-diarize}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-moss-transcribe-diarize:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-moss-transcribe-diarize); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
@@ -56,10 +56,6 @@ if [[ -n "${DATASETS:-}" ]]; then
     done
 fi
 
-# Optional: restrict this run to specific datasets and/or languages, matched
-# against the first and second field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_LANGUAGES="nl" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="nl de" bash <this script>
 filter_only_datasets_languages || exit 1
 
 if [[ -z "${HF_TOKEN:-}" ]]; then
@@ -107,7 +103,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
             --env HF_AUDIO_DECODER_BACKEND=soundfile \
             "${NAMESPACE_ARGS[@]}" \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 set -euo pipefail
                 ${LOCAL_NORMALIZER_INJECT}

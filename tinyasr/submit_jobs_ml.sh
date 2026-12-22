@@ -9,7 +9,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ───────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-tinyasr}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-tinyasr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-tinyasr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
@@ -60,9 +60,6 @@ DATASET_CONFIGS=(
     "monsoon hi"
 )
 
-# Optional: restrict this run to specific datasets and/or languages, e.g.:
-#   ONLY_LANGUAGES="nl" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="nl de" bash <this script>
 filter_only_datasets_languages || exit 1
 
 job_log() { if [[ -n "${JOB_LOG_DIR:-}" ]]; then echo "${JOB_LOG_DIR}/$1.log"; else echo /dev/null; fi; }
@@ -105,7 +102,7 @@ for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
         --secrets HF_TOKEN \
         ${NAMESPACE_ARG} \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        "hf.co/spaces/${SPACE}" \
+        "$IMAGE" \
         bash -c "
             ${LOCAL_NORMALIZER_INJECT}
             ${LOCAL_SCRIPT_INJECT}

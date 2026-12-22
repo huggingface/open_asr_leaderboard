@@ -12,7 +12,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 
 # ── Configuration ────────────────────────────────────────────────────────────
 # Duplicate of the omniASR (fairseq2 / omnilingual-asr) Space, with this folder's run_eval_ml.py.
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-omniasr}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-omniasr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-omniasr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
@@ -41,10 +41,6 @@ DATASET_CONFIGS=(
     "mcv hy"
 )
 
-# Optional: restrict this run to specific datasets and/or languages, matched
-# against the first and second field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_LANGUAGES="nl" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="nl de" bash <this script>
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
@@ -84,7 +80,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             --secrets HF_TOKEN="$HF_TOKEN" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

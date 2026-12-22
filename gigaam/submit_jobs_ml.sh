@@ -6,9 +6,9 @@ REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 source "$REPO_ROOT/scripts/submit_utils.sh"
 
 # HF Jobs configuration
-DEFAULT_SPACE=hf-audio/open-asr-leaderboard-transformers
-SPACE="${SPACE:-$DEFAULT_SPACE}"
-if [[ $SPACE == "$DEFAULT_SPACE" ]]; then
+DEFAULT_IMAGE=cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222  # pinned container image
+IMAGE="${IMAGE:-$DEFAULT_IMAGE}"
+if [[ $IMAGE == "$DEFAULT_IMAGE" ]]; then
     USE_LOCAL_SCRIPT=1  # The shared image ships the generic Transformers runner.
 fi
 : "${RESULTS_BUCKET:?Set RESULTS_BUCKET to a writable HF bucket}"
@@ -60,7 +60,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
     fi
     hf jobs run --flavor "$FLAVOR" --timeout "$JOB_TIMEOUT" --secrets HF_TOKEN "${NAMESPACE_ARGS[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results:rw" \
-        "hf.co/spaces/${SPACE}" \
+        "$IMAGE" \
         bash -c "set -euo pipefail; $JOB_COMMAND" bash run_eval_ml.py "$MODEL_FOLDER" --model_id "$MODEL_ID" --revision "$REVISION" --dtype bfloat16 \
         --dataset "$dataset" --dataset_revision "$DATASET_REVISION" \
         --config_name "$config_name" --language "$language" --batch_size "$BATCH_SIZE" &

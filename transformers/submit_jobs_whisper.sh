@@ -10,7 +10,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 # ── Configuration ────────────────────────────────────────────────────────────
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"      # HF bucket repo for saving results
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -41,25 +40,8 @@ MODEL_CONFIGS=(
     # "distil-whisper/distil-large-v3   64"
 )
 
-# ── Datasets: "name split [dataset_path]" (comment / uncomment to select) ─────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 filter_only_datasets || exit 1
 vcb_init
 

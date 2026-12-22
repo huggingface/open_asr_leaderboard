@@ -8,22 +8,30 @@ set -Eeuo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/submit_jobs_common.sh"
 
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+# Transcription mode (prompt_style): clean mode for SPGISpeech's non-verbatim references, verbatim_latin for Voice
+# Arena Monsoon's romanized references, verbatim for the rest.
+CLEAN_MODE_DATASETS="spgispeech"
+VERBATIM_LATIN_DATASETS="monsoon_en_in"
 
-# ── Datasets: "label dataset_path config split prompt_style" ─────────────────
-# Transcription mode (prompt_style): "clean" for SPGISpeech's non-verbatim references,
-# "verbatim_latin" for Voice Arena Monsoon's romanized references, "verbatim" for the rest.
-DATASET_CONFIGS=(
-    "ami_cleaned ${DEFAULT_DATASET_PATH} ami_cleaned test verbatim"
-    "gigaspeech_cleaned ${DEFAULT_DATASET_PATH} gigaspeech_cleaned test verbatim"
-    "voxpopuli_cleaned_aa ${DEFAULT_DATASET_PATH} voxpopuli_cleaned_aa test verbatim"
-    "earnings22_cleaned_aa_chunked ArtificialAnalysis/Earnings22-Cleaned-AA-chunked - test verbatim"
-    "spgispeech ${DEFAULT_DATASET_PATH} spgispeech test clean"
-    "urgent2024 ${DEFAULT_DATASET_PATH} urgent2024 test verbatim"
-    "urgent2024_clean ${DEFAULT_DATASET_PATH} urgent2024_clean test verbatim"
-    "monsoon_en_in VoiceArena/Monsoon_en_IN_test - test verbatim_latin"
-    "voice_code_bench besimple-ai/voice-code-bench default test verbatim"
-)
+# resolve_dataset ENTRY: sets label, dataset_path, config, split and prompt_style from a DATASET_CONFIGS entry.
+resolve_dataset() {
+    read -r label split dataset_path <<<"$1"
+    if [[ -n "${dataset_path}" ]]; then
+        config=""
+    else
+        dataset_path="${DEFAULT_DATASET_PATH}"
+        config="${label}"
+    fi
+    DATASET_PATH="${dataset_path}" DATASET_CONFIG="${config}"
+    vcb_dataset_config
+    dataset_path="${DATASET_PATH}" config="${DATASET_CONFIG}"
+    prompt_style=verbatim
+    [[ " ${CLEAN_MODE_DATASETS} " == *" ${label} "* ]] && prompt_style=clean
+    [[ " ${VERBATIM_LATIN_DATASETS} " == *" ${label} "* ]] && prompt_style=verbatim_latin
+    return 0
+}
 
 filter_only_datasets || exit 1
 vcb_init
@@ -31,8 +39,7 @@ vcb_init
 if [[ "${PRINT_PLAN:-0}" == "1" ]]; then
     printf 'track\tlabel\tdataset_path\tconfig\tsplit\tprompt_style\tmodel\trevision\n'
     for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r label dataset_path config split prompt_style <<<"${cfg}"
-        [[ "${config}" == "-" ]] && config=""
+        resolve_dataset "${cfg}"
         printf 'english\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
             "${label}" "${dataset_path}" "${config}" "${split}" "${prompt_style}" "${MODEL_ID}" "${MODEL_REVISION:0:7}"
     done
@@ -48,8 +55,7 @@ if [[ "${SINGLE_JOB:-0}" == "1" ]]; then
     # By default one HF Job per dataset is submitted, and the jobs run in parallel.
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r label dataset_path config split prompt_style <<<"${cfg}"
-        [[ "${config}" == "-" ]] && config=""
+        resolve_dataset "${cfg}"
         line="--dataset_path=${dataset_path} --dataset=${config} --split=${split} --prompt_style=${prompt_style} --max_eval_samples=${MAX_EVAL_SAMPLES}"
         ARGS_QUOTED+=" '${line}'"
     done
@@ -62,8 +68,7 @@ PYTHONPATH=/app python /app/run_eval.py \
     submit_hf_job "english-all" "${job_command}"
 else
     for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r label dataset_path config split prompt_style <<<"${cfg}"
-        [[ "${config}" == "-" ]] && config=""
+        resolve_dataset "${cfg}"
         echo "Submitting English job: ${label} (${MODEL_ID}@${MODEL_REVISION:0:7})"
         job_command="PYTHONPATH=/app python /app/run_eval.py \
 --model_id=${MODEL_ID} --revision=${MODEL_REVISION} \

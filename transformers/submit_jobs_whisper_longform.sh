@@ -46,9 +46,6 @@ DATASET_CONFIGS=(
     "bezzam/coraal ROC"
     "bezzam/coraal VLD"
 )
-# Optional: restrict this run to specific datasets, matched against the second
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="earnings21 earnings22" bash <this script>
 filter_only_datasets 2 || exit 1
 
 

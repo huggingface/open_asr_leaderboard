@@ -55,10 +55,6 @@ DATASET_CONFIGS=(
     "eslo-telephony-fr test BrunoHays/eslo-telephony-fr chunked fr"
     "accueil-ubs-fr test BrunoHays/accueil-ubs-fr chunked fr"
 )
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
 filter_only_datasets 1 || exit 1
 vcb_init
 

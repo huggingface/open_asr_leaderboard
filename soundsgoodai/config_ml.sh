@@ -7,7 +7,7 @@
 
 # Set before sourcing so config.sh's ":-" default does not win; the environment
 # still overrides both.
-DEFAULT_DATASET_PATH=${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}
+DEFAULT_DATASET_PATH=${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}  # overrides the English default set in scripts/submit_utils.sh
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/config.sh"
 

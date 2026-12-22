@@ -9,9 +9,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-ark-asr}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-ark-asr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-ark-asr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -32,25 +31,10 @@ MODEL_CONFIGS=(
     "Edge0/ARK-ASR-3B    379a8f464c04ff11b4627a93721ca9982970bee4"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test 64"
-    "gigaspeech_cleaned test 64"
-    "voxpopuli_cleaned_aa test 64"
-    "earnings22_cleaned_aa_chunked test 64 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 64"
-    "urgent2024 test 64"
-    "urgent2024_clean test 64"
-    "monsoon_en_in test 64 VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test 64 besimple-ai/voice-code-bench"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-64}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 vcb_init
 
@@ -96,7 +80,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

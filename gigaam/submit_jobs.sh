@@ -6,9 +6,9 @@ REPO_ROOT=$(cd "$SCRIPT_DIR/.." && pwd)
 source "$REPO_ROOT/scripts/submit_utils.sh"
 
 # HF Jobs configuration
-DEFAULT_SPACE=hf-audio/open-asr-leaderboard-transformers
-SPACE="${SPACE:-$DEFAULT_SPACE}"
-if [[ $SPACE == "$DEFAULT_SPACE" ]]; then
+DEFAULT_IMAGE=cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222  # pinned container image
+IMAGE="${IMAGE:-$DEFAULT_IMAGE}"
+if [[ $IMAGE == "$DEFAULT_IMAGE" ]]; then
     USE_LOCAL_SCRIPT=1  # The shared image ships the generic Transformers runner.
 fi
 : "${RESULTS_BUCKET:?Set RESULTS_BUCKET to a writable HF bucket}"
@@ -25,17 +25,9 @@ fi
 
 # As in transformers/submit_jobs_parakeet_ultra.sh, URGENT24-Clean is extra.
 # Format: name split batch_size [dataset_path]
-DATASET_CONFIGS=(
-    "ami_cleaned test 128"
-    "earnings22_cleaned_aa_chunked test 128 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "gigaspeech_cleaned test 128"
-    "spgispeech test 128"
-    "urgent2024 test 128"
-    "voxpopuli_cleaned_aa test 128"
-    "monsoon_en_in test 128 VoiceArena/Monsoon_en_IN_test"
-    "urgent2024_clean test 128"
-    "voice_code_bench test 128 besimple-ai/voice-code-bench"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-128}"
+add_batch_sizes || exit 1
 filter_only_datasets
 vcb_init
 LOCAL_SCRIPT_INJECT=$(local_script_inject "$SCRIPT_DIR" run_eval.py)
@@ -61,7 +53,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
     expected+=("MODEL_${MODEL_FOLDER}_DATASET_${DATASET_PATH//\//-}_${DATASET_CONFIG}_${split}.jsonl")
     hf jobs run --flavor "$FLAVOR" --timeout "$JOB_TIMEOUT" --secrets HF_TOKEN "${NAMESPACE_ARGS[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results:rw" \
-        "hf.co/spaces/${SPACE}" \
+        "$IMAGE" \
         bash -euc "$JOB_COMMAND" bash run_eval.py "$MODEL_FOLDER" --model_id "$MODEL_ID" --revision "$REVISION" --dtype bfloat16 \
         --dataset_path "$DATASET_PATH" --dataset "$DATASET_CONFIG" --split "$split" \
         --dataset_revision "$DATASET_REVISION" --batch_size "${BATCH_SIZE:-$batch}" &

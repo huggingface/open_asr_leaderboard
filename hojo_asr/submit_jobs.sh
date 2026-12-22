@@ -9,7 +9,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 # ── Configuration ────────────────────────────────────────────────────────────
 SPACE="${SPACE:-HojoAI/open-asr-leaderboard-hojo-asr}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MAX_NEW_TOKENS=500  
@@ -30,26 +29,11 @@ MODEL_CONFIGS=(
     "HojoAI/Hojo-ASR-V1.5"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test 64"
-    "gigaspeech_cleaned test 64"
-    "voxpopuli_cleaned_aa test 64"
-    "earnings22_cleaned_aa_chunked test 64 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 64"
-    "urgent2024 test 64"
-    "urgent2024_clean test 64"
-    "monsoon_en_in test 64 VoiceArena/Monsoon_en_IN_test"
-    # Recordings of 35-123 s; run_eval.py transcribes them in 30 s chunks.
-    "voice_code_bench test 64 besimple-ai/voice-code-bench"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+# Recordings of 35-123 s; run_eval.py transcribes them in 30 s chunks.
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-64}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 vcb_init
 

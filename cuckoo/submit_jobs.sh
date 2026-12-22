@@ -7,9 +7,8 @@ set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # Configuration
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-cuckoo}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-cuckoo:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-cuckoo); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -29,17 +28,7 @@ DEC_BATCH_SIZE="${DEC_BATCH_SIZE:-256}"
 MODEL_CONFIGS=("${MODEL_ID}")
 
 # Default Public English Short-Form Splits (+ VoiceCodeBench)
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 filter_only_datasets || exit 1
 vcb_init
 
@@ -80,7 +69,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             --secrets HF_TOKEN="$HF_TOKEN" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 set -euo pipefail
                 ${LOCAL_NORMALIZER_INJECT}

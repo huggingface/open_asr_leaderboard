@@ -14,9 +14,8 @@ set -euo pipefail
 # VoiceCodeBench: its recordings (35-123 s) exceed the model's
 # 30 s limit, so they are split into consecutive 30 s windows whose transcripts are joined (--chunk_length_s).
 
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-audio8-asr}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-audio8-asr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-audio8-asr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="${MODEL_ID:-Edge0/Audio8-ASR-0.1B}"
@@ -40,23 +39,15 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${script_dir}" run_eval.py) || exit 1
 # job (so normalizer changes take effect without updating the HF Space).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-# Datasets: "name split batch_size [dataset_path]"; dataset_path defaults to
-# $DEFAULT_DATASET_PATH when omitted.
-DATASET_CONFIGS=(
-  "ami_cleaned test ${AMI_BATCH_SIZE:-1152}"
-  "earnings22_cleaned_aa_chunked test ${EARNINGS22_BATCH_SIZE:-1024} ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-  "gigaspeech_cleaned test ${GIGASPEECH_BATCH_SIZE:-1408}"
-  "spgispeech test ${SPGISPEECH_BATCH_SIZE:-2048}"
-  "urgent2024 test ${URGENT2024_BATCH_SIZE:-1024}"
-  "urgent2024_clean test ${URGENT2024_CLEAN_BATCH_SIZE:-1024}"
-  "voxpopuli_cleaned_aa test ${VOXPOPULI_BATCH_SIZE:-628}"
-  "monsoon_en_in test ${MONSOON_EN_IN_BATCH_SIZE:-1024} VoiceArena/Monsoon_en_IN_test"
-  "voice_code_bench test ${VOICE_CODE_BENCH_BATCH_SIZE:-128} besimple-ai/voice-code-bench"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-1024}"
+BATCH_SIZE_ami_cleaned="${BATCH_SIZE_ami_cleaned:-1152}"
+BATCH_SIZE_gigaspeech_cleaned="${BATCH_SIZE_gigaspeech_cleaned:-1408}"
+BATCH_SIZE_spgispeech="${BATCH_SIZE_spgispeech:-2048}"
+BATCH_SIZE_voxpopuli_cleaned_aa="${BATCH_SIZE_voxpopuli_cleaned_aa:-628}"
+BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-128}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 vcb_init
 
@@ -77,7 +68,7 @@ if [[ -n "$TORCH_COMPILE" ]]; then
   COMPILE_ARGS="--torch_compile=${TORCH_COMPILE}"
 fi
 
-echo "Space: $SPACE"
+echo "Image: $IMAGE"
 echo "Model: $MODEL_ID@$MODEL_REVISION"
 echo "Results bucket: $RESULTS_BUCKET"
 echo "Hardware: $FLAVOR"
@@ -114,7 +105,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
       --env PYTORCH_CUDA_ALLOC_CONF="$CUDA_ALLOC_CONF" \
       "${NAMESPACE_ARGS[@]}" \
       --volume "hf://buckets/${RESULTS_BUCKET}:/results_bucket" \
-      "hf.co/spaces/${SPACE}" \
+      "$IMAGE" \
       bash -c "
         set -euo pipefail
         ${LOCAL_NORMALIZER_INJECT}

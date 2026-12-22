@@ -10,6 +10,10 @@ SUBMIT_UTILS_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN_START="${RESULTS_SINCE:-$(date +%s)}"
 FETCH_RUN_RESULTS="${SUBMIT_UTILS_REPO_ROOT}/scripts/fetch_run_results.py"
 
+# Repo that DATASET_CONFIGS entries without their own dataset path are read from (the entry's first field is then the
+# config name). Set DEFAULT_DATASET_PATH to read them from another repo.
+DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
+
 # _b64 FILE: FILE base64-encoded on one line (`base64 -w0` is GNU-only).
 _b64() {
     base64 < "$1" | tr -d '\n'
@@ -58,6 +62,46 @@ local_normalizer_inject() {
               --exclude='normalizer/voice_code_bench_judge.py' --exclude='normalizer/voice_code_bench_prompt.txt' \
               -czf - -C "${SUBMIT_UTILS_REPO_ROOT}" normalizer | base64 | tr -d '\n')
     printf '%s' "echo '${b64}' | base64 -d | tar ${*:+$* }-xzf - -C /app &&"
+}
+
+# ── Default English short-form datasets ──────────────────────────────────────
+# "name split [dataset_path]" entries, used by the English short-form launchers as
+#   DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+# Subset with ONLY_DATASETS (see "Selecting datasets" in the README).
+DEFAULT_ENGLISH_DATASET_CONFIGS=(
+    "ami_cleaned test"
+    "gigaspeech_cleaned test"
+    "voxpopuli_cleaned_aa test"
+    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
+    "spgispeech test"
+    "urgent2024 test"
+    "urgent2024_clean test"
+    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
+    "voice_code_bench test besimple-ai/voice-code-bench"
+)
+
+# add_batch_sizes
+#
+# Turns the "name split [dataset_path]" entries of DATASET_CONFIGS into "name split batch_size [dataset_path]". A
+# dataset gets $BATCH_SIZE_<name> if that is set, else $DEFAULT_BATCH_SIZE. Set them in the launcher with
+# ${VAR:-value}, so that the environment can still override them (e.g. BATCH_SIZE_voice_code_bench=32). Call it before
+# filter_only_datasets:
+#
+#   DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+#   DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-256}"
+#   BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-64}"
+#   add_batch_sizes || exit 1
+add_batch_sizes() {
+    local cfg var line words out=()
+    : "${DEFAULT_BATCH_SIZE:?add_batch_sizes needs DEFAULT_BATCH_SIZE}"
+    for cfg in ${DATASET_CONFIGS[@]+"${DATASET_CONFIGS[@]}"}; do
+        read -ra words <<< "$cfg"
+        var="BATCH_SIZE_${words[0]}"
+        line="${words[0]} ${words[1]} ${!var:-$DEFAULT_BATCH_SIZE}"
+        [[ ${#words[@]} -gt 2 ]] && line+=" ${words[*]:2}"
+        out+=("$line")
+    done
+    DATASET_CONFIGS=("${out[@]}")
 }
 
 # filter_only_datasets [FIELD]

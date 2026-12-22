@@ -42,7 +42,7 @@ Example costs for a full run over the main public datasets and VoiceCodeBench fo
 - $2.86 for `nvidia/parakeet-tdt-0.6b-v3`
 - $4.59 for `Qwen/Qwen3-ASR-1.7B-hf`
 
-Each model family has its own Docker image with the necessary software requirements. The evaluation configurations are hosted as [HF Spaces](https://huggingface.co/collections/hf-audio/open-asr-leaderboard-eval-configurations).
+Each model family has its own Docker image with the necessary software requirements, published as a pinned container image in the [`hf-audio` container repos](https://huggingface.co/containers/hf-audio) (`cr.hf.co/hf-audio/open-asr-leaderboard-<family>:<tag>`). The submit scripts default to the current tag; set `IMAGE=<image>` to run another one.
 
 **To launch an evaluation:**
 
@@ -69,13 +69,18 @@ huggingface-cli login   # paste your WRITE token when prompted
 3. **Launch an evaluation** 🚀
 ```bash
 # Open the relevant submit_jobs script, uncomment the models/datasets you want, then run:
-RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash qwen/submit_jobs.sh
+RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
 
 # Jobs are submitted in parallel (one per dataset). The script waits for all
 # jobs to finish, syncs results from the bucket, and prints a CSV summary.
 
 # Billing to org
-ORG_NAME="<org-name>" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash qwen/submit_jobs.sh
+ORG_NAME="<org-name>" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
+```
+
+**Selecting datasets.** The English short-form scripts share the default list `DEFAULT_ENGLISH_DATASET_CONFIGS` in [`scripts/submit_utils.sh`](scripts/submit_utils.sh). Scripts that set batch sizes use `DEFAULT_BATCH_SIZE` plus `BATCH_SIZE_<dataset>` for the datasets that need another one; override either at run time, e.g. `BATCH_SIZE_voice_code_bench=32`. To run a subset without editing the script, use `ONLY_DATASETS`:
+```bash
+ONLY_DATASETS="ami_cleaned spgispeech" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
 ```
 
 For long-form evaluations (Earnings21, Earnings22, and the eight CORAAL subsets),
