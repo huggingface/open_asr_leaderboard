@@ -26,7 +26,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────
 MODEL_CONFIGS=(
-    "FermionResearch/Phonon-2 64"
+    # "FermionResearch/Phonon-2 64"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

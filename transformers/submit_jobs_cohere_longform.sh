@@ -31,7 +31,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # ── Models: "model_id batch_size" (comment / uncomment to select) ────────────
 # Batch 1: each recording is split into AUDIO_CHUNK_LENGTH_S chunks, batched by AUDIO_CHUNK_BATCH_SIZE.
 MODEL_CONFIGS=(
-    "CohereLabs/cohere-transcribe-03-2026 1"
+    # "CohereLabs/cohere-transcribe-03-2026 1"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

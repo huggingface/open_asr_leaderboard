@@ -30,7 +30,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 MODEL_CONFIGS=(
     "openai/whisper-large-v3            32"
     "openai/whisper-large-v3-turbo      32"
-    "distil-whisper/distil-large-v3.5   32"
+    # "distil-whisper/distil-large-v3.5   32"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

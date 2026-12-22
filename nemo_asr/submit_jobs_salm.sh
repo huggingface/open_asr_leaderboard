@@ -32,7 +32,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────
 MODEL_CONFIGS=(
-    "nvidia/canary-qwen-2.5b 192"
+    # "nvidia/canary-qwen-2.5b 192"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

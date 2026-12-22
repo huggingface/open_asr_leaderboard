@@ -34,7 +34,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models ────────────────────────────────────────────────────────────────────
 MODEL_CONFIGS=(
-    "futo-org/asr4all-l"
+    # "futo-org/asr4all-l"
 )
 if [[ -n "${ONLY_MODELS:-}" ]]; then
     MODEL_CONFIGS=(${ONLY_MODELS})

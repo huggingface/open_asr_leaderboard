@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Edge0/Audio8-ASR-0.1B was removed from the leaderboard on 9 December 2026; this launcher is kept for reference.
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
 # ONLY_DATASETS filtering, and fetching this run's results.

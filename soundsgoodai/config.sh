@@ -11,7 +11,7 @@ PARALLEL_DATASETS=${PARALLEL_DATASETS:-1}
 # workers, and an optional suffix appended to the reported model name (no spaces).
 MODEL_CONFIGS=(
     "soundsgoodai/Zipformer-cr-ctc-transducer-XL-290M zipformer model.pt                  transducer_modified_beam_search 10 256 3 (fast-gpu-asr, transducer_modified_beam_search)"
-    "soundsgoodai/Zipformer-cr-ctc-transducer-XL-290M zipformer model.pt                  ctc_greedy_search               1  256 3 (fast-gpu-asr, ctc_greedy_search)"
+    # "soundsgoodai/Zipformer-cr-ctc-transducer-XL-290M zipformer model.pt                  ctc_greedy_search               1  256 3 (fast-gpu-asr, ctc_greedy_search)"
     "nvidia/parakeet-tdt-0.6b-v3                      parakeet  parakeet-tdt-0.6b-v3.nemo transducer_modified_beam_search 6  256 3 (fast-gpu-asr)"
     "nvidia/parakeet-tdt-0.6b-v2                      parakeet  parakeet-tdt-0.6b-v2.nemo transducer_modified_beam_search 6  256 3 (fast-gpu-asr)"
     # TranscribePsy2: verbatim on every dataset, SPGISpeech included (the export takes the standard weights only, not

@@ -28,7 +28,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # ── Models: "model_id revision" ─────────────────────────────────────────────
 MODEL_CONFIGS=(
     "Edge0/ARK-ASR-0.6B  e55e9b8cd6018ee8353007c3136e2fb2e77eef99"
-    "Edge0/ARK-ASR-3B    379a8f464c04ff11b4627a93721ca9982970bee4"
+    # "Edge0/ARK-ASR-3B    379a8f464c04ff11b4627a93721ca9982970bee4"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

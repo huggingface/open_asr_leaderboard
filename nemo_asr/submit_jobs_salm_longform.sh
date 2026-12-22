@@ -29,7 +29,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # ── Models: "model_id batch_size" (comment / uncomment to select) ────────────
 # batch_size is the number of CHUNK_LENGTH_S chunks decoded together.
 MODEL_CONFIGS=(
-    "nvidia/canary-qwen-2.5b 192"
+    # "nvidia/canary-qwen-2.5b 192"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

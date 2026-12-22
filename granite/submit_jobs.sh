@@ -29,7 +29,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # revision: optional 4th field, a model repo commit/branch/tag. Only the ctc
 # eval script accepts --revision today; omit it for the other types.
 MODEL_CONFIGS=(
-    "ibm-granite/granite-4.0-1b-speech speculative 256"
+    # "ibm-granite/granite-4.0-1b-speech speculative 256"
     "ibm-granite/granite-speech-4.1-2b speculative_bpe 128"
     "ibm-granite/granite-speech-5.0-2b speculative_bpe 128"
     "ibm-granite/granite-speech-5.0-470m-turboctc ctc 128 78b07c8e131eede3d59b95545efc8506b45a505b"

@@ -28,7 +28,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 # variant rejects it.
 MODEL_CONFIGS=(
     "hf-audio/omniasr-llm-7b-v2 500"
-    "hf-audio/omniasr-ctc-7b-v2"
+    # "hf-audio/omniasr-ctc-7b-v2"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

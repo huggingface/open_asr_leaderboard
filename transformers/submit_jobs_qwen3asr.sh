@@ -29,7 +29,7 @@ MODEL_IDs=(
     "Qwen/Qwen3-ASR-0.6B-hf 7f1569a48a89f3e3f4dc3a5c9d28bddd903bc76c"
     "Qwen/Qwen3-ASR-1.7B-hf bcd2b5b7f32b480ab5790554cfa8347f246a14f3"
     "Musci-research/Musci-ASR-qwen-1019-hf 90caacb67144e9f105dc1b66964789ae803b6b29"
-    "oruk/orukqwen-asr-1.7b 2c150c1c228192051150392ed52893c67484fa62"
+    # "oruk/orukqwen-asr-1.7b 2c150c1c228192051150392ed52893c67484fa62"
     "oruk/oruk-fourier-2b f6380e78e53e25c29f011548dcb86fee7548e10a"
     "AISpeech/aispeech-ASR-1206-hf 39b01beffffe49f1c86a214d0d05341d6fbb903a"
     "SperoAI/odesa-1-mini ccc89bf1a71db2c3f97f521a0a2b59862a6b71a7"

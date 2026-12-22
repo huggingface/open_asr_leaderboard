@@ -34,7 +34,7 @@ MODEL_CONFIGS=(
     "nvidia/canary-1b-v2              64 de fr it es pt nl"
     "nvidia/stt_hy_fastconformer_hybrid_large_pc 64 hy"
     "davitlive5/Lapillus-v2           64 hy"
-    "qvac/TranscribePsy-250M-EU-sub   64 de fr it es pt nl"
+    # "qvac/TranscribePsy-250M-EU-sub   64 de fr it es pt nl"
 )
 
 SUPPORTED_LANGUAGES="de es fr hy it nl pt"

@@ -28,7 +28,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models (comment / uncomment to select) ──────────────────────────────────
 MODEL_IDs=(
-    "FunAudioLLM/Fun-ASR-Nano-2512-hf"
+    # "FunAudioLLM/Fun-ASR-Nano-2512-hf"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

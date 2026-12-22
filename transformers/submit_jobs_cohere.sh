@@ -26,7 +26,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models (comment / uncomment to select) ──────────────────────────────────
 MODEL_IDs=(
-    "CohereLabs/cohere-transcribe-03-2026"
+    # "CohereLabs/cohere-transcribe-03-2026"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────

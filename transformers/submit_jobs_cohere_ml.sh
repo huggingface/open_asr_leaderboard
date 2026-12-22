@@ -29,7 +29,7 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 MODEL_CONFIGS=(
-    "CohereLabs/cohere-transcribe-03-2026      64"
+    # "CohereLabs/cohere-transcribe-03-2026      64"
 )
 
 SUPPORTED_LANGUAGES="de es fr it nl pt vi zh"
