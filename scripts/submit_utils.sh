@@ -34,7 +34,8 @@ local_script_inject() {
             echo "ERROR: ${dir}/${src} not found (set USE_LOCAL_SCRIPT=0 to use the Space's copy)." >&2
             return 1
         fi
-        out+="echo '$(_b64 "${dir}/${src}")' | base64 -d > /app/${dest} && "
+        # gzipped: the whole job command is one argument, capped at 131072 bytes (see local_normalizer_inject)
+        out+="echo '$(gzip -c "${dir}/${src}" | base64 | tr -d '\n')' | base64 -d | gunzip > /app/${dest} && "
     done
     printf '%s' "${out% }"
 }

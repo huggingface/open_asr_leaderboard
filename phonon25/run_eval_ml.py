@@ -63,7 +63,16 @@ def main(args):
     print(f"decode settings from the image catalog: lead pad {lead_pad} samples, final-sigma rule {apply_sigma}")
 
     print(f"Loading dataset: {args.dataset} with config: {config_name}")
-    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming)
+    # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
+    # carries its parent's transcript, chunk predictions are joined per parent before scoring.
+    is_chunked = data_utils.is_chunked_dataset(args.dataset, config_name)
+    metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+    if is_chunked:
+        dataset = data_utils.load_chunked_data(
+            argparse.Namespace(dataset_path=args.dataset, split=args.split), config_name
+        )
+    else:
+        dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
@@ -110,16 +119,25 @@ def main(args):
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
 
     references, predictions, lengths, times = [], [], [], []
+    metadata = {key: [] for key in metadata_keys}
     for row in tqdm(iter(dataset), desc="Samples..."):
         if not data_utils.is_target_text_in_range(row["references"]):
             continue
         references.append(row["references"]); predictions.append(row["predictions"])
         lengths.append(row["audio_length_s"]); times.append(row["transcription_time_s"])
+        for key in metadata_keys:
+            metadata[key].append(row[key])
 
     manifest_path = data_utils.write_manifest(
         references, predictions, args.model_id, args.dataset, config_name, args.split,
-        audio_length=lengths, transcription_time=times)
+        audio_length=lengths, transcription_time=times, extra_fields=metadata)
     print("Results saved at path:", os.path.abspath(manifest_path))
+
+    if is_chunked:
+        # Score whole calls: chunk predictions joined against the call transcript.
+        sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
+        references = [session["text"] for session in sessions]
+        predictions = [session["pred_text"] for session in sessions]
 
     if language == "en":
         norm_refs = [data_utils.normalizer(r) for r in references]

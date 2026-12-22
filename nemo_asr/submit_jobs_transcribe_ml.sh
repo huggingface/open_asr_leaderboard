@@ -30,6 +30,9 @@ DATASET_CONFIGS=(
     "fleurs vi ${ML_DATASET_PATH} fleurs_vi fleurs ${ML_CONCURRENCY}"
     "mcv vi ${ML_DATASET_PATH} mcv_vi default ${ML_CONCURRENCY}"
     "monsoon hi VoiceArena/Monsoon_hi_test - monsoon_hi ${ML_CONCURRENCY}"
+    # French telephony calls: "chunked" config (chunks <= 30 s, scored per call).
+    "eslo-telephony fr BrunoHays/eslo-telephony-fr chunked default ${ML_CONCURRENCY}"
+    "accueil-ubs fr BrunoHays/accueil-ubs-fr chunked default ${ML_CONCURRENCY}"
 )
 
 filter_only_datasets_languages >&2 || exit 1
