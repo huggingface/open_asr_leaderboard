@@ -15,6 +15,8 @@ RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -53,6 +55,9 @@ MODEL_CONFIGS=(
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi, Vietnamese, Urdu, Korean
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
+# "eslo-telephony fr" and "accueil-ubs fr" (French telephony calls) use the
+# "chunked" config of the standalone repos BrunoHays/eslo-telephony-fr and
+# BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call);
 # all other entries are configs of ${DATASET_PATH}.
 DATASET_CONFIGS=(
     "fleurs de"
@@ -82,6 +87,8 @@ DATASET_CONFIGS=(
     "mls pt"
     "mls nl"
     "monsoon hi"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 
 # Optional: restrict this run to specific datasets and/or languages, matched
@@ -119,15 +126,19 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             JOB_DATASET="${MONSOON_DATASET_PATH}"
             CONFIG_ARG="--language=${LANGUAGE}"
             CONFIG_NAME="(none)"
+        elif [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks).
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-            if [[ "$LANGUAGE" == "ur" ]]; then
-                JOB_DATASET="google/fleurs"
-                CONFIG_NAME="ur_pk"
-            else
-                CONFIG_NAME="${DATASET}_${LANGUAGE}"
-            fi
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"

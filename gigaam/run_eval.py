@@ -61,7 +61,7 @@ def main(args):
     refs, predictions, paths, durations, times = [], [], [], [], []
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
-        else data_utils.CHUNK_METADATA_KEYS if data_utils.is_chunked_dataset(args.dataset_path)
+        else data_utils.CHUNK_METADATA_KEYS if data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
         else []
     )
     extra = {key: [] for key in metadata_keys}

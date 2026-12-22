@@ -92,12 +92,18 @@ SHORT_DATASETS=(
 
 # The multilingual sets of transformers/submit_jobs_cohere_ml.sh: FLEURS / MCV / MLS in
 # de, fr, it, es, pt and nl, plus FLEURS and AISHELL-1 in zh (scored with CER).
-MULTILINGUAL_DATASETS=()
+MULTILINGUAL_DATASETS=("google/fleurs|ko_kr|test|ko")
 for dataset in fleurs_de fleurs_fr fleurs_it fleurs_es fleurs_pt fleurs_nl fleurs_zh aishell1_zh \
     mcv_de mcv_es mcv_fr mcv_it mcv_nl mls_es mls_fr mls_it mls_pt mls_nl; do
     MULTILINGUAL_DATASETS+=("hf-audio/open-asr-leaderboard-multilingual-datasets|$dataset|test|${dataset##*_}")
 done
 unset dataset
+# French telephony calls: the "chunked" config (chunks <= 30 s, scored per call) of the
+# standalone BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr repos.
+MULTILINGUAL_DATASETS+=(
+    "BrunoHays/eslo-telephony-fr|chunked|test|fr"
+    "BrunoHays/accueil-ubs-fr|chunked|test|fr"
+)
 
 # English long-form, as in transformers/submit_jobs_cohere_longform.sh.
 LONGFORM_DATASETS=(

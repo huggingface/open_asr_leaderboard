@@ -12,6 +12,8 @@ set -euo pipefail
 SPACE="${SPACE:-hf-audio/open-asr-leaderboard-moss-transcribe-diarize}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="${MODEL_ID:-OpenMOSS-Team/MOSS-Transcribe-Diarize}"
@@ -45,6 +47,8 @@ DATASET_CONFIGS=(
     "mls it"
     "mls pt"
     "mls nl"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
 )
 
 # Optional smoke-test override: DATASETS="fleurs:pt mcv:de" bash ...
@@ -87,6 +91,19 @@ for config in "${DATASET_CONFIGS[@]}"; do
     read -r dataset language <<< "${config}"
     config_name="${dataset}_${language}"
     dataset_path="${DATASET_PATH}"
+    if [[ "$config_name" == fleurs_ko ]]; then
+        dataset_path=google/fleurs
+        config_name=ko_kr
+    fi
+    if [[ "${dataset}" == "eslo-telephony" || "${dataset}" == "accueil-ubs" ]]; then
+        # French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+        config_name="chunked"
+        if [[ "${dataset}" == "eslo-telephony" ]]; then
+            dataset_path="${ESLO_TELEPHONY_DATASET_PATH}"
+        else
+            dataset_path="${ACCUEIL_UBS_DATASET_PATH}"
+        fi
+    fi
     echo "Submitting model=${MODEL_ID} config=${config_name} batch_size=${BATCH_SIZE}"
 
     (
@@ -146,6 +163,19 @@ for config in "${DATASET_CONFIGS[@]}"; do
     read -r dataset language <<< "${config}"
     config_name="${dataset}_${language}"
     dataset_path="${DATASET_PATH}"
+    if [[ "$config_name" == fleurs_ko ]]; then
+        dataset_path=google/fleurs
+        config_name=ko_kr
+    fi
+    if [[ "${dataset}" == "eslo-telephony" || "${dataset}" == "accueil-ubs" ]]; then
+        # French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+        config_name="chunked"
+        if [[ "${dataset}" == "eslo-telephony" ]]; then
+            dataset_path="${ESLO_TELEPHONY_DATASET_PATH}"
+        else
+            dataset_path="${ACCUEIL_UBS_DATASET_PATH}"
+        fi
+    fi
     expected="MODEL_${MODEL_FOLDER}_DATASET_${dataset_path//\//-}_${config_name}_test.jsonl"
     if [[ ! -f "${RUN_RESULTS}/${expected}" ]]; then
         echo "Missing result: ${expected}" >&2

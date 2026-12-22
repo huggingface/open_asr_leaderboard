@@ -34,7 +34,8 @@ local_script_inject() {
             echo "ERROR: ${dir}/${src} not found (set USE_LOCAL_SCRIPT=0 to use the Space's copy)." >&2
             return 1
         fi
-        out+="echo '$(_b64 "${dir}/${src}")' | base64 -d > /app/${dest} && "
+        # gzipped: the whole job command is one argument, capped at 131072 bytes (see local_normalizer_inject)
+        out+="echo '$(gzip -c "${dir}/${src}" | base64 | tr -d '\n')' | base64 -d | gunzip > /app/${dest} && "
     done
     printf '%s' "${out% }"
 }
@@ -267,4 +268,19 @@ vcb_grade() {
         fi
     done
     return "$failed"
+}
+
+# Set CONFIG_NAME and override JOB_DATASET only for direct FLEURS configs.
+# The caller initializes JOB_DATASET to its usual multilingual dataset.
+set_ml_config() {
+    local config=""
+    if [[ "$1" == fleurs ]]; then
+        config=$(python "${SUBMIT_UTILS_REPO_ROOT}/normalizer/fleurs.py" "$2") || return 1
+    fi
+    if [[ -n "$config" ]]; then
+        JOB_DATASET="google/fleurs"
+        CONFIG_NAME="$config"
+    else
+        CONFIG_NAME="${1}_${2}"
+    fi
 }

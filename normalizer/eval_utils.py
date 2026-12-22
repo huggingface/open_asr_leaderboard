@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import regex
 from kaldialign import edit_distance
+from normalizer.fleurs import FLEURS_CONFIGS, manifest_key
 
 # Languages scored with voi_oiwer (Orthographically Informed WER over a
 # reference lattice) instead of plain WER. Maps language code → voi_oiwer
@@ -806,6 +807,13 @@ def score_results(
         # Korean: FLEURS ko_kr, Common Voice and GigaSpeechBench KOR (scored with CER)
         "ko": ["fleurs", "mcv", "gigaspeechbench"],
     }
+    # Standalone single-config repos per language: (substring of the manifest name, label).
+    ML_STANDALONE_DATASETS = {
+        "fr": [
+            ("eslo-telephony-fr_chunked", "ESLO Telephony"),
+            ("accueil-ubs-fr_chunked", "Accueil UBS"),
+        ],
+    }
     ML_DATASET_LABELS = {
         "fleurs": "FLEURS",
         "mcv": "MCV",
@@ -819,16 +827,19 @@ def score_results(
     metric_name = "CER" if language in CER_LANGUAGES else "WER"
     for lang, datasets in ML_LANG_DATASETS.items():
         col_map = {
-            f"{dataset}_{lang}_test": (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
+            manifest_key(dataset, lang): (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
             for dataset in datasets
         }
-        # Urdu uses google/fleurs config ur_pk rather than fleurs_ur.
-        if lang == "ur":
-            col_map = {"ur_pk_test": ("FLEURS WER", None)}
         header = "model,RTFx," + ",".join(
             f"{ML_DATASET_LABELS[dataset]} {metric_name}" for dataset in datasets
         )
-        presence = "_ur_pk_test" if lang == "ur" else f"_{lang}_test"
+        # French telephony (call-center) sets: the "chunked" config of the standalone repos
+        # BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr. Their results files do not
+        # follow the `<dataset>_<lang>_test` pattern, and they count in the French average.
+        for manifest_substr, label in ML_STANDALONE_DATASETS.get(lang, []):
+            col_map[manifest_substr] = (f"{label} {metric_name}", None)
+            header += f",{label} {metric_name}"
+        presence = None if lang in FLEURS_CONFIGS else f"_{lang}_test"
         FAMILY_CONFIGS.append((f"ml_{lang}", presence, header, col_map))
 
     # Restrict scoring to only the datasets relevant to the requested families.
@@ -842,8 +853,9 @@ def score_results(
             if family_key in families:
                 if presence_substr is not None:
                     allowed_substrs.append(presence_substr)
-                else:
-                    allowed_substrs.extend(col_map.keys())
+                # The family's own columns too: some do not contain the presence substring
+                # (the French telephony sets, see ML_STANDALONE_DATASETS).
+                allowed_substrs.extend(col_map.keys())
         result_files = [
             fp
             for fp in result_files

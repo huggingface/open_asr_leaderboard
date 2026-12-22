@@ -33,6 +33,7 @@ MODEL_IDs=(
     "oruk/orukqwen-asr-1.7b 2c150c1c228192051150392ed52893c67484fa62"
     "oruk/oruk-fourier-2b f6380e78e53e25c29f011548dcb86fee7548e10a"
     "AISpeech/aispeech-ASR-1206-hf 39b01beffffe49f1c86a214d0d05341d6fbb903a"
+    "SperoAI/odesa-1-mini ccc89bf1a71db2c3f97f521a0a2b59862a6b71a7"
 )
 
 # ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
