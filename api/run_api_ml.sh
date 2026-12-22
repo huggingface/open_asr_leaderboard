@@ -211,7 +211,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
         docker run --rm \
             --user "$(id -u):$(id -g)" \
-            -e HF_TOKEN="${HF_TOKEN:-}" \
+            -e HF_TOKEN \
             -e HF_HOME=/tmp/hf_home \
             -e HF_DATASETS_CACHE="${DATASETS_CACHE_DIR}" \
             -e NUMBA_CACHE_DIR=/tmp/numba_cache \

@@ -80,7 +80,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout "${JOB_TIMEOUT}" \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --env TOKENIZERS_PARALLELISM=false \
             --env HF_AUDIO_DECODER_BACKEND=soundfile \
             ${NAMESPACE_ARG} \

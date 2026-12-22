@@ -105,7 +105,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --secrets OPENAI_API_KEY="$OPENAI_API_KEY" \
             --secrets ASSEMBLYAI_API_KEY="$ASSEMBLYAI_API_KEY" \
             --secrets ELEVENLABS_API_KEY="$ELEVENLABS_API_KEY" \
