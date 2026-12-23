@@ -87,11 +87,8 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
-        ATTN_ARG=""
-        # Use the attention backend from the Vietnamese H200 rerun.
-        [[ "$LANGUAGE" == "vi" ]] && ATTN_ARG="--attn_implementation=eager"
-        # The French telephony runs failed with SDPA on the audio tower; use eager there too.
-        [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]] && ATTN_ARG="--attn_implementation=eager"
+        # The Gemma 4 audio tower does not support SDPA in the container's transformers; use eager for all languages.
+        ATTN_ARG="--attn_implementation=eager"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"

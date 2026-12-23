@@ -56,7 +56,7 @@ namespace=()
 if [[ -n "${ORG_NAME:-}" ]]; then namespace=(--namespace "$ORG_NAME"); fi
 
 hf jobs run --flavor h200 --timeout "${JOB_TIMEOUT:-65m}" \
-    --secrets HF_TOKEN "${namespace[@]}" --volume "hf://buckets/${RESULTS_BUCKET}:/results" "$IMAGE" \
+    --secrets HF_TOKEN "${namespace[@]}" --volume "hf://buckets/${RESULTS_BUCKET}:/results" -- "$IMAGE" \
     bash -ec "mkdir -p /app && cd /app && $PAYLOAD $SETUP || exit 1"'
     export PYTHONPATH=/app USE_HUB_KERNELS=0 TORCHDYNAMO_DISABLE=1
     export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false

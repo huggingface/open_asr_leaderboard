@@ -68,7 +68,7 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
     if [[ "${DRY_RUN:-0}" == 1 ]]; then continue; fi
     hf jobs run --flavor h200 --timeout "${JOB_TIMEOUT:-60m}" \
         --secrets HF_TOKEN "${namespace[@]}" \
-        --volume "hf://buckets/${RESULTS_BUCKET}:/results" "$IMAGE" \
+        --volume "hf://buckets/${RESULTS_BUCKET}:/results" -- "$IMAGE" \
         bash -ec "mkdir -p /app && cd /app && $PAYLOAD $SETUP || exit 1"'
         export PYTHONPATH=/app:/tmp/deps:/opt/skim USE_HUB_KERNELS=0 TORCHDYNAMO_DISABLE=1
         export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
