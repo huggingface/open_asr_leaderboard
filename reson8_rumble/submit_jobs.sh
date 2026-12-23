@@ -11,13 +11,13 @@ IMAGE=vllm/vllm-openai:v0.30.0@sha256:8a69ffad015f138d7170c4ddc429e230a3bc1c1719
 MODEL_ID=Reson8/Rumble-2-Flash
 MODEL_FOLDER="${MODEL_ID//\//-}"
 
-SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it nl pt tr vi zh"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 ORG_NAME="${ORG_NAME:-}"
 : "${HF_TOKEN:?Set HF_TOKEN to a token with model/dataset, Jobs and results-bucket access}"
 NUM_ENGINES="${NUM_ENGINES:-4}"
 
-# Datasets: "name split [dataset_path [config [language]]]"
+# Datasets: "name split [dataset_path [config [language [revision]]]]"
 # Without a path, name selects a config in hf-audio/open-asr-leaderboard.
 # With a path, config defaults to the repository default; "-" also selects it.
 # Language defaults to en. Config and language are explicit for multilingual sets.
@@ -31,16 +31,19 @@ _english=("${DATASET_CONFIGS[@]}")
 use_default_multilingual_datasets
 for _cfg in "${DATASET_CONFIGS[@]}"; do
     read -r _dataset _language <<< "${_cfg}"
-    _name="${_dataset}_${_language}" _path=hf-audio/open-asr-leaderboard-multilingual-datasets _config="${_name}"
+    JOB_DATASET="$DATASET_PATH"
+    set_ml_config "$_dataset" "$_language"
+    _name="${_dataset}_${_language}" _path="$JOB_DATASET" _config="$CONFIG_NAME"
     case "${_dataset}" in
         monsoon) _path=VoiceArena/Monsoon_hi_test _config="-" ;;
         eslo-telephony) _name=eslo-telephony-fr _path=BrunoHays/eslo-telephony-fr _config=chunked ;;  # French telephony calls: "chunked" config (chunks <= 30 s)
         accueil-ubs) _name=accueil-ubs-fr _path=BrunoHays/accueil-ubs-fr _config=chunked ;;
     esac
-    _english+=("${_name} test ${_path} ${_config} ${_language}")
+    _revision=$(dataset_revision "$_path")
+    _english+=("${_name} test ${_path} ${_config} ${_language} ${_revision}")
 done
 DATASET_CONFIGS=("${_english[@]}")
-unset _english _cfg _dataset _language _name _path _config
+unset _english _revision _cfg _dataset _language _name _path _config
 filter_only_datasets 1 || exit 1
 vcb_init
 
