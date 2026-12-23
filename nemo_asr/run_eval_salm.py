@@ -117,7 +117,7 @@ def main(args):
     model = SALM.from_pretrained(args.model_id).eval().to(torch.bfloat16).to(device)
     print(f"Model size: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B parameters")
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb

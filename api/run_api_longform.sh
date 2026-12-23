@@ -5,6 +5,8 @@ set -euo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_private}"
 IMAGE_TAG="api-eval"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/." && pwd)"
+# Shared helpers (default long-form datasets).
+source "${REPO_ROOT}/../scripts/submit_utils.sh"
 
 if [[ -n "${RESULTS_BUCKET}" && -z "${HF_TOKEN:-}" ]]; then
     echo "ERROR: RESULTS_BUCKET is set but HF_TOKEN is not. Cannot write to bucket." >&2
@@ -17,24 +19,19 @@ fi
 MODEL_CONFIGS=(
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-5-pro    4"
+    # "assembly/assemblyai-stt-3-7   4"
     # "elevenlabs/scribe_v2          2"
     # "reson8/resonant-1             4"
+    # "SperoAI/odesa-1-pro             4"
     # "OtterAI/speech-v3.1          6"
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────
-DATASET_CONFIGS=(
-    "hf-audio/asr-leaderboard-longform:earnings21:test"
-    "hf-audio/asr-leaderboard-longform:earnings22:test"
-    "bezzam/coraal:ATL:test"
-    "bezzam/coraal:DCA:test"
-    "bezzam/coraal:DCB:test"
-    "bezzam/coraal:DTA:test"
-    "bezzam/coraal:LES:test"
-    "bezzam/coraal:PRV:test"
-    "bezzam/coraal:ROC:test"
-    "bezzam/coraal:VLD:test"
-)
+DATASET_CONFIGS=()
+for _cfg in "${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}"; do
+    read -r _path _config <<< "${_cfg}"
+    DATASET_CONFIGS+=("${_path}:${_config}:test")
+done
 
 # Override either matrix for a focused run, for example:
 #   MODEL="elevenlabs/scribe_v2 8" \
@@ -63,7 +60,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
         docker run --rm \
             --user "$(id -u):$(id -g)" \
-            -e HF_TOKEN="${HF_TOKEN:-}" \
+            -e HF_TOKEN \
             -e HF_HOME=/tmp/hf_home \
             -e HF_DATASETS_CACHE=/hf_cache/datasets \
             -e NUMBA_CACHE_DIR=/tmp/numba_cache \
@@ -80,6 +77,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e RESON8_API_KEY="${RESON8_API_KEY:-}" \
             -e AZURE_API_KEY="${AZURE_API_KEY:-}" \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
+            -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL -e OTTERAI_LONG_FORM=1 \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \

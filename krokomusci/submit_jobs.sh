@@ -2,50 +2,48 @@
 set -euo pipefail
 
 if (( $# > 1 )) || [[ "${1:-}" != "" && "${1:-}" != --dry-run ]]; then
-    echo 'Usage: RESULTS_BUCKET=OWNER/BUCKET bash krokomusci/submit_jobs.sh [--dry-run]' >&2
+    echo 'Usage: [RESULTS_BUCKET=OWNER/BUCKET] bash krokomusci/submit_jobs.sh [--dry-run]' >&2
     exit 2
 fi
 
-: "${RESULTS_BUCKET:?Set RESULTS_BUCKET to a private bucket you can write to, in OWNER/BUCKET form}"
+RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 if [[ ! "$RESULTS_BUCKET" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
     echo 'RESULTS_BUCKET must be in OWNER/BUCKET form.' >&2
     exit 2
 fi
 
-# A reviewer can set SPACE_ID to a copy built from the reference revision.
-# Hugging Face Jobs pulls the latest build of the selected Space.
-space_id="${SPACE_ID:-Banafo/KrokoMusci-OpenASR}"
+# Pinned container image built from the Banafo/KrokoMusci-OpenASR Space (hf-audio/open-asr-leaderboard-krokomusci).
+# Its suite.json is the reference suite for the published aggregates; override with IMAGE=...
+image="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-krokomusci:20261222}"
 run_id="krokomusci-openasr-$(date -u +%Y%m%dT%H%M%SZ)-$$-${RANDOM}"
 manifest="${run_id}/voice_code_bench/results/MODEL_Banafo-KrokoMusci_DATASET_besimple-ai-voice-code-bench_default_test.jsonl"
 
-# Dataset ID, config (or - for the dataset's default config), split, and optionally its Hub repo.
-# Edit this list or set ONLY_DATASETS to a space-separated list of dataset IDs.
-DATASET_CONFIGS=(
-    "ami ami_cleaned test"
-    "voice_code_bench default test besimple-ai/voice-code-bench"
-    "gigaspeech gigaspeech_cleaned test"
-    "voxpopuli voxpopuli_cleaned_aa test"
-    "earnings22 - test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech spgispeech test"
-    "urgent2024_noisy urgent2024 test"
-    "urgent2024_clean urgent2024_clean test"
-    "monsoon - test VoiceArena/Monsoon_en_IN_test"
-)
-DATASET_PINS=(
-    "hf-audio/open-asr-leaderboard de79e57adf9983993bcc72586d7313460825f5eb"
-    "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked 27f7d0056d593231974a752ce03c1e965da69b3f"
-    "ArtificialAnalysis/Earnings22-Cleaned-AA 5999936ee3d8d3cde160e3c65a8cc6ff5b7c5276"
-    "VoiceArena/Monsoon_en_IN_test bc1da7b42ef6e2853123c97bf6d22067e4802d11"
-    "besimple-ai/voice-code-bench bef2824f83ef1c796f3e79731a3b0741708730df"
-)
-
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 upstream_dir=$(dirname "$script_dir")
+# Shared helpers (scripts/submit_utils.sh): the pinned dataset revisions, ONLY_DATASETS filtering, VoiceCodeBench.
 source "$upstream_dir/scripts/submit_utils.sh"
-filter_only_datasets
+
+# Datasets: the default English list (set ONLY_DATASETS to a space-separated list of its names to run a subset).
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DATASET_PINS=("${DEFAULT_ENGLISH_DATASET_PINS[@]}")
+
+filter_only_datasets || exit 1
 vcb_init
 
-dataset_configs=$(printf '%s\n' "${DATASET_CONFIGS[@]}")
+# evaluate.py entries: "dataset_name config split [repo]", with config - for a repo's default config.
+KM_ENTRIES=()
+for cfg in "${DATASET_CONFIGS[@]}"; do
+    read -r name split dataset_path <<< "$cfg"
+    if [[ -z "$dataset_path" ]]; then
+        KM_ENTRIES+=("$name $name $split")
+    elif [[ "$dataset_path" == "$VCB_DATASET_PATH" ]]; then
+        KM_ENTRIES+=("$name default $split $dataset_path")
+    else
+        KM_ENTRIES+=("$name - $split $dataset_path")
+    fi
+done
+
+dataset_configs=$(printf '%s\n' "${KM_ENTRIES[@]}")
 dataset_pins=$(printf '%s\n' "${DATASET_PINS[@]}")
 KM_DATASET_CONFIGS="$dataset_configs" KM_DATASET_PINS="$dataset_pins" \
     python -c 'import runpy, sys; runpy.run_path(sys.argv[1])["load_suite"]()' "$script_dir/evaluate.py"
@@ -69,7 +67,7 @@ fi
 job_command=$(
     cat <<'JOB'
 set -euo pipefail
-# The Space image runs as an unprivileged user. Stage the overlay in a writable directory.
+# The image runs as an unprivileged user. Stage the overlay in a writable directory.
 app_dir=$(mktemp -d /tmp/krokomusci-eval.XXXXXXXX)
 cp -R /app/. "$app_dir/"
 JOB
@@ -103,7 +101,7 @@ fi
 
 output_dir="$script_dir/results/$run_id"
 options=(
-    --image "hf.co/spaces/$space_id"
+    --image "$image"
     --flavor h200 --timeout 90m --stage inference
     --secret HF_TOKEN --bucket "$RESULTS_BUCKET"
     --record "$output_dir/inference-job.json"
@@ -119,9 +117,9 @@ if [[ -n "${ORG_NAME:-}" ]]; then
     options+=(--namespace "$ORG_NAME")
 fi
 if [[ "${1:-}" == --dry-run ]]; then
-    printf 'Space image: hf.co/spaces/%s\nGPU: H200\nJob command: %d bytes\n' "$space_id" "$command_bytes"
+    printf 'Image: %s\nGPU: H200\nJob command: %d bytes\n' "$image" "$command_bytes"
     printf 'Selected datasets:\n'
-    printf '  %s\n' "${DATASET_CONFIGS[@]}"
+    printf '  %s\n' "${KM_ENTRIES[@]}"
     if (( VCB_COUNT > 0 )); then
         printf 'After successful inference, grade VoiceCodeBench with the official BF16 judge on H200.\nManifest: hf://buckets/%s/%s\n' "$RESULTS_BUCKET" "$manifest"
     fi

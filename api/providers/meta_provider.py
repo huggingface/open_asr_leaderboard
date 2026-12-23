@@ -23,6 +23,7 @@ STREAMING_VARIANTS = {"muse-voice-transcribe-streaming"}
 LANGUAGE_CODE_TO_NAME = {
     "de": "German",
     "en": "English",
+    "pl": "Polish",
     "es": "Spanish",
     "fr": "French",
     "hi": "Hindi",
@@ -30,6 +31,7 @@ LANGUAGE_CODE_TO_NAME = {
     "nl": "Dutch",
     "pt": "Portuguese",
     "zh": "Mandarin Chinese",
+    "vi": "Vietnamese",
 }
 
 # Documented limit for file transcription (realtime caps the session at 60 min).

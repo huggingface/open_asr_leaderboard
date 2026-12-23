@@ -10,6 +10,8 @@ from concurrent.futures import ProcessPoolExecutor
 import regex
 from kaldialign import edit_distance
 
+from normalizer.fleurs import FLEURS_CONFIGS, manifest_key
+
 # Languages scored with voi_oiwer (Orthographically Informed WER over a
 # reference lattice) instead of plain WER. Maps language code → voi_oiwer
 # input_language name.
@@ -33,7 +35,9 @@ def score_oiwer(manifest: list, language_name: str):
         lattice (one slot per word).
 
     voi_oiwer applies its own indicnlp-based normalization internally, so no
-    external normalizer should be applied beforehand.
+    external normalizer should be applied beforehand. It also lowercases the
+    hypothesis and the reference, so casing never affects the score; the
+    hypothesis is lowercased explicitly below to make that visible here.
 
     Returns (err_rate, total_ins, total_del, total_sub) with err_rate in [0, 1].
     """
@@ -57,7 +61,7 @@ def score_oiwer(manifest: list, language_name: str):
                 reference_lists = [[word] for word in str(text).split()]
 
         _score, _h, _r, _ops, (ins, dele, sub), ref_words, _meta, _std = oiwer(
-            hypothesis=datum["pred_text"],
+            hypothesis=datum["pred_text"].lower(),
             reference_lists=reference_lists,
             input_language=language_name,
         )
@@ -419,7 +423,8 @@ def score_manifests(
     for manifest, (wer, total_ins, total_del, total_sub) in zip(manifests, counts):
         time = [datum["time"] for datum in manifest]
         duration = [datum["duration"] for datum in manifest]
-        if all(time) and all(duration):
+        # An empty manifest (e.g. every request failed) has no timing information either.
+        if time and all(time) and all(duration):
             audio_length = sum(duration)
             inference_time = sum(time)
             rtfx = round(audio_length / inference_time, 4)
@@ -572,7 +577,7 @@ def score_results(
                   Languages in CER_LANGUAGES (e.g. 'zh') are scored with CER.
         families: Optional list of family keys ("appen", "dataocean", "voicearena_private", "liva",
                   "voicearena_private_hi", "public", "extra", "longform", "ml_de", "ml_fr", "ml_it", "ml_es",
-                  "ml_pt", "ml_nl", "ml_hy", "ml_zh") restricting which CSV summary blocks are printed.
+                  "ml_pt", "ml_nl", "ml_hy", "ml_zh", "ml_ur") restricting which CSV summary blocks are printed.
                   None prints all detected families.
         use_cache: If True, read each manifest's score from its `.score.json` file
                    (see SCORE_SUFFIX) when one matches, and write one when not.
@@ -794,10 +799,20 @@ def score_results(
         "pt": ["fleurs", "mls"],
         "nl": ["fleurs", "mcv", "mls"],
         "hy": ["fleurs", "mcv"],
+        "ur": ["fleurs"],
+        "pl": ["fleurs", "mls"],
+        "vi": ["fleurs", "mcv"],
         # Hindi: VoiceArena/Monsoon_hi_test (scored with voi_oiwer, see OIWER_LANGUAGES)
         "hi": ["Monsoon"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
+    }
+    # Standalone single-config repos per language: (substring of the manifest name, label).
+    ML_STANDALONE_DATASETS = {
+        "fr": [
+            ("eslo-telephony-fr_chunked", "ESLO Telephony"),
+            ("accueil-ubs-fr_chunked", "Accueil UBS"),
+        ],
     }
     ML_DATASET_LABELS = {
         "fleurs": "FLEURS",
@@ -811,13 +826,20 @@ def score_results(
     metric_name = "CER" if language in CER_LANGUAGES else "WER"
     for lang, datasets in ML_LANG_DATASETS.items():
         col_map = {
-            f"{dataset}_{lang}_test": (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
+            manifest_key(dataset, lang): (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
             for dataset in datasets
         }
         header = "model,RTFx," + ",".join(
             f"{ML_DATASET_LABELS[dataset]} {metric_name}" for dataset in datasets
         )
-        FAMILY_CONFIGS.append((f"ml_{lang}", f"_{lang}_test", header, col_map))
+        # French telephony (call-center) sets: the "chunked" config of the standalone repos
+        # BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr. Their results files do not
+        # follow the `<dataset>_<lang>_test` pattern, and they count in the French average.
+        for manifest_substr, label in ML_STANDALONE_DATASETS.get(lang, []):
+            col_map[manifest_substr] = (f"{label} {metric_name}", None)
+            header += f",{label} {metric_name}"
+        presence = None if lang in FLEURS_CONFIGS else f"_{lang}_test"
+        FAMILY_CONFIGS.append((f"ml_{lang}", presence, header, col_map))
 
     # Restrict scoring to only the datasets relevant to the requested families.
     # Without this, files outside the requested families would still be scored
@@ -830,8 +852,9 @@ def score_results(
             if family_key in families:
                 if presence_substr is not None:
                     allowed_substrs.append(presence_substr)
-                else:
-                    allowed_substrs.extend(col_map.keys())
+                # The family's own columns too: some do not contain the presence substring
+                # (the French telephony sets, see ML_STANDALONE_DATASETS).
+                allowed_substrs.extend(col_map.keys())
         result_files = [
             fp
             for fp in result_files
@@ -1266,7 +1289,7 @@ def score_results(
         if families is not None and family_key not in families:
             continue
         if family_key.startswith("ml_"):
-            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh"
+            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur"
         else:
             family_name = FAMILY_DISPLAY_NAMES.get(
                 family_key, family_key.capitalize()

@@ -4,8 +4,10 @@
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech)
 
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_private}"
-IMAGE_TAG="api-eval"
+IMAGE_TAG="${IMAGE_TAG:-api-eval}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/." && pwd)"
+# Shared helpers (default multilingual datasets).
+source "${REPO_ROOT}/../scripts/submit_utils.sh"
 
 if [[ -n "${RESULTS_BUCKET}" && -z "${HF_TOKEN}" ]]; then
     echo "ERROR: RESULTS_BUCKET is set but HF_TOKEN is not. Cannot write to bucket." >&2
@@ -19,56 +21,35 @@ MODEL_CONFIGS=(
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
     # "assembly/universal-3-5-pro    4"
+    # "assembly/assemblyai-stt-3-7   24"
     # "eesi-ai/nur-v1                2"
     # "elevenlabs/scribe_v2          8"
-    # "speechmatics/enhanced         4"
+    # "speechmatics/enhanced         10"
+    # "speechmatics/melia-1          10"
     # "reson8/resonant-1             16"
     # "reson8/resonant-1-flash       16"
     # "reson8/rumble-2               16"
     # "microsoft/azure-speech-07-2026  4"
-    # "microsoft/azure-speech-09-2026  4"
+    # "microsoft/azure-speech-09-2026  4"   # no Armenian (the provider raises for hy): LANGUAGES="de es fr it nl pt zh hi"
     # "modulate/multilingual         25"
     # "soniox/stt-async-v5           20"
     # "gemini/gemini-3.5-transcribe  16"
+    # "gemini/gemini-transcribe-1    16"
     # "meta/muse-voice-transcribe    8"
     # "meta/muse-voice-transcribe-streaming    8"
     # "sprag/symphony                8"
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
+    # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
 )
 
-DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
-ARMENIAN_DATASET_PATH="Metric-AI/open-asr-leaderboard-multilingual-datasets"
-MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
+# Select the languages supported by the chosen provider with LANGUAGES.
+# Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pl pt zh"
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Dutch, Chinese, Hindi
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# all others are configs of ${DATASET_PATH}. Hindi is scored with voi_oiwer over
-# the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs hy"
-    "fleurs zh"
-    "aishell1 zh"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mcv hy"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "monsoon hi"
-)
+
+# ── Datasets/languages ───────────────────────────────────────────────────────
+use_default_multilingual_datasets
 
 # Optional: restrict this run with DATASETS and/or LANGUAGES.
 #
@@ -81,6 +62,7 @@ DATASET_CONFIGS=(
 # LANGUAGES filters whatever DATASETS left by language, matched against the
 # second field. E.g.:
 #   DATASETS="HF_English_Private_Set" MODEL="modulate/vfast 25" bash <this script>
+#   DATASETS="fleurs:vi mcv:vi" MODEL="provider/model 8" bash <this script>
 #   LANGUAGES="nl" MODEL="modulate/multilingual 25" bash <this script>
 #   DATASETS="fleurs mcv" LANGUAGES="nl de" bash <this script>
 #   DATASETS="fleurs:de mls:it" bash <this script>
@@ -139,10 +121,20 @@ resolve_dataset() {
     if [[ "$dataset" == "monsoon" ]]; then
         DS_PATH="${MONSOON_DATASET_PATH}"
         CONFIG_NAME=""
+    elif [[ "$dataset" == "eslo-telephony" || "$dataset" == "accueil-ubs" ]]; then
+        # French telephony calls: "chunked" config (chunks <= 30 s, scored per call).
+        if [[ "$dataset" == "eslo-telephony" ]]; then
+            DS_PATH="${ESLO_TELEPHONY_DATASET_PATH}"
+        else
+            DS_PATH="${ACCUEIL_UBS_DATASET_PATH}"
+        fi
+        CONFIG_NAME="chunked"
     else
         DS_PATH="${DATASET_PATH}"
         [[ "$language" == "hy" ]] && DS_PATH="${ARMENIAN_DATASET_PATH}"
-        CONFIG_NAME="${dataset}_${language}"
+        local JOB_DATASET="$DS_PATH"
+        set_ml_config "$dataset" "$language" || return 1
+        DS_PATH="$JOB_DATASET"
     fi
 }
 
@@ -179,7 +171,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r dataset language <<< "$cfg"
-        resolve_dataset "$dataset" "$language"
+        resolve_dataset "$dataset" "$language" || exit 1
+        DATASET_REVISION=$(dataset_revision "$DS_PATH") || exit 1
         CONFIG_ARG=""
         [[ -n "$CONFIG_NAME" ]] && CONFIG_ARG="--config_name=${CONFIG_NAME}"
 
@@ -194,7 +187,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
         docker run --rm \
             --user "$(id -u):$(id -g)" \
-            -e HF_TOKEN="${HF_TOKEN:-}" \
+            -e HF_TOKEN \
             -e HF_HOME=/tmp/hf_home \
             -e HF_DATASETS_CACHE="${DATASETS_CACHE_DIR}" \
             -e NUMBA_CACHE_DIR=/tmp/numba_cache \
@@ -208,6 +201,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e REVAI_API_KEY="${REVAI_API_KEY:-}" \
             -e SOPHEA_API_KEY="${SOPHEA_API_KEY:-}" -e SOPHEA_API_URL="${SOPHEA_API_URL:-}" \
             -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
+            -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e SPEECHMATICS_API_KEY="${SPEECHMATICS_API_KEY:-}" \
             -e AQUAVOICE_API_KEY="${AQUAVOICE_API_KEY:-}" \
             -e ZOOM_API_KEY="${ZOOM_API_KEY:-}" \
@@ -228,7 +222,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -v "${HF_CACHE_DIR}:/hf_cache" \
             "${IMAGE_TAG}" -c "
                 cd /app && PYTHONPATH=/app python run_eval_ml.py \
-                    --dataset_path=${DS_PATH} \
+                    --dataset_path=${DS_PATH} --dataset_revision=${DATASET_REVISION} \
                     ${CONFIG_ARG} \
                     --language=${language} \
                     --split=test \
@@ -289,7 +283,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         INCLUDE_ARGS=()
         for cfg in "${DATASET_CONFIGS[@]}"; do
             read -r dataset language <<< "$cfg"
-            resolve_dataset "$dataset" "$language"
+            resolve_dataset "$dataset" "$language" || exit 1
             # Manifest names are "MODEL_<model>_DATASET_<repo-slug>_<config>_<split>.jsonl";
             # <config> is empty for standalone repos, leaving a double underscore.
             FNAME="MODEL_${MODEL_FOLDER}_DATASET_${DS_PATH//\//-}_${CONFIG_NAME}_test.jsonl"

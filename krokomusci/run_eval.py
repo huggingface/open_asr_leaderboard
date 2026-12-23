@@ -274,7 +274,7 @@ def parse_args() -> Namespace:
         )
     if DATASET_PINS is not None and DATASET_PINS.get(args.dataset_path.casefold()) != args.dataset_revision:
         parser.error("--dataset-path and --dataset-revision must match KM_DATASET_REVISIONS.")
-    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path):
+    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         parser.error(
             "Do not truncate a chunked dataset: WER requires complete parent sessions."
         )
@@ -601,7 +601,7 @@ def main() -> None:
     args = parse_args()
     is_voicecode = args.dataset_path.lower() == voice_code_data.DATASET_ID
     with cp.cuda.Device(args.device):
-        # Keep the Space adapter's recording-count, revision, and CTEM manifest checks.
+        # Keep the adapter's recording-count, revision, and CTEM manifest checks.
         dataset = (voice_code_data.load_data(args) if is_voicecode else data_utils.load_data(args))
         dataset = dataset.cast_column("audio", Audio(decode=False))
         # Normalize metadata without copying or decoding the encoded audio column.
@@ -691,7 +691,7 @@ def main() -> None:
         extra_fields = None
         if is_voicecode:
             extra_fields = {key: results[key] for key in voice_code_data.MANIFEST_KEYS}
-        elif data_utils.is_chunked_dataset(args.dataset_path):
+        elif data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
             extra_fields = {key: results[key] for key in data_utils.CHUNK_METADATA_KEYS}
 
         manifest = Path(

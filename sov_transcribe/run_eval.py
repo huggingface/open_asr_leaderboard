@@ -40,7 +40,7 @@ def main(args):
     prompt_text = PROMPTS[args.prompt_style]
     print(f"Prompt style: {args.prompt_style}, prompt: {prompt_text!r}")
 
-    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the Space's
+    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the image's
     # Dockerfile), registered through the `vllm.general_plugins` entry point.
     llm = LLM(
         model=args.model_id,
@@ -134,7 +134,7 @@ def main(args):
         benchmark, batch_size=None, batched=True, remove_columns=["audio"],
     )
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
         else data_utils.CHUNK_METADATA_KEYS if is_chunked else []

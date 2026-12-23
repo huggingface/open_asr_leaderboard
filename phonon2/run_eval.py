@@ -229,7 +229,7 @@ def main(args):
 
     # Chunked sets (Earnings-22 chunked) carry one reference per parent session: keep parent_id / chunk_index so
     # score_results can reassemble the chunks (this repository's transformers/run_eval.py does the same).
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     all_results = {"audio_length_s": [], "transcription_time_s": [], "predictions": [], "references": [], "audio_filepath": []}
     if is_chunked:
         all_results.update({key: [] for key in data_utils.CHUNK_METADATA_KEYS})

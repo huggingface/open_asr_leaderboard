@@ -1,103 +1,97 @@
 #!/bin/bash
-# Local script to submit HF Jobs for Qwen ASR evaluation.
-# Usage: HF_TOKEN=hf_... bash submit_jobs.sh
+# Local script to submit HF Jobs for AISpeech/aispeech-ASR-pro-1212-hf
+# (single-process English ASR ensemble, 20.39B total parameters).
+#
+# Usage:
+#   RESULTS_BUCKET="<org>/<bucket>" HF_TOKEN=hf_... bash aispeech_pro/submit_jobs.sh
+#   ONLY_DATASETS="voxpopuli_cleaned_aa" RESULTS_BUCKET="<org>/<bucket>" HF_TOKEN=hf_... bash aispeech_pro/submit_jobs.sh
+
+set -euo pipefail
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
-# ONLY_DATASETS filtering, and fetching this run's results.
+# ONLY_DATASETS filtering, VoiceCodeBench grading, and fetching this run's results.
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-qwen}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
-MAX_NEW_TOKENS=512  # matches the official qwen-asr package default
+JOB_TIMEOUT="${JOB_TIMEOUT:-4h}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# Runs your local run_eval.py (the default; set USE_LOCAL_SCRIPT=0 to run the
+# version baked into the image instead).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
-# Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# Injects your local normalizer/ package into the job (the default; set
+# USE_LOCAL_NORMALIZER=0 to use the image's copy).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-# ── Models ────────────────────────────────────────────────────────────────────
+# ── Models: "model_id revision batch_size" ───────────────────────────────────
+# Pins the immutable Hub commit SHA of the 20.39B BF16 ensemble repo.
 MODEL_CONFIGS=(
-    # "Qwen/Qwen3-ASR-0.6B"
-    # "Qwen/Qwen3-ASR-1.7B"
-    # "netease-youdao/Confucius4-R2T2"
-    # "netease-youdao/Confucius4-T3PO"
+    "AISpeech/aispeech-ASR-pro-1212-hf ${MODEL_REVISION:-e4e9de5365f2aca13bab5e7f2efc0293d59c65a6} ${BATCH_SIZE:-256}"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test 128"
-    "gigaspeech_cleaned test 128"
-    "voxpopuli_cleaned_aa test 128"
-    "earnings22_cleaned_aa_chunked test 128 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 128"
-    "urgent2024 test 128"
-    "urgent2024_clean test 128"
-    "monsoon_en_in test 128 VoiceArena/Monsoon_en_IN_test"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+
 filter_only_datasets || exit 1
-
+vcb_init
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
-for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
+for model_cfg in "${MODEL_CONFIGS[@]}"; do
+    read -r MODEL_ID REVISION BATCH_SIZE <<< "$model_cfg"
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "████████████████████████████████████████████████████████████████████████████████"
-    echo "  Evaluating: ${MODEL_ID}"
+    echo "  Evaluating: ${MODEL_ID}@${REVISION:0:12}"
     echo "████████████████████████████████████████████████████████████████████████████████"
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r DATASET SPLIT BATCH_SIZE DATASET_PATH <<< "$cfg"
-        if [[ -n "$DATASET_PATH" ]]; then
-            # Entry names its own repo: pass no config. Such repos hold a single
-            # (default) config, and the name here is just a label.
+        read -r DATASET SPLIT DATASET_PATH <<< "$cfg"
+        if [[ -n "${DATASET_PATH:-}" ]]; then
             DATASET_CONFIG=""
         else
             DATASET_PATH="$DEFAULT_DATASET_PATH"
             DATASET_CONFIG="$DATASET"
         fi
+        vcb_dataset_config
+        JOB_BATCH_SIZE="$BATCH_SIZE"
+        [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]] && JOB_BATCH_SIZE=128  # 35-123 s clips windowed to <=30 s
 
-        echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${BATCH_SIZE}"
+        echo "Submitting job: model=${MODEL_ID}@${REVISION:0:7} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${JOB_BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
         hf jobs run \
             --flavor "$FLAVOR" \
-            --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
-            --env HF_AUDIO_DECODER_BACKEND="soundfile" \
+            --timeout "${JOB_TIMEOUT}" \
+            --secrets HF_TOKEN \
+            --env TOKENIZERS_PARALLELISM=false \
+            --env HF_AUDIO_DECODER_BACKEND=soundfile \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
+                pip install -q 'onnxruntime-gpu==1.26.0' einops pyyaml &&
                 PYTHONPATH=/app python run_eval.py \
                     --model_id=${MODEL_ID} \
+                    --revision=${REVISION} \
                     --dataset_path=${DATASET_PATH} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
                     --device=0 \
-                    --batch_size=${BATCH_SIZE} \
-                    --max_eval_samples=-1 \
-                    --max_new_tokens=${MAX_NEW_TOKENS} &&
+                    --batch_size=${JOB_BATCH_SIZE} \
+                    --chunk_size=1024 \
+                    --warmup_steps=1 \
+                    --max_eval_samples=-1 &&
                 mkdir -p /results/${MODEL_FOLDER} &&
                 cp results/*.jsonl /results/${MODEL_FOLDER}/
             " > /dev/null 2>&1 &
@@ -123,4 +117,7 @@ from normalizer.eval_utils import score_results
 score_results('${RUN_RESULTS}', '${MODEL_ID}')
 "
 
+    vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 done
+
+vcb_grade

@@ -14,7 +14,9 @@ from datasets import load_dataset, Audio
 from normalizer import data_utils
 from normalizer.eval_utils import normalize_compound_pairs
 from nemo.collections.asr.models import ASRModel
-from omegaconf import OmegaConf
+from omegaconf import OmegaConf, open_dict
+from huggingface_hub import hf_hub_download, snapshot_download
+import glob
 import time
 
 
@@ -52,6 +54,10 @@ def main(args):
     # Load ASR model
     if args.model_id.endswith(".nemo"):
         asr_model = ASRModel.restore_from(args.model_id, map_location=device)
+    elif args.revision:
+        # ASRModel.from_pretrained takes no revision, so restore the checkpoint from the pinned snapshot
+        folder = snapshot_download(args.model_id, revision=args.revision, allow_patterns=["*.nemo"])
+        asr_model = ASRModel.restore_from(glob.glob(os.path.join(folder, "*.nemo"))[0], map_location=device)
     else:
         asr_model = ASRModel.from_pretrained(args.model_id, map_location=device)
     
@@ -62,7 +68,20 @@ def main(args):
     # Load dataset using the HuggingFace dataset repository
     print(f"Loading dataset: {args.dataset} with config: {CONFIG_NAME}")
 
-    dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming)
+    # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
+    # carries its parent's transcript, chunk predictions are joined per parent before scoring.
+    is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
+    if is_chunked:
+        dataset = data_utils.load_chunked_data(
+            argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
+        )
+    else:
+        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming, revision=args.dataset_revision)
+    if args.dataset == "google/fleurs":
+        from normalizer.fleurs import reference_column
+        dataset = dataset.rename_column(reference_column(args.dataset, CONFIG_NAME), "text")
+        dataset = dataset.rename_column("path", "file_name")
+    metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
 
     # Re-sample and cast audio to a consistent dict format ({"array", "sampling_rate"}),
     # matching run_eval.py's data_utils.prepare_data(). Without this, some `datasets`
@@ -74,7 +93,17 @@ def main(args):
         dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
 
     # Configure decoding strategy
-    if asr_model.cfg.decoding.strategy != "beam":
+    if "Lapillus" in args.model_id:
+        # Beam search + n-gram LM decoding, as recommended in the model card
+        lm_path = hf_hub_download(args.model_id, "lm/hy_tok6_lm.nemo", revision=args.revision)
+        with open_dict(asr_model.cfg.decoding):
+            asr_model.cfg.decoding.strategy = "malsd_batch"
+            asr_model.cfg.decoding.beam.beam_size = 4
+            asr_model.cfg.decoding.beam.return_best_hypothesis = True
+            asr_model.cfg.decoding.beam.ngram_lm_model = lm_path
+            asr_model.cfg.decoding.beam.ngram_lm_alpha = 0.3
+        asr_model.change_decoding_strategy(asr_model.cfg.decoding, decoder_type="rnnt")
+    elif asr_model.cfg.decoding.strategy != "beam":
         asr_model.cfg.decoding.strategy = "greedy_batch"
         if hasattr(asr_model.cfg.decoding, "greedy"):
             OmegaConf.update(asr_model.cfg.decoding, "greedy.use_cuda_graph_decoder", False, force_add=True)
@@ -85,8 +114,10 @@ def main(args):
         audio_paths = []
         durations = []
 
+        # Chunked sets name their rows by `id` (no `file_name` column).
+        file_names = batch["file_name"] if "file_name" in batch else batch["id"]
         for i, (file_name, sample, duration, text) in enumerate(zip(
-            batch["file_name"], batch["audio"], batch["duration"], batch["text"]
+            file_names, batch["audio"], batch.get("duration", [None] * len(file_names)), batch["text"]
         )):
             # Create unique filename using index to avoid conflicts
             unique_id = f"{CONFIG_NAME}_{i}_{os.path.basename(file_name).replace('.wav', '')}"
@@ -126,6 +157,7 @@ def main(args):
         "audio_filepaths": [],
         "durations": [],
         "references": [],
+        **{key: [] for key in metadata_keys},
     }
 
     print("Collecting data...")
@@ -133,6 +165,8 @@ def main(args):
         all_data["audio_filepaths"].append(data["audio_filepaths"])
         all_data["durations"].append(data["durations"])
         all_data["references"].append(data["references"])
+        for key in metadata_keys:
+            all_data[key].append(data[key])
 
     # Sort by duration for efficient batch processing
     print("Sorting by duration...")
@@ -140,6 +174,8 @@ def main(args):
     all_data["audio_filepaths"] = [all_data["audio_filepaths"][i] for i in sorted_indices]
     all_data["references"] = [all_data["references"][i] for i in sorted_indices]
     all_data["durations"] = [all_data["durations"][i] for i in sorted_indices]
+    for key in metadata_keys:
+        all_data[key] = [all_data[key][i] for i in sorted_indices]
 
     # Run evaluation with warmup
     total_time = 0
@@ -177,14 +213,18 @@ def main(args):
 
     # Filter empty references (consistent with English pipeline)
     filtered = [
-        (ref, pred, dur)
-        for ref, pred, dur in zip(references, predictions, all_data["durations"])
+        (ref, pred, dur, *meta)
+        for ref, pred, dur, *meta in zip(
+            references, predictions, all_data["durations"], *(all_data[key] for key in metadata_keys)
+        )
         if data_utils.is_target_text_in_range(ref)
     ]
     if filtered:
-        references, predictions, all_data["durations"] = zip(*filtered)
+        references, predictions, all_data["durations"], *kept_meta = zip(*filtered)
         references, predictions = list(references), list(predictions)
         all_data["durations"] = list(all_data["durations"])
+        for key, values in zip(metadata_keys, kept_meta):
+            all_data[key] = list(values)
 
     avg_time = total_time / len(all_data["audio_filepaths"])
 
@@ -198,9 +238,16 @@ def main(args):
         SPLIT_NAME,
         audio_length=all_data["durations"],
         transcription_time=[avg_time] * len(all_data["audio_filepaths"]),
+        extra_fields={key: all_data[key] for key in metadata_keys},
     )
 
     print("Results saved at path:", os.path.abspath(manifest_path))
+
+    if is_chunked:
+        # Score whole calls: chunk predictions joined against the call transcript.
+        sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
+        references = [session["text"] for session in sessions]
+        predictions = [session["pred_text"] for session in sessions]
 
     # Calculate metrics
     if LANGUAGE == "en":
@@ -232,10 +279,19 @@ if __name__ == "__main__":
         "--model_id", type=str, required=True, help="Model identifier. Should be loadable with NVIDIA NeMo.",
     )
     parser.add_argument(
+        "--revision", type=str, default=None, help="Hub revision (commit sha) of the model repo. Default: latest.",
+    )
+    parser.add_argument(
         "--dataset",
         type=str,
         default="hf-audio/open-asr-leaderboard-multilingual-datasets",
         help="Dataset name. Default is 'hf-audio/open-asr-leaderboard-multilingual-datasets'"
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",
