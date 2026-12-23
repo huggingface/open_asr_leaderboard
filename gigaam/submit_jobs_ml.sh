@@ -10,7 +10,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 # ── Configuration ────────────────────────────────────────────────────────────
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 DATASET_REVISION="${DATASET_REVISION:-2a6022fd57eea78ca23a54ec4325644fe248edd6}"
 ARMENIAN_DATASET_REVISION="${ARMENIAN_DATASET_REVISION:-3b8e656538d6058d89a92be45572c5939d1251ef}"
 FLAVOR="${FLAVOR:-h200}"

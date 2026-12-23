@@ -95,12 +95,26 @@ DEFAULT_ENGLISH_DATASET_PINS=(
     "besimple-ai/voice-code-bench bef2824f83ef1c796f3e79731a3b0741708730df"
 )
 
-# dataset_revision REPO: prints REPO's commit from DEFAULT_ENGLISH_DATASET_PINS (a repo set with DEFAULT_DATASET_PATH
-# is looked up as hf-audio/open-asr-leaderboard); returns 1, with an error, when it has no pin.
+# Same for the repos of the default multilingual entries (the Armenian, Monsoon Hindi and French telephony repos
+# included) and of the long-form entries.
+DEFAULT_MULTILINGUAL_DATASET_PINS=(
+    "hf-audio/open-asr-leaderboard-multilingual-datasets fe1a37252229ee76ae742d62657bd13be1671ad3"
+    "Metric-AI/open-asr-leaderboard-multilingual-datasets 3b8e656538d6058d89a92be45572c5939d1251ef"
+    "VoiceArena/Monsoon_hi_test a4b7375e9adea16c16100295976cdb0aabd9fb6d"
+    "BrunoHays/eslo-telephony-fr 15cc27dbc4f1860ccd11eff8ed62954e2233aad3"
+    "BrunoHays/accueil-ubs-fr 2f990b555027b2372248364f9e3b10bf726b9a56"
+)
+DEFAULT_LONGFORM_DATASET_PINS=(
+    "hf-audio/asr-leaderboard-longform d6797370d3189c618e722721ab5b6c9be78c022c"
+    "bezzam/coraal 76417d96197aa8bfa419eb5cc7637dab2f75cba0"
+)
+
+# dataset_revision REPO: prints REPO's commit from the DEFAULT_*_DATASET_PINS lists above (a repo set with
+# DEFAULT_DATASET_PATH is looked up as hf-audio/open-asr-leaderboard); returns 1, with an error, when it has no pin.
 dataset_revision() {
     local repo=$1 pin
     [[ "$repo" == "$DEFAULT_DATASET_PATH" ]] && repo="hf-audio/open-asr-leaderboard"
-    for pin in "${DEFAULT_ENGLISH_DATASET_PINS[@]}"; do
+    for pin in "${DEFAULT_ENGLISH_DATASET_PINS[@]}" "${DEFAULT_MULTILINGUAL_DATASET_PINS[@]}" "${DEFAULT_LONGFORM_DATASET_PINS[@]}"; do
         [[ "${pin%% *}" == "$repo" ]] && { printf '%s\n' "${pin##* }"; return 0; }
     done
     echo "ERROR: no pinned revision for dataset ${repo}" >&2
@@ -196,6 +210,9 @@ DEFAULT_LONGFORM_DATASET_CONFIGS=(
 #   SUPPORTED_LANGUAGES="de es fr it nl pt"
 #   use_default_multilingual_datasets
 #
+# Launchers whose MODEL_CONFIGS entries carry their own languages ("model_id batch_size de fr ...") can leave
+# SUPPORTED_LANGUAGES out: it is then the union of those languages.
+#
 # Drop whole datasets with drop_datasets (e.g. drop_datasets eslo-telephony accueil-ubs), and narrow a run with
 # ONLY_DATASETS / ONLY_LANGUAGES (see filter_only_datasets_languages).
 #
@@ -236,11 +253,24 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "monsoon hi"
 )
 
-# use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES.
+# use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES, and
+# DATASET_PATH (the repo of the config entries) defaults to the multilingual datasets repo. If SUPPORTED_LANGUAGES is not
+# set, it is the union of the two-letter language codes listed in the MODEL_CONFIGS entries ("model_id batch_size de fr ...").
 use_default_multilingual_datasets() {
-    local cfg out=()
+    local cfg word out=() langs=()
+    DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+    if [[ -z "${SUPPORTED_LANGUAGES:-}" ]]; then
+        for cfg in "${MODEL_CONFIGS[@]}"; do
+            for word in $cfg; do
+                [[ "$word" =~ ^[a-z]{2}$ ]] && langs+=("$word")
+            done
+        done
+        SUPPORTED_LANGUAGES="$(printf '%s\n' "${langs[@]}" | sort -u | tr '\n' ' ')"
+        SUPPORTED_LANGUAGES="${SUPPORTED_LANGUAGES% }"
+    fi
+    : "${SUPPORTED_LANGUAGES:?set SUPPORTED_LANGUAGES, or list the languages in MODEL_CONFIGS}"
     for cfg in "${DEFAULT_MULTILINGUAL_DATASET_CONFIGS[@]}"; do
-        [[ " ${SUPPORTED_LANGUAGES:?set SUPPORTED_LANGUAGES} " == *" ${cfg##* } "* ]] && out+=("$cfg")
+        [[ " ${SUPPORTED_LANGUAGES} " == *" ${cfg##* } "* ]] && out+=("$cfg")
     done
     DATASET_CONFIGS=(${out[@]+"${out[@]}"})
 }

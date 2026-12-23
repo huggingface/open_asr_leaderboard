@@ -8,7 +8,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 # ── Configuration ────────────────────────────────────────────────────────────
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-trelis-streaming:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-trelis-streaming); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_REVISION="${MODEL_REVISION:-5877b44b1217f7ec982df4780bd64cd96a9dbead}"

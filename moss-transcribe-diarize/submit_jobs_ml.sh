@@ -11,7 +11,6 @@ set -euo pipefail
 
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-moss-transcribe-diarize:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-moss-transcribe-diarize); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="${MODEL_ID:-OpenMOSS-Team/MOSS-Transcribe-Diarize}"

@@ -47,7 +47,6 @@ MODEL_CONFIGS=(
 # Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
 SUPPORTED_LANGUAGES="de es fr hi hy it nl pt zh"
 
-DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
 
 # ── Datasets/languages ───────────────────────────────────────────────────────
 use_default_multilingual_datasets
