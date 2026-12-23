@@ -5,9 +5,9 @@
 # Decoders and COMMON_ARGS come from config.sh; only the models, the datasets,
 # the duration profile, batch size, and bucket differ.
 
-# Set before sourcing so config.sh's ":-" default does not win; the environment
-# still overrides both.
-DEFAULT_DATASET_PATH=${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}  # overrides the English default set in scripts/submit_utils.sh
+# Keep the multilingual repo separate from the English DEFAULT_DATASET_PATH
+# used by dataset_revision to resolve English mirrors.
+ML_DATASET_PATH=${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/config.sh"
 
@@ -32,7 +32,7 @@ _configs=("${DATASET_CONFIGS[@]}")
 DATASET_CONFIGS=()
 for _cfg in "${_configs[@]}"; do
     read -r _dataset _language <<< "${_cfg}"
-    JOB_DATASET=$DEFAULT_DATASET_PATH
+    JOB_DATASET=$ML_DATASET_PATH
     case "${_dataset}" in
         eslo-telephony|accueil-ubs)
             JOB_DATASET="BrunoHays/${_dataset}-fr"
