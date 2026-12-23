@@ -43,7 +43,7 @@ MODEL_IDs=(
     # "google/gemma-4-E2B-it"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi it nl pt vi"
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
@@ -69,6 +69,12 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
         else
             JOB_DATASET="${DATASET_PATH}"
             CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            if [[ "$LANGUAGE" == "hy" ]]; then
+                JOB_DATASET="$ARMENIAN_DATASET_PATH"
+            elif [[ "$LANGUAGE" == "ur" ]]; then
+                JOB_DATASET="google/fleurs"
+                CONFIG_NAME="ur_pk"
+            fi
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then

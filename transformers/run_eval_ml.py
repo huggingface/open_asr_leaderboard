@@ -54,6 +54,8 @@ def remove_brackets(text):
 # Gemma 4 is a general multimodal LLM, not a dedicated ASR model: the task has to
 # come from an explicit instruction in the chat template.
 GEMMA4_LANGUAGE_NAMES = {
+    "hy": "Armenian",
+    "zh": "Chinese",
     "de": "German",
     "en": "English",
     "es": "Spanish",
