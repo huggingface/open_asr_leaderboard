@@ -22,6 +22,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1             4"
     # "SperoAI/odesa-1-pro             4"
     # "OtterAI/speech-v3.1          6"
+    # "chariot-ai/chariot-1-asr-realtime 16"
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────
@@ -84,6 +85,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL -e OTTERAI_LONG_FORM=1 \
+            -e CHARIOT_API_KEY="${CHARIOT_API_KEY:-}" -e CHARIOT_API_URL="${CHARIOT_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \
