@@ -38,6 +38,8 @@ HYPHENATED_ORGS = frozenset(
         "hf-audio",
         "ibm-granite",
         "ishiki-labs",
+        "omi-health",
+        "milk-labs",
         "zai-org",
     }
 )
@@ -50,6 +52,7 @@ HYPHENATED_ORGS = frozenset(
 # providers are run under `api/`'s provider name, which can differ from the org
 # the row is published under.
 BUCKET_ID_OVERRIDES = {
+    "assembly-assemblyai-stt-3-7": "assemblyai/assemblyai-stt-3-7",
     "assembly-universal-3-5-pro": "assemblyai/universal-3-5-pro",
     "assembly-universal-3-pro": "assemblyai/universal-3-pro",
     "omniASR_CTC_7B_v2": "facebook/omniASR-CTC-7B-v2",

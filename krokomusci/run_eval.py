@@ -274,7 +274,7 @@ def parse_args() -> Namespace:
         )
     if DATASET_PINS is not None and DATASET_PINS.get(args.dataset_path.casefold()) != args.dataset_revision:
         parser.error("--dataset-path and --dataset-revision must match KM_DATASET_REVISIONS.")
-    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path):
+    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         parser.error(
             "Do not truncate a chunked dataset: WER requires complete parent sessions."
         )
@@ -691,7 +691,7 @@ def main() -> None:
         extra_fields = None
         if is_voicecode:
             extra_fields = {key: results[key] for key in voice_code_data.MANIFEST_KEYS}
-        elif data_utils.is_chunked_dataset(args.dataset_path):
+        elif data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
             extra_fields = {key: results[key] for key in data_utils.CHUNK_METADATA_KEYS}
 
         manifest = Path(

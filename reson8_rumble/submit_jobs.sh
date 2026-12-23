@@ -52,6 +52,8 @@ DATASET_CONFIGS=(
     "fleurs_zh test hf-audio/open-asr-leaderboard-multilingual-datasets fleurs_zh zh"
     "aishell1_zh test hf-audio/open-asr-leaderboard-multilingual-datasets aishell1_zh zh"
     "monsoon_hi test VoiceArena/Monsoon_hi_test - hi"
+    "eslo-telephony-fr test BrunoHays/eslo-telephony-fr chunked fr"
+    "accueil-ubs-fr test BrunoHays/accueil-ubs-fr chunked fr"
 )
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:
