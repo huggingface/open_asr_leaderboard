@@ -9,9 +9,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-trelis-streaming:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-trelis-streaming); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
-ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
-MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_REVISION="${MODEL_REVISION:-5877b44b1217f7ec982df4780bd64cd96a9dbead}"
@@ -23,9 +20,9 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py trelis_streaming.py) || exit 1
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
-# ── Models: "model_id batch_size languages..." ───────────────────────────────
+# ── Models: "model_id batch_size" ───────────────────────────────
 MODEL_CONFIGS=(
-    "Trelis/streaming-transcription-1 ${BATCH_SIZE:-128} de fr it es pt nl hi vi"
+    "Trelis/streaming-transcription-1 ${BATCH_SIZE:-128}"
 )
 
 SUPPORTED_LANGUAGES="de es fr hi it nl pt vi"
@@ -38,16 +35,10 @@ use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
-    read -r MODEL_ID MODEL_BATCH_SIZE MODEL_LANGUAGES <<< "$model_cfg"
+    read -r MODEL_ID MODEL_BATCH_SIZE <<< "$model_cfg"
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
-    MODEL_DATASET_CONFIGS=()
-    for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r _dataset _language <<< "$cfg"
-        if [[ " $MODEL_LANGUAGES " == *" $_language "* ]]; then
-            MODEL_DATASET_CONFIGS+=("$cfg")
-        fi
-    done
+    MODEL_DATASET_CONFIGS=("${DATASET_CONFIGS[@]}")
     if [[ ${#MODEL_DATASET_CONFIGS[@]} -eq 0 ]]; then
         echo "Skipping ${MODEL_ID}: no configured dataset/language combinations selected."
         continue

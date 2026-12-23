@@ -47,6 +47,7 @@ BATCH_SIZE_ami_cleaned="${BATCH_SIZE_ami_cleaned:-1152}"
 BATCH_SIZE_gigaspeech_cleaned="${BATCH_SIZE_gigaspeech_cleaned:-1408}"
 BATCH_SIZE_spgispeech="${BATCH_SIZE_spgispeech:-2048}"
 BATCH_SIZE_voxpopuli_cleaned_aa="${BATCH_SIZE_voxpopuli_cleaned_aa:-628}"
+# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
 BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-128}"
 add_batch_sizes || exit 1
 filter_only_datasets || exit 1

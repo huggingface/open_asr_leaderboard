@@ -14,7 +14,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 # Duplicate of the omniASR (fairseq2 / omnilingual-asr) Space, with this folder's run_eval_ml.py.
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-omniasr:20261222.1}"    # pinned container image (hf-audio/open-asr-leaderboard-omniasr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -26,12 +25,12 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-# ── Models: "model_id revision batch_size languages..." ─────────────────────
+# ── Models: "model_id revision batch_size" ─────────────────────
 # The revision (commit sha) pins the checkpoint and the loading code in the model repo.
 # The streaming model decodes one recording at a time, so its batch size only sets the dataset map batch.
 MODEL_CONFIGS=(
-    "Metric-AI/OhanASR-v0.1             48924aa1e30c16db9eba426f245c3f7d06d41ffd 64 hy"
-    "Metric-AI/OhanASR-Streaming-v0.1   9d0e970398ee4f1a8ae5a0a4c83422508ca32c1c 16 hy"
+    "Metric-AI/OhanASR-v0.1             48924aa1e30c16db9eba426f245c3f7d06d41ffd 64"
+    "Metric-AI/OhanASR-Streaming-v0.1   9d0e970398ee4f1a8ae5a0a4c83422508ca32c1c 16"
 )
 
 SUPPORTED_LANGUAGES="hy"
@@ -43,17 +42,11 @@ filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
-    read -r MODEL_ID REVISION BATCH_SIZE MODEL_LANGUAGES <<< "$model_cfg"
+    read -r MODEL_ID REVISION BATCH_SIZE <<< "$model_cfg"
     # Sanitize model ID for use as a folder name (e.g. "Metric-AI/OhanASR-v0.1" -> "Metric-AI-OhanASR-v0.1")
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
-    MODEL_DATASET_CONFIGS=()
-    for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r _dataset _language <<< "$cfg"
-        if [[ " $MODEL_LANGUAGES " == *" $_language "* ]]; then
-            MODEL_DATASET_CONFIGS+=("$cfg")
-        fi
-    done
+    MODEL_DATASET_CONFIGS=("${DATASET_CONFIGS[@]}")
     if [[ ${#MODEL_DATASET_CONFIGS[@]} -eq 0 ]]; then
         echo "Skipping ${MODEL_ID}: no configured dataset/language combinations selected."
         continue

@@ -32,10 +32,10 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
 DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-64}"
 BATCH_SIZE_spgispeech="${BATCH_SIZE_spgispeech:-128}"
+# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
 BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-16}"
 add_batch_sizes || exit 1
 filter_only_datasets || exit 1

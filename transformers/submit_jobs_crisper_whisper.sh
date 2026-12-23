@@ -31,8 +31,8 @@ MODEL_IDs=(
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
-# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
 DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-32}"
+# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
 BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-8}"
 add_batch_sizes || exit 1
 filter_only_datasets || exit 1

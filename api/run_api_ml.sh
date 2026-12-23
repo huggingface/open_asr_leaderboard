@@ -48,10 +48,6 @@ MODEL_CONFIGS=(
 SUPPORTED_LANGUAGES="de es fr hi hy it nl pt zh"
 
 DATASET_PATH="hf-audio/open-asr-leaderboard-multilingual-datasets"
-ARMENIAN_DATASET_PATH="Metric-AI/open-asr-leaderboard-multilingual-datasets"
-MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
-ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
-ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 
 # ── Datasets/languages ───────────────────────────────────────────────────────
 use_default_multilingual_datasets

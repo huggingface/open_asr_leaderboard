@@ -203,6 +203,10 @@ DEFAULT_LONGFORM_DATASET_CONFIGS=(
 # (no config); "eslo-telephony fr" and "accueil-ubs fr" (French telephony calls) use the "chunked" config of the
 # standalone repos BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call); every
 # other entry is a config of the multilingual datasets repo.
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
+MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
+ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
 DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "fleurs de"
     "fleurs fr"

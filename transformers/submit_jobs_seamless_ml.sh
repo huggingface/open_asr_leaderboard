@@ -13,8 +13,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
-MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -29,10 +27,9 @@ LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exi
 # job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
-# ── Models: "model_id batch_size languages..." ──────────────────────────────
-# Each model entry lists the languages selected for benchmark jobs.
+# ── Models: "model_id batch_size" ──────────────────────────────
 MODEL_CONFIGS=(
-    "facebook/seamless-m4t-v2-large 16 de fr it es pt nl hy hi vi"
+    "facebook/seamless-m4t-v2-large 16"
 )
 
 SUPPORTED_LANGUAGES="de es fr hi hy it nl pt vi"
@@ -45,17 +42,11 @@ filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
-    read -r MODEL_ID BATCH_SIZE MODEL_LANGUAGES <<< "$model_cfg"
+    read -r MODEL_ID BATCH_SIZE <<< "$model_cfg"
     # Sanitize model ID for use as a folder name (e.g. "openai/whisper" -> "openai-whisper")
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
-    MODEL_DATASET_CONFIGS=()
-    for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r _dataset _language <<< "$cfg"
-        if [[ " $MODEL_LANGUAGES " == *" $_language "* ]]; then
-            MODEL_DATASET_CONFIGS+=("$cfg")
-        fi
-    done
+    MODEL_DATASET_CONFIGS=("${DATASET_CONFIGS[@]}")
     if [[ ${#MODEL_DATASET_CONFIGS[@]} -eq 0 ]]; then
         echo "Skipping ${MODEL_ID}: no configured dataset/language combinations selected."
         continue

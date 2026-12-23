@@ -30,6 +30,7 @@ MODEL_FOLDER="${MODEL_ID//\//-}"
 REVISION=f860f2ea60257aa0683044a9f89afa240162fa10
 DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-128}"
+# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
 BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-16}"
 BATCH_SIZE_ami_cleaned="${BATCH_SIZE_ami_cleaned:-192}"
 BATCH_SIZE_gigaspeech_cleaned="${BATCH_SIZE_gigaspeech_cleaned:-192}"

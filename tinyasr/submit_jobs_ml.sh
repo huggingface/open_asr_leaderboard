@@ -12,8 +12,6 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-tinyasr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-tinyasr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
-MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -28,7 +26,6 @@ REVISION="444b8ff30da9237f4b0e9532bf483d158dde40cb"
 BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 # Clips transcribed at once: unset = the job's own CPU allowance (run_eval*.py default).
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
-MODEL_LANGUAGES="de fr it es pt nl zh vi hi hy ur"
 SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
@@ -40,13 +37,7 @@ filter_only_datasets_languages || exit 1
 job_log() { if [[ -n "${JOB_LOG_DIR:-}" ]]; then echo "${JOB_LOG_DIR}/$1.log"; else echo /dev/null; fi; }
 
 MODEL_FOLDER="${MODEL_ID//\//-}"
-MODEL_DATASET_CONFIGS=()
-for cfg in "${DATASET_CONFIGS[@]}"; do
-    read -r _dataset _language <<< "$cfg"
-    if [[ " $MODEL_LANGUAGES " == *" $_language "* ]]; then
-        MODEL_DATASET_CONFIGS+=("$cfg")
-    fi
-done
+MODEL_DATASET_CONFIGS=("${DATASET_CONFIGS[@]}")
 [[ ${#MODEL_DATASET_CONFIGS[@]} -gt 0 ]] || { echo "No dataset/language combinations selected."; exit 0; }
 
 echo "================================================================================"

@@ -30,11 +30,11 @@ MODEL_CONFIGS=(
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
-# Recordings of 35-123 s (the others are shorter than 30 s), passed whole to the model, so a smaller batch.
 DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-512}"
 BATCH_SIZE_voxpopuli_cleaned_aa="${BATCH_SIZE_voxpopuli_cleaned_aa:-256}"
 BATCH_SIZE_earnings22_cleaned_aa_chunked="${BATCH_SIZE_earnings22_cleaned_aa_chunked:-256}"
+# Recordings of 35-123 s (the others are shorter than 30 s), passed whole to the model, so a smaller batch.
 BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-32}"
 add_batch_sizes || exit 1
 filter_only_datasets || exit 1
