@@ -36,7 +36,7 @@ CHUNK_LENGTH=30       # engine input window, seconds
 BATCH_SIZE=256        # largest batch of the H200 engines
 MODEL_CONFIGS=("${MODEL_ID} ${BATCH_SIZE}")
 
-SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it nl pl pt vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
@@ -62,7 +62,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             CONFIG_NAME="(none)"
         else
             JOB_DATASET="${DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then

@@ -229,8 +229,9 @@ DEFAULT_LONGFORM_DATASET_CONFIGS=(
 #
 # Where each entry is read from (by the launchers): "monsoon hi" is the standalone VoiceArena/Monsoon_hi_test repo
 # (no config); "eslo-telephony fr" and "accueil-ubs fr" (French telephony calls) use the "chunked" config of the
-# standalone repos BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call); every
-# other entry is a config of the multilingual datasets repo.
+# standalone repos BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call).
+# set_ml_config resolves direct google/fleurs configs from normalizer/fleurs.py.
+# Other configs use the launcher's multilingual repo (including the Armenian override).
 ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
 ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
@@ -246,6 +247,7 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "fleurs vi"
     "fleurs hy"
     "fleurs ur"
+    "fleurs pl"
     "mcv de"
     "mcv es"
     "mcv fr"
@@ -258,6 +260,7 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "mls it"
     "mls pt"
     "mls nl"
+    "mls pl"
     "aishell1 zh"
     "eslo-telephony fr"
     "accueil-ubs fr"
@@ -284,6 +287,21 @@ use_default_multilingual_datasets() {
         [[ " ${SUPPORTED_LANGUAGES} " == *" ${cfg##* } "* ]] && out+=("$cfg")
     done
     DATASET_CONFIGS=(${out[@]+"${out[@]}"})
+}
+
+# Set CONFIG_NAME and override JOB_DATASET only for direct FLEURS configs.
+# The caller initializes JOB_DATASET to its usual multilingual dataset.
+set_ml_config() {
+    local config=""
+    if [[ "$1" == fleurs ]]; then
+        config=$(python "${SUBMIT_UTILS_REPO_ROOT}/normalizer/fleurs.py" "$2") || return 1
+    fi
+    if [[ -n "$config" ]]; then
+        JOB_DATASET="google/fleurs"
+        CONFIG_NAME="$config"
+    else
+        CONFIG_NAME="${1}_${2}"
+    fi
 }
 
 # filter_only_datasets_languages

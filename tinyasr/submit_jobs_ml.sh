@@ -25,7 +25,7 @@ REVISION="444b8ff30da9237f4b0e9532bf483d158dde40cb"
 BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 # Clips transcribed at once: unset = the job's own CPU allowance (run_eval*.py default).
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pl pt ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
@@ -46,15 +46,12 @@ echo "==========================================================================
 for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
     read -r DATASET LANGUAGE <<< "$cfg"
     JOB_DATASET="${DATASET_PATH}"
-    CONFIG_NAME="${DATASET}_${LANGUAGE}"
+    set_ml_config "$DATASET" "$LANGUAGE" || exit 1
     if [[ "$DATASET" == "monsoon" ]]; then
         JOB_DATASET="${MONSOON_DATASET_PATH}"
         CONFIG_NAME=""
     elif [[ "$LANGUAGE" == "hy" ]]; then
         JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-    elif [[ "$LANGUAGE" == "ur" ]]; then
-        JOB_DATASET="google/fleurs"
-        CONFIG_NAME="ur_pk"
     fi
     echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME:-(none)} language=${LANGUAGE} batch_size=${BATCH_SIZE}"
 

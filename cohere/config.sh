@@ -99,14 +99,17 @@ unset _cfgs _cfg
 # standalone repos, chunks <= 30 s, scored per call).
 multilingual_entries() {
     local DATASET_CONFIGS cfg dataset language
-    local SUPPORTED_LANGUAGES="de es fr it nl pt zh"
+    local SUPPORTED_LANGUAGES="de es fr it nl pl pt zh"
     use_default_multilingual_datasets
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r dataset language <<< "$cfg"
         case $dataset in
             eslo-telephony) echo "${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}|chunked|test|fr" ;;
             accueil-ubs) echo "${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}|chunked|test|fr" ;;
-            *) echo "hf-audio/open-asr-leaderboard-multilingual-datasets|${dataset}_${language}|test|${language}" ;;
+            *)
+                local JOB_DATASET="$DATASET_PATH" CONFIG_NAME
+                set_ml_config "$dataset" "$language" || return 1
+                echo "${JOB_DATASET}|${CONFIG_NAME}|test|${language}" ;;
         esac
     done
 }
@@ -183,6 +186,11 @@ dataset_args() {
         --dataset-language "$language" --transcript-mode "${TRANSCRIPT_MODE[$dataset]:-verbatim}"
         --call-size "$call_size"
     )
+    if [[ "$dataset_path" == google/fleurs || "$dataset_path" == hf-audio/open-asr-leaderboard-multilingual-datasets ]]; then
+        local revision
+        revision=$(dataset_revision "$dataset_path") || return 1
+        DATASET_ARGS+=(--dataset-revision "$revision")
+    fi
     if [[ -n $dataset_config ]]; then
         DATASET_ARGS+=(--dataset-config "$dataset_config")
     fi
