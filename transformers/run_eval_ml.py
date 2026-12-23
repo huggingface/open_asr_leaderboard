@@ -28,6 +28,7 @@ MODEL_LANGUAGE_CODES = {
     "hi": "hin",
     "vi": "vie",
     "ur": "urd",
+    "zh": "cmn",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.

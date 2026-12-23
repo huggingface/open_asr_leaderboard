@@ -31,11 +31,11 @@ MODEL_CONFIGS=(
     "facebook/seamless-m4t-v2-large 16"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pt vi"
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
-drop_datasets accueil-ubs eslo-telephony
+
 
 filter_only_datasets_languages || exit 1
 
@@ -57,7 +57,16 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        if [[ "$DATASET" == "monsoon" ]]; then
+        if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            JOB_DATASET="$ESLO_TELEPHONY_DATASET_PATH"
+            [[ "$DATASET" == "accueil-ubs" ]] && JOB_DATASET="$ACCUEIL_UBS_DATASET_PATH"
+            CONFIG_NAME=chunked
+            CONFIG_ARG="--config_name=chunked --language=fr"
+        elif [[ "$LANGUAGE" == "ur" ]]; then
+            JOB_DATASET=google/fleurs
+            CONFIG_NAME=ur_pk
+            CONFIG_ARG="--config_name=ur_pk --language=ur"
+        elif [[ "$DATASET" == "monsoon" ]]; then
             # Standalone single-config dataset repo — no --config_name.
             JOB_DATASET="${MONSOON_DATASET_PATH}"
             CONFIG_ARG="--language=${LANGUAGE}"
@@ -86,7 +95,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 pip install -q sentencepiece protobuf &&
                 PYTHONPATH=/app python run_eval_ml.py \
-                    --model_id=${MODEL_ID} \
+                    --model_id=${MODEL_ID} --revision=5f8cc790b19fc3f67a61c105133b20b34e3dcb76 \
                     --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     ${CONFIG_ARG} \
                     --split=test \
