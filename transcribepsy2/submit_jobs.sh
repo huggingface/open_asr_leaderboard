@@ -1,6 +1,6 @@
 #!/bin/bash
-# Local script to submit HF Jobs for TranscribePsy2 evaluation. Runs on the leaderboard's NeMo Space
-# hf-audio/open-asr-leaderboard-nemo with this folder's run_eval.py and transcribepsy2.py injected into /app.
+# Local script to submit HF Jobs for TranscribePsy2 evaluation. Runs on the leaderboard's NeMo image
+# (hf-audio/open-asr-leaderboard-nemo) with this folder's run_eval.py and transcribepsy2.py injected into /app.
 # Usage: HF_TOKEN=hf_... bash submit_jobs.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -8,9 +8,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-nemo}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-nemo:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-nemo); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 ORG_NAME="${ORG_NAME:-}"
 FLAVOR="${FLAVOR:-h200}"
 
@@ -18,10 +17,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Injects this folder's run_eval.py and transcribepsy2.py (USE_LOCAL_SCRIPT=1, the default). Keep it on: the NeMo
-# Space's own run_eval.py neither loads TranscribePsy2-0.6B nor runs beam search.
+# image's own run_eval.py neither loads TranscribePsy2-0.6B nor runs beam search.
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py transcribepsy2.py) || exit 1
 
-# Injects your local normalizer/ package into the job (the default; keep it on: the NeMo Space's copy predates the
+# Injects your local normalizer/ package into the job (the default; keep it on: the NeMo image's copy predates the
 # VoiceCodeBench and chunked-dataset loading that run_eval.py uses).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
@@ -39,17 +38,7 @@ MODEL_CONFIGS=(
 # dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
 # An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
 # config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:
 #   ONLY_DATASETS="monsoon_en_in" bash <this script>
@@ -95,10 +84,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

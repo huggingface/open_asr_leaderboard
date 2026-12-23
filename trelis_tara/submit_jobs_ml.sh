@@ -2,7 +2,7 @@
 # Local script to submit HF Jobs for Trelis/tara evaluation.
 # Tara covers Hindi and Hindi-English code-switched speech; of the leaderboard's
 # multilingual sets only Hindi overlaps, via VoiceArena/Monsoon_hi_test.
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -10,10 +10,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-Trelis/open-asr-leaderboard-tara}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-trelis-tara:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-trelis-tara); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -21,11 +19,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_ml.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" ───────────────────────────────────────────
@@ -34,17 +32,15 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 MODEL_CONFIGS=(
     "Trelis/tara      64"
 )
+
+SUPPORTED_LANGUAGES="hi"
 # Pinned checkpoint and transcription mode (the same for every dataset): "mixedcode"
 # writes English words in Latin script, the model card's recommended default.
 REVISION="${REVISION:-3708497252b89dd54e37b011792273598d3dec8a}"
 MODE="${MODE:-mixedcode}"
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
-# all others would be configs of ${DATASET_PATH} (none currently cover Hindi).
-DATASET_CONFIGS=(
-    "monsoon hi"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+use_default_multilingual_datasets
 
 # ── Submit one job per model/dataset/language combination ───────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
@@ -73,14 +69,15 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
@@ -88,7 +85,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
                     --mode=${MODE} \
-                    --dataset=${JOB_DATASET} \
+                    --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     ${CONFIG_ARG} \
                     --language=${LANGUAGE} \
                     --split=test \

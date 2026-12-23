@@ -7,9 +7,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-transformers}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MAX_NEW_TOKENS=512  # matches the official qwen-asr package default
@@ -18,11 +17,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id revision" (revision pinned to a commit SHA; comment / uncomment to select) ─────────
@@ -30,32 +29,18 @@ MODEL_IDs=(
     "Qwen/Qwen3-ASR-0.6B-hf 7f1569a48a89f3e3f4dc3a5c9d28bddd903bc76c"
     "Qwen/Qwen3-ASR-1.7B-hf bcd2b5b7f32b480ab5790554cfa8347f246a14f3"
     "Musci-research/Musci-ASR-qwen-1019-hf 90caacb67144e9f105dc1b66964789ae803b6b29"
-    "oruk/orukqwen-asr-1.7b 2c150c1c228192051150392ed52893c67484fa62"
+    # "oruk/orukqwen-asr-1.7b 2c150c1c228192051150392ed52893c67484fa62"
     "oruk/oruk-fourier-2b f6380e78e53e25c29f011548dcb86fee7548e10a"
     "AISpeech/aispeech-ASR-1206-hf 39b01beffffe49f1c86a214d0d05341d6fbb903a"
     "SperoAI/odesa-1-mini ccc89bf1a71db2c3f97f521a0a2b59862a6b71a7"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test 256"
-    "gigaspeech_cleaned test 256"
-    "voxpopuli_cleaned_aa test 256"
-    "earnings22_cleaned_aa_chunked test 256 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 256"
-    "urgent2024 test 256"
-    "urgent2024_clean test 256"
-    "monsoon_en_in test 256 VoiceArena/Monsoon_en_IN_test"
-    # Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
-    "voice_code_bench test 64 besimple-ai/voice-code-bench"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-256}"
+# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
+BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-64}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 vcb_init
 
@@ -102,10 +87,10 @@ for MODEL_CFG in "${MODEL_IDs[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

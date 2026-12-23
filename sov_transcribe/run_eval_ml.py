@@ -42,7 +42,7 @@ def main(args):
         raise ValueError(f"SOV-Transcribe-1 does not support '{LANGUAGE}' (supported: {sorted(SUPPORTED_LANGUAGES)}).")
     print(f"Language: {LANGUAGE}, prompt: {PROMPT!r}")
 
-    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the Space's
+    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the image's
     # Dockerfile), registered through the `vllm.general_plugins` entry point.
     llm = LLM(
         model=args.model_id,
@@ -82,7 +82,7 @@ def main(args):
     def load(max_samples):
         if is_chunked:
             dataset = data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME), CONFIG_NAME
+                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
             )
         else:
             dataset = load_dataset(
@@ -91,6 +91,7 @@ def main(args):
                 split=SPLIT_NAME,
                 streaming=args.streaming,
                 token=True,
+                revision=args.dataset_revision,
             )
         # Resample to 16kHz
         dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
@@ -217,6 +218,12 @@ if __name__ == "__main__":
         type=str,
         required=True,
         help="Dataset name. *E.g.* `'hf-audio/open-asr-leaderboard-multilingual-datasets'`",
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

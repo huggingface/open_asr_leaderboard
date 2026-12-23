@@ -9,9 +9,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-futo-org/open-asr-leaderboard-asr4all}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-asr4all:20261222.1}"    # pinned container image (hf-audio/open-asr-leaderboard-asr4all); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 REVISION="${REVISION:-open-asr-leaderboard}"  # trust_remote_code: pinned tag on each model repo
@@ -26,45 +25,34 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models ────────────────────────────────────────────────────────────────────
 MODEL_CONFIGS=(
-    "futo-org/asr4all-l"
+    # "futo-org/asr4all-l"
 )
 if [[ -n "${ONLY_MODELS:-}" ]]; then
     MODEL_CONFIGS=(${ONLY_MODELS})
 fi
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test 256"
-    "gigaspeech_cleaned test 256"
-    "voxpopuli_cleaned_aa test 256"
-    "earnings22_cleaned_aa_chunked test 256 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 1024"
-    "urgent2024 test 256"
-    "urgent2024_clean test 256"
-    "monsoon_en_in test 256 VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test 128 besimple-ai/voice-code-bench"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-256}"
+BATCH_SIZE_spgispeech="${BATCH_SIZE_spgispeech:-1024}"
+# Recordings of 35-123 s (the others are shorter than 30 s), so a smaller batch.
+BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-128}"
+add_batch_sizes || exit 1
 # Per-model batch overrides ("model dataset batch"): the dataset table above is the default for every
 # model; a larger model may need a smaller maximum batch to fit in H200 memory.
 BATCH_OVERRIDES=(
     "futo-org/asr4all-m spgispeech 512"
     "futo-org/asr4all-l spgispeech 512"
 )
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry e.g.:
-#   ONLY_DATASETS="urgent2024 urgent2024_clean" bash <this script>
 filter_only_datasets || exit 1
 vcb_init
 
@@ -107,7 +95,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
