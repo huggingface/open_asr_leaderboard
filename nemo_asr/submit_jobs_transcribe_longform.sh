@@ -38,7 +38,8 @@ if [[ "${SINGLE_JOB:-1}" == "1" ]]; then
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r label dataset_path config split prompt_profile concurrency <<<"${cfg}"
-        line="--dataset_path=${dataset_path} --dataset=${config} --split=${split} --language=en --prompt_profile=${prompt_profile} --batch_size=${concurrency} --warmup_samples=${LONGFORM_WARMUP_SAMPLES} --max_eval_samples=${MAX_EVAL_SAMPLES} --request_timeout_s=${REQUEST_TIMEOUT_S} --max_retries=${MAX_RETRIES} --streaming --longform_chunk_seconds=${LONGFORM_CHUNK_SECONDS} --longform_chunk_overlap_seconds=${LONGFORM_CHUNK_OVERLAP_SECONDS} --longform_record_batch_size=${LONGFORM_RECORD_BATCH_SIZE}"
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
+        line="--dataset_path=${dataset_path} ${DATASET_REVISION_ARG} --dataset=${config} --split=${split} --language=en --prompt_profile=${prompt_profile} --batch_size=${concurrency} --warmup_samples=${LONGFORM_WARMUP_SAMPLES} --max_eval_samples=${MAX_EVAL_SAMPLES} --request_timeout_s=${REQUEST_TIMEOUT_S} --max_retries=${MAX_RETRIES} --streaming --longform_chunk_seconds=${LONGFORM_CHUNK_SECONDS} --longform_chunk_overlap_seconds=${LONGFORM_CHUNK_OVERLAP_SECONDS} --longform_record_batch_size=${LONGFORM_RECORD_BATCH_SIZE}"
         ARGS_QUOTED+=" '${line}'"
     done
     echo "Submitting one longform job for ${#DATASET_CONFIGS[@]} datasets"
@@ -50,11 +51,12 @@ else
 
 for cfg in "${DATASET_CONFIGS[@]}"; do
     read -r label dataset_path config split prompt_profile concurrency <<<"${cfg}"
+    DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
     echo "Submitting long-form job: ${label}"
 
     job_command="${LOCAL_NORMALIZER_INJECT} ${LOCAL_SCRIPT_INJECT} \
 RESULTS_DEST_DIR=/results/${MODEL_FOLDER} bash /app/run_transcribe.sh \
---dataset_path=${dataset_path} --dataset=${config} --split=${split} --language=en \
+--dataset_path=${dataset_path} ${DATASET_REVISION_ARG} --dataset=${config} --split=${split} --language=en \
 --prompt_profile=${prompt_profile} --batch_size=${concurrency} \
 --warmup_samples=${LONGFORM_WARMUP_SAMPLES} --max_eval_samples=${MAX_EVAL_SAMPLES} \
 --request_timeout_s=${REQUEST_TIMEOUT_S} --max_retries=${MAX_RETRIES} \

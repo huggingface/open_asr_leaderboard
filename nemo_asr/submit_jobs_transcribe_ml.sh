@@ -51,8 +51,9 @@ if [[ "${SINGLE_JOB:-1}" == "1" ]]; then
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r dataset language dataset_path config prompt_profile concurrency <<<"${cfg}"
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
         [[ "${config}" == "-" ]] && config=""
-        line="--dataset_path=${dataset_path} --dataset=${config} --split=test --language=${language} --prompt_profile=${prompt_profile} --batch_size=${concurrency} --warmup_samples=${ML_WARMUP_SAMPLES} --max_eval_samples=${MAX_EVAL_SAMPLES} --request_timeout_s=${REQUEST_TIMEOUT_S} --max_retries=${MAX_RETRIES}"
+        line="--dataset_path=${dataset_path} ${DATASET_REVISION_ARG} --dataset=${config} --split=test --language=${language} --prompt_profile=${prompt_profile} --batch_size=${concurrency} --warmup_samples=${ML_WARMUP_SAMPLES} --max_eval_samples=${MAX_EVAL_SAMPLES} --request_timeout_s=${REQUEST_TIMEOUT_S} --max_retries=${MAX_RETRIES}"
         ARGS_QUOTED+=" '${line}'"
     done
     echo "Submitting one multilingual job for ${#DATASET_CONFIGS[@]} datasets"
@@ -64,12 +65,13 @@ else
 
 for cfg in "${DATASET_CONFIGS[@]}"; do
     read -r dataset language dataset_path config prompt_profile concurrency <<<"${cfg}"
+    DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
     [[ "${config}" == "-" ]] && config=""
     echo "Submitting multilingual job: ${dataset}/${language}"
 
     job_command="${LOCAL_NORMALIZER_INJECT} ${LOCAL_SCRIPT_INJECT} \
 RESULTS_DEST_DIR=/results/${MODEL_FOLDER} bash /app/run_transcribe.sh \
---dataset_path=${dataset_path} --dataset=${config} --split=test --language=${language} \
+--dataset_path=${dataset_path} ${DATASET_REVISION_ARG} --dataset=${config} --split=test --language=${language} \
 --prompt_profile=${prompt_profile} --batch_size=${concurrency} \
 --warmup_samples=${ML_WARMUP_SAMPLES} --max_eval_samples=${MAX_EVAL_SAMPLES} \
 --request_timeout_s=${REQUEST_TIMEOUT_S} --max_retries=${MAX_RETRIES}"
