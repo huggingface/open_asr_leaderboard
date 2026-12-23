@@ -30,7 +30,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1-flash       16"
     # "reson8/rumble-2               16"
     # "microsoft/azure-speech-07-2026  4"
-    # "microsoft/azure-speech-09-2026  4"
+    # "microsoft/azure-speech-09-2026  4"   # no Armenian (the provider raises for hy): LANGUAGES="de es fr it nl pt zh hi"
     # "modulate/multilingual         25"
     # "soniox/stt-async-v5           20"
     # "gemini/gemini-3.5-transcribe  16"
