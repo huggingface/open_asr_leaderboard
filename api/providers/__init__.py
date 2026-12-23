@@ -71,6 +71,7 @@ from . import (
     oruk_provider,
     otterai_provider,
     p99lab_provider,
+    pyai_provider,
     reson8_provider,
     revai_provider,
     sophea_provider,
