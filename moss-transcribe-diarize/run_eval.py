@@ -421,7 +421,7 @@ def main(args: argparse.Namespace) -> int:
 
     def load_prepared_dataset():
         dataset = data_utils.load_data(args)
-        return data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+        return data_utils.prepare_data(dataset, normalize_text=not is_vcb and not getattr(args, "language", None))
 
     if args.warmup_steps:
         warmup = load_prepared_dataset()
