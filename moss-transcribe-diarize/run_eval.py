@@ -406,7 +406,7 @@ def main(args: argparse.Namespace) -> int:
             minibatch_size,
         )
         # Keep original references and raw-cleaned predictions here. The
-        # standard Space normalizer performs the official scoring normalization.
+        # standard normalizer performs the official scoring normalization.
         batch["references"] = batch["original_text"]
         batch["predictions"] = predictions
         print(
@@ -452,7 +452,7 @@ def main(args: argparse.Namespace) -> int:
         remove_columns=["audio"],
     )
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
         else data_utils.CHUNK_METADATA_KEYS if is_chunked else []
@@ -516,6 +516,7 @@ if __name__ == "__main__":
         default="hf-audio/open-asr-leaderboard",
     )
     parser.add_argument("--dataset", required=True)
+    parser.add_argument("--dataset_revision", default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--split", default="test")
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument(

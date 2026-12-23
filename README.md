@@ -11,6 +11,7 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
 
 * **Chunked sets with session-level references:**
   [**Earnings22-Cleaned-AA-chunked**](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA-chunked) splits 6 earnings calls into 341 chunks, with one reference transcript per call in the parent [Earnings22-Cleaned-AA](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA) set. Models transcribe each chunk as usual; the scorer concatenates a call's chunk predictions before computing WER against the call-level reference. Run with `--dataset_path ArtificialAnalysis/Earnings22-Cleaned-AA-chunked --dataset earnings22_cleaned_aa_chunked --split test`.
+  The French telephony sets are scored the same way: the `chunked` config of [**ESLO Telephony**](https://huggingface.co/datasets/BrunoHays/eslo-telephony-fr) (36 calls, 217 chunks) and of [**Accueil UBS**](https://huggingface.co/datasets/BrunoHays/accueil-ubs-fr) (41 calls, 118 chunks) cuts each call of the default config into as few chunks shorter than 30 s as possible, in pauses found by Silero VAD (silent stretches left out), with the audio in the config (`scripts/make_vad_chunked_dataset.py`). Run with `transformers/run_eval_ml.py --dataset BrunoHays/eslo-telephony-fr --config_name chunked --language fr --split test`.
 
 * **English, long-form:**
   The [**ASR Longform benchmark**](https://huggingface.co/datasets/hf-audio/asr-leaderboard-longform) dataset includes earnings21 and earnings22. We also evaluate on [CORAAL](https://huggingface.co/datasets/bezzam/coraal), but it is stored as a separate dataset since it has multiple splits.
@@ -19,14 +20,14 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
   [**VoiceCodeBench**](https://huggingface.co/datasets/besimple-ai/voice-code-bench) evaluates exact entity recovery on 300 English workplace recordings. Its CTEM (Canonical Token/Entity Match) score is higher-is-better and is reported separately from WER.
 
 * **Multilingual Benchmark:**
-  The [**ASR Multilingual benchmark**](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets) dataset includes FLEURS, MCV and MLS. For Hindi, data from [Voice Arena](https://huggingface.co/blog/open-asr-leaderboard-global-south) is used. The Armenian FLEURS and MCV test sets are hosted under [Metric-AI/open-asr-leaderboard-multilingual-datasets](https://huggingface.co/datasets/Metric-AI/open-asr-leaderboard-multilingual-datasets). Chinese (Mandarin) is evaluated on FLEURS and [AISHELL-1](https://www.openslr.org/33/) and scored with CER instead of WER. Korean is evaluated on FLEURS, MCV and a corrected subset of [GigaSpeechBench](https://huggingface.co/datasets/speechcolab/GigaSpeechBench) Korean (broadcast and conversational speech, hosted with the other Korean test sets under [newmes/open-asr-leaderboard-korean](https://huggingface.co/datasets/newmes/open-asr-leaderboard-korean)) and also scored with CER.
+  The [**ASR Multilingual benchmark**](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets) dataset includes FLEURS, MCV and MLS. For Hindi, data from [Voice Arena](https://huggingface.co/blog/open-asr-leaderboard-global-south) is used. The Armenian FLEURS and MCV test sets are hosted under [Metric-AI/open-asr-leaderboard-multilingual-datasets](https://huggingface.co/datasets/Metric-AI/open-asr-leaderboard-multilingual-datasets). Chinese (Mandarin) is evaluated on FLEURS and [AISHELL-1](https://www.openslr.org/33/) and scored with CER instead of WER. Korean uses the original [FLEURS](https://huggingface.co/datasets/google/fleurs) test split (`ko_kr`) with `raw_transcription` and is scored with CER.
 
 
 * **Private datasets:** 
   After submitting a model to the leaderboard, the maintainers will evaluate on private sets, as described [here](https://huggingface.co/blog/open-asr-leaderboard-private-data).
 
 
-# Evaluate a model (as of 26 November 2026)
+# Evaluate a model (as of 23 December 2026)
 
 English short-form, English long-form, and multilingual evaluations use [Hugging Face Jobs](https://huggingface.co/docs/hub/jobs-overview) to guarantee reproducibility: every run executes a Docker image on the same hardware, to minimize environment and driver differences.
 
@@ -37,11 +38,21 @@ Jobs are launched on the following hardware ([flavor](https://huggingface.co/doc
 name             pretty name             cpu       ram      storage   accelerator               cost/min  cost/hour
 h200             Nvidia H200             23 vCPU   256 GB   3000 GB   1x H200 (141 GB)          $0.0833   $5.00
 ```
-Example costs for a full run over the main public datasets and VoiceCodeBench for English short-form (including the grading job of VoiceCodeBench's Entity Match):
-- $2.86 for `nvidia/parakeet-tdt-0.6b-v3`
-- $4.59 for `Qwen/Qwen3-ASR-1.7B-hf`
+Example costs and wall-clock times of a full run, with all the jobs of a track launched in parallel on `h200`. The cost is the run time of the jobs times $5.00/hour.
 
-Each model family has its own Docker image with the necessary software requirements. The evaluation configurations are hosted as [HF Spaces](https://huggingface.co/collections/hf-audio/open-asr-leaderboard-eval-configurations).
+| Track | `parakeet-tdt-0.6b-v3` [cost / time] | `Qwen3-ASR-1.7B` [cost / time] |
+| --- | --- | --- |
+| English short-form | $2.97 / ~28 min | $4.98 / ~31 min |
+| Multilingual | $2.09 / ~7 min | $6.15 / ~10 min |
+| English long-form | $11.42 / ~11 min | not submitted |
+
+English short-form is the 9 datasets including VoiceCodeBench, with its grading job, which runs after the transcription jobs and costs around $1 for any model. Multilingual is one job per dataset and language (18 jobs for `parakeet`, 22 for Qwen). English long-form is Earnings21, Earnings22 and the 8 CORAAL splits (10 jobs),
+
+The multilingual costs depend on how many languages a model supports: `parakeet-tdt-0.6b-v3` covers 6 (de, es, fr, it, nl, pt) and `Qwen3-ASR-1.7B` covers 8 (those plus vi and zh). The time is an estimate for one track launched on its own: the queue wait and image pull (1-4 min) plus the longest job.
+
+Note: Launching many jobs at once can fail some of them (`ErrImagePull`, timeout). The jobs that fail to pull the image never start, so they should not be billed, but a job that fails while running is. Resubmit only the failed jobs, for example with `ONLY_DATASETS` and `ONLY_LANGUAGES`, in a small batch. If you notice such failues, launch the tracks sequentially.
+
+Each model family has its own Docker image with the necessary software requirements, published as a pinned container image in the [`hf-audio` container repos](https://huggingface.co/containers/hf-audio) (`cr.hf.co/hf-audio/open-asr-leaderboard-<family>:<tag>`). The submit scripts default to the current tag; set `IMAGE=<image>` to run another one.
 
 **To launch an evaluation:**
 
@@ -68,13 +79,20 @@ huggingface-cli login   # paste your WRITE token when prompted
 3. **Launch an evaluation** 🚀
 ```bash
 # Open the relevant submit_jobs script, uncomment the models/datasets you want, then run:
-RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash qwen/submit_jobs.sh
+RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
 
 # Jobs are submitted in parallel (one per dataset). The script waits for all
 # jobs to finish, syncs results from the bucket, and prints a CSV summary.
 
 # Billing to org
-ORG_NAME="<org-name>" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash qwen/submit_jobs.sh
+ORG_NAME="<org-name>" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
+```
+
+**Selecting datasets.** The English short-form scripts share the default list `DEFAULT_ENGLISH_DATASET_CONFIGS` in [`scripts/submit_utils.sh`](scripts/submit_utils.sh). The multilingual scripts set `SUPPORTED_LANGUAGES` and take the matching datasets from `DEFAULT_MULTILINGUAL_DATASET_CONFIGS` in the same file, and the long-form scripts use `DEFAULT_LONGFORM_DATASET_CONFIGS`. `DEFAULT_ENGLISH_DATASET_PINS`, `DEFAULT_MULTILINGUAL_DATASET_PINS` and `DEFAULT_LONGFORM_DATASET_PINS` pin the commit of each dataset repo. With `USE_LOCAL_SCRIPT=0` the job runs the image's own runner, which may not take that argument, so the revision is left out and the datasets are read unpinned. Scripts that set batch sizes use `DEFAULT_BATCH_SIZE` plus `BATCH_SIZE_<dataset>` for the datasets that need another one; override either at run time, e.g. `BATCH_SIZE_voice_code_bench=32`.
+
+To run a subset without editing the script, use `ONLY_DATASETS`:
+```bash
+ONLY_DATASETS="ami_cleaned spgispeech" RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_qwen3asr.sh
 ```
 
 For long-form evaluations (Earnings21, Earnings22, and the eight CORAAL subsets),
@@ -87,7 +105,7 @@ VoiceCodeBench is part of the short-form submit scripts (`besimple-ai/voice-code
 
 ## Local evaluation
 
-For contributors who want to test locally, the `requirements/` folder contains per-family dependency files. The Dockerfiles in the HF Spaces can also be used to build a local container.
+For contributors who want to test locally, the `requirements/` folder contains per-family dependency files. The [container images](https://huggingface.co/hf-audio/containers) are standard OCI images, so they can also be pulled and used as Docker images, e.g. with `docker pull cr.hf.co/hf-audio/open-asr-leaderboard-transformers:<tag>` or `hf containers pull cr.hf.co/hf-audio/open-asr-leaderboard-transformers:<tag>`.
 
 Each model family has a `run_eval.py` entry point, launched on HF Jobs by a `submit_jobs*.sh` script (e.g. `transformers/submit_jobs_whisper.sh`). `run_eval.py` outputs a JSONL file with predictions and prints WER and RTFx after completion.
 

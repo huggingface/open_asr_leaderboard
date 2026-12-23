@@ -47,7 +47,16 @@ def main(args):
     asr_model.eval()
     print(f"Model size: {sum(p.numel() for p in asr_model.parameters()) / 1e9:.2f}B parameters")
 
-    dataset = load_dataset(args.dataset, config_name, split=split_name, streaming=args.streaming)
+    # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
+    # carries its parent's transcript, chunk predictions are joined per parent before scoring.
+    is_chunked = data_utils.is_chunked_dataset(args.dataset, config_name)
+    metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+    if is_chunked:
+        dataset = data_utils.load_chunked_data(
+            argparse.Namespace(dataset_path=args.dataset, split=split_name, dataset_revision=args.dataset_revision), config_name
+        )
+    else:
+        dataset = load_dataset(args.dataset, config_name, split=split_name, streaming=args.streaming, revision=args.dataset_revision)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=16000))
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
@@ -59,8 +68,10 @@ def main(args):
     def download_audio_files(batch):
         audio_paths = []
         durations = []
+        # Chunked sets name their rows by `id` (no `file_name` column).
+        file_names = batch["file_name"] if "file_name" in batch else batch["id"]
         for i, (file_name, sample, duration) in enumerate(
-            zip(batch["file_name"], batch["audio"], batch["duration"])
+            zip(file_names, batch["audio"], batch["duration"])
         ):
             unique_id = f"{config_name}_{i}_{os.path.basename(file_name).replace('.wav', '')}"
             audio_path = os.path.join(cache_dir, f"{unique_id}.wav")
@@ -84,7 +95,7 @@ def main(args):
         remove_columns=["audio"],
     )
 
-    all_data = {"audio_filepaths": [], "durations": [], "references": []}
+    all_data = {"audio_filepaths": [], "durations": [], "references": [], **{key: [] for key in metadata_keys}}
     for row in tqdm(dataset, desc="Collecting samples"):
         for key in all_data:
             all_data[key].append(row[key])
@@ -122,13 +133,17 @@ def main(args):
     ]
 
     filtered = [
-        (ref, pred, dur)
-        for ref, pred, dur in zip(references, predictions, all_data["durations"])
+        (ref, pred, dur, *meta)
+        for ref, pred, dur, *meta in zip(
+            references, predictions, all_data["durations"], *(all_data[key] for key in metadata_keys)
+        )
         if data_utils.is_target_text_in_range(ref)
     ]
     if filtered:
-        refs_t, preds_t, durs_t = zip(*filtered)
+        refs_t, preds_t, durs_t, *meta_t = zip(*filtered)
         references, predictions, all_data["durations"] = list(refs_t), list(preds_t), list(durs_t)
+        for key, values in zip(metadata_keys, meta_t):
+            all_data[key] = list(values)
 
     avg_time = total_time / len(all_data["audio_filepaths"])
     manifest_path = data_utils.write_manifest(
@@ -140,8 +155,15 @@ def main(args):
         split_name,
         audio_length=all_data["durations"],
         transcription_time=[avg_time] * len(all_data["audio_filepaths"]),
+        extra_fields={key: all_data[key] for key in metadata_keys},
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
+
+    if is_chunked:
+        # Score whole calls: chunk predictions joined against the call transcript.
+        sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
+        references = [session["text"] for session in sessions]
+        predictions = [session["pred_text"] for session in sessions]
 
     if language == "en":
         norm_refs = [data_utils.normalizer(r) for r in references]
@@ -171,6 +193,7 @@ if __name__ == "__main__":
         type=str,
         default="hf-audio/open-asr-leaderboard-multilingual-datasets",
     )
+    parser.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", type=str, required=True)
     parser.add_argument("--language", type=str, default=None)
     parser.add_argument("--split", type=str, default="test")

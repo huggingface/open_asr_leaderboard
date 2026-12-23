@@ -26,7 +26,7 @@ if [[ ${MULTILINGUAL} == 1 ]]; then
 fi
 
 # Defaults come after the config so it can set them; the environment wins over both.
-SPACE=${SPACE:-hf-audio/fast-gpu-asr-eval}
+IMAGE=${IMAGE:-cr.hf.co/hf-audio/fast-gpu-asr-eval:20261222}    # pinned container image (hf-audio/fast-gpu-asr-eval); override with IMAGE=...
 RESULTS_BUCKET=${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}
 FLAVOR=${FLAVOR:-h200}
 ORG_NAME=${ORG_NAME:-}
@@ -37,7 +37,7 @@ LOCAL_DIR=${SCRIPT_DIR}/results/${RUN_ID}
 export PYTHONPATH=${REPO_ROOT}:${PYTHONPATH:-}
 
 # Local normalizer/ package is injected into the job by default, so normalizer
-# changes take effect without updating the HF Space; USE_LOCAL_NORMALIZER=0 uses
+# changes take effect without rebuilding the image; USE_LOCAL_NORMALIZER=0 uses
 # the image's version instead.
 LOCAL_NORMALIZER_INJECT=
 if [[ ${USE_LOCAL_NORMALIZER:-1} == 1 ]]; then
@@ -48,15 +48,15 @@ fi
 # Local runners are injected by default; USE_LOCAL_SCRIPT=0 uses the image's.
 LOCAL_SCRIPT_INJECT=
 if [[ ${USE_LOCAL_SCRIPT:-1} == 1 ]]; then
-    # Only the runner this run uses, gzipped: one argument of bash -c is limited to 128 KiB.
-    RUN_EVAL_B64=$(gzip -c "${SCRIPT_DIR}/${EVAL_SCRIPT}" | base64 -w0)
-    LOCAL_SCRIPT_INJECT="echo '${RUN_EVAL_B64}' | base64 -d | gunzip > /app/${EVAL_SCRIPT}"$'\n'
+    # Only the runner this run uses (plus the shared run_eval.py it imports), gzipped:
+    # one argument of bash -c is limited to 128 KiB.
+    for script in run_eval.py "${EVAL_SCRIPT}"; do
+        RUN_EVAL_B64=$(gzip -c "${SCRIPT_DIR}/${script}" | base64 -w0)
+        LOCAL_SCRIPT_INJECT+="echo '${RUN_EVAL_B64}' | base64 -d | gunzip > /app/${script}"$'\n'
+        [[ ${EVAL_SCRIPT} == run_eval.py ]] && break
+    done
 fi
 
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
 if [[ -n ${ONLY_DATASETS:-} ]]; then
     read -ra WANTED <<< ${ONLY_DATASETS}
     SELECTED=()
@@ -142,6 +142,9 @@ for CONFIG in "${DATASET_CONFIGS[@]}"; do
     if [[ ${DATASET_PATH} == besimple-ai/voice-code-bench ]]; then
         DATASET_CONFIG=default  # the one config its manifests and grading use
     fi
+    if [[ ${DATASET_PATH} == BrunoHays/* ]]; then
+        DATASET_CONFIG=chunked  # French telephony: chunks <= 30 s, scored per call
+    fi
     LANGUAGE_ARGS=()
     if [[ ${MULTILINGUAL} == 1 ]]; then
         LANGUAGE_ARGS=(--language="${DATASET##*_}")
@@ -185,7 +188,7 @@ submit_job() {
         --secrets HF_TOKEN \
         "${NAMESPACE_ARGS[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        -- "hf.co/spaces/${SPACE}" \
+        -- "$IMAGE" \
         bash -euo pipefail -c "${JOB_COMMAND}" \
         > "${LOG}" 2>&1
     then
