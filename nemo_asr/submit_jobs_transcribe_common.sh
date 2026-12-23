@@ -19,6 +19,7 @@ SPECULATIVE="${SPECULATIVE:-mtp8}"
 
 JOB_PIDS=()
 JOB_LABELS=()
+SERVER_ENV_ARGS=()
 
 require_submission_environment() {
     local missing=0
@@ -81,6 +82,7 @@ submit_hf_job() {
         --flavor "${FLAVOR}" \
         --timeout "${JOB_TIMEOUT}" \
         --secrets HF_TOKEN \
+        "${SERVER_ENV_ARGS[@]}" \
         --env HF_AUDIO_DECODER_BACKEND=soundfile \
         --env TOKENIZERS_PARALLELISM=false \
         --env MODEL_ID="${MODEL_ID}" \

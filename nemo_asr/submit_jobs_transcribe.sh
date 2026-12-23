@@ -10,6 +10,19 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/submit_jobs_transcribe_com
 DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 SHORTFORM_CONCURRENCY="${SHORTFORM_CONCURRENCY:-192}"
 SHORTFORM_WARMUP_SAMPLES="${SHORTFORM_WARMUP_SAMPLES:-192}"
+
+# These H200 server settings were measured on English short-form only.
+SERVER_ENV_ARGS=(
+    --env "API_SERVER_COUNT=${API_SERVER_COUNT:-4}"
+    --env "MAX_NUM_BATCHED_TOKENS=${MAX_NUM_BATCHED_TOKENS:-16384}"
+    --env "ENCODER_CUDA_GRAPHS=${ENCODER_CUDA_GRAPHS:-1}"
+    --env "ASYNC_SCHEDULING=${ASYNC_SCHEDULING:-1}"
+)
+if [[ "${MODEL_ID}" == *-FP8 ]]; then
+    # Cold FP8 startup on HF Jobs can exceed 30 minutes.
+    SERVER_START_TIMEOUT_S="${SERVER_START_TIMEOUT_S:-3600}"
+fi
+
 # VoiceCodeBench recordings are 35-123 s long; the server takes them whole (audio limit 120 s+ per prompt in
 # run_transcribe.sh), so no chunking, only fewer concurrent requests than for short clips.
 VCB_CONCURRENCY="${VCB_CONCURRENCY:-64}"
