@@ -69,10 +69,10 @@ def main(args):
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
     if is_chunked:
         dataset = data_utils.load_chunked_data(
-            argparse.Namespace(dataset_path=args.dataset, split=args.split), config_name
+            argparse.Namespace(dataset_path=args.dataset, split=args.split, dataset_revision=args.dataset_revision), config_name
         )
     else:
-        dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming)
+        dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, revision=args.dataset_revision)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
@@ -157,6 +157,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model_id", type=str, required=True)
     parser.add_argument("--dataset", type=str, default="hf-audio/open-asr-leaderboard-multilingual-datasets")
+    parser.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", type=str, required=True, help="<dataset>_<lang>, e.g. fleurs_de, mcv_fr, mls_es")
     parser.add_argument("--language", type=str, default=None)
     parser.add_argument("--split", type=str, default="test")

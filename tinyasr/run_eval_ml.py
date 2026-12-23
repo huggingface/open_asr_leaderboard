@@ -44,7 +44,7 @@ def main(args):
     warmup(asr, pool, args.workers)
 
     print(f"Loading dataset: {args.dataset} with config: {config_name}")
-    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, token=True)
+    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, token=True, revision=args.dataset_revision)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.take(args.max_eval_samples) if args.streaming \
@@ -112,6 +112,7 @@ if __name__ == "__main__":
     parser.add_argument("--revision", type=str, default=DEFAULT_REVISION, help="Revision of the TinyASR Hub repo.")
     parser.add_argument("--pack", type=str, default=None, help="Pack file name without extension (default: by language).")
     parser.add_argument("--dataset", type=str, default="hf-audio/open-asr-leaderboard-multilingual-datasets")
+    parser.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", type=str, default="",
                         help="<dataset>_<lang>, e.g. fleurs_de, mcv_fr, mls_es; empty for single-config repos (Monsoon).")
     parser.add_argument("--language", type=str, default=None)

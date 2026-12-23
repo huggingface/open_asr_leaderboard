@@ -11,6 +11,7 @@ from . import APIProvider, register
 # Spanish has no es-ES entry in the supported-locales table, so es-419 is used.
 LANGUAGE_CODES = {
     "en": "en-US",
+    "ne": "ne-NP",
     "de": "de-DE",
     "fr": "fr-FR",
     "it": "it-IT",

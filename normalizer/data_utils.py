@@ -342,9 +342,12 @@ def load_chunked_data(args, config_name=None):
     """
     config = _chunked_config(args.dataset_path, config_name)
     chunks_config = config_name if config["config_name"] else None
+    # args.dataset_revision pins args.dataset_path; the parent set is pinned with it only when it is the same repo.
+    revision = getattr(args, "dataset_revision", None)
+    parent_revision = revision if config["parent_dataset_path"] == args.dataset_path else None
 
     parent_dataset = load_dataset(
-        config["parent_dataset_path"], split=args.split, token=True
+        config["parent_dataset_path"], split=args.split, token=True, revision=parent_revision
     )
     if "audio" in parent_dataset.column_names:
         # Only the transcripts are needed: do not decode the full calls' audio.
@@ -352,7 +355,7 @@ def load_chunked_data(args, config_name=None):
     parent_text = {sample["id"]: get_text(sample) for sample in parent_dataset}
 
     dataset = load_dataset(
-        args.dataset_path, chunks_config, split=args.split, token=True
+        args.dataset_path, chunks_config, split=args.split, token=True, revision=revision
     )
 
     missing = sorted(set(dataset["parent_id"]) - set(parent_text))
@@ -368,6 +371,7 @@ def load_chunked_data(args, config_name=None):
         audio_root = snapshot_download(
             repo_id=args.dataset_path,
             repo_type="dataset",
+            revision=revision,
             allow_patterns=[f"{config['audio_dir']}/*"],
         )
 

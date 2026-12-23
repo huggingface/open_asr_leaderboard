@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual SOV-Transcribe-1 (vLLM + the model repo's vLLM plugin) evaluation.
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -9,11 +9,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-sov-transcribe}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-sov-transcribe:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-sov-transcribe); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
-ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 JOB_TIMEOUT="${JOB_TIMEOUT:-2h}"  # includes downloading the ~53 GB checkpoint
@@ -22,11 +19,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Runs your local run_eval_ml.py (the default; set USE_LOCAL_SCRIPT=0 to run the
-# version committed to the Space instead).
+# version baked into the image instead).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1
 
 # Injects your local normalizer/ package into the job (the default; set
-# USE_LOCAL_NORMALIZER=0 to use the Space's copy).
+# USE_LOCAL_NORMALIZER=0 to use the image's copy).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id revision batch_size" ───────────────────────────────────
@@ -35,33 +32,12 @@ MODEL_CONFIGS=(
     "salesforce-sovereign-intelligence/SOV-Transcribe-1 505d8fae243924c0d8acdc622f7f0abab344eba3 ${BATCH_SIZE:-256}"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # German, French, Italian, Spanish, Portuguese, Dutch: the model card's languages (no Armenian, Hindi or
 # Chinese). Each entry is a config of ${DATASET_PATH}. One prompt for every language (PROMPT in run_eval_ml.py).
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
-# Optional: restrict this run to specific datasets and/or languages, matched
-# against the first and second field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_LANGUAGES="nl" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="nl de" bash <this script>
+SUPPORTED_LANGUAGES="de es fr it nl pt"
+
+# ── Datasets ─────────────────────────────────────────────────────────────────
+use_default_multilingual_datasets
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
@@ -94,22 +70,23 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout "${JOB_TIMEOUT}" \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --env TOKENIZERS_PARALLELISM=false \
             --env HF_AUDIO_DECODER_BACKEND=soundfile \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
-                    --dataset=${JOB_DATASET} \
+                    --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \
                     --split=test \

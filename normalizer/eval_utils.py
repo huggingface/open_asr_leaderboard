@@ -10,6 +10,8 @@ from concurrent.futures import ProcessPoolExecutor
 import regex
 from kaldialign import edit_distance
 
+from normalizer.fleurs import FLEURS_CONFIGS, manifest_key
+
 # Languages scored with voi_oiwer (Orthographically Informed WER over a
 # reference lattice) instead of plain WER. Maps language code → voi_oiwer
 # input_language name.
@@ -421,7 +423,8 @@ def score_manifests(
     for manifest, (wer, total_ins, total_del, total_sub) in zip(manifests, counts):
         time = [datum["time"] for datum in manifest]
         duration = [datum["duration"] for datum in manifest]
-        if all(time) and all(duration):
+        # An empty manifest (e.g. every request failed) has no timing information either.
+        if time and all(time) and all(duration):
             audio_length = sum(duration)
             inference_time = sum(time)
             rtfx = round(audio_length / inference_time, 4)
@@ -574,8 +577,6 @@ def score_results(
                   Languages in CER_LANGUAGES (e.g. 'zh') are scored with CER.
         families: Optional list of family keys ("appen", "dataocean", "voicearena_private", "liva",
                   "voicearena_private_hi", "public", "extra", "longform", "ml_de", "ml_fr", "ml_it", "ml_es",
-                  "ml_pt", "ml_nl", "ml_hy", "ml_zh"
-    "ml_ne") restricting which CSV summary blocks are printed.
                   "ml_pt", "ml_nl", "ml_hy", "ml_zh", "ml_ur") restricting which CSV summary blocks are printed.
                   None prints all detected families.
         use_cache: If True, read each manifest's score from its `.score.json` file
@@ -798,8 +799,8 @@ def score_results(
         "pt": ["fleurs", "mls"],
         "nl": ["fleurs", "mcv", "mls"],
         "hy": ["fleurs", "mcv"],
-        "ne": ["fleurs"],
         "ur": ["fleurs"],
+        "ne": ["fleurs"],
         "vi": ["fleurs", "mcv"],
         # Hindi: VoiceArena/Monsoon_hi_test (scored with voi_oiwer, see OIWER_LANGUAGES)
         "hi": ["Monsoon"],
@@ -825,18 +826,9 @@ def score_results(
     metric_name = "CER" if language in CER_LANGUAGES else "WER"
     for lang, datasets in ML_LANG_DATASETS.items():
         col_map = {
-            f"{dataset}_{lang}_test": (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
+            manifest_key(dataset, lang): (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
             for dataset in datasets
         }
-        if lang == "ne":
-            col_map = {"ne_np_test": ("FLEURS WER", None)}
-        header = "model,RTFx," + ",".join(
-            f"{ML_DATASET_LABELS[dataset]} {metric_name}" for dataset in datasets
-        )
-        presence = "_ne_np_test" if lang == "ne" else ("_ur_pk_test" if lang == "ur" else f"_{lang}_test")
-        # Urdu uses google/fleurs config ur_pk rather than fleurs_ur.
-        if lang == "ur":
-            col_map = {"ur_pk_test": ("FLEURS WER", None)}
         header = "model,RTFx," + ",".join(
             f"{ML_DATASET_LABELS[dataset]} {metric_name}" for dataset in datasets
         )
@@ -846,7 +838,7 @@ def score_results(
         for manifest_substr, label in ML_STANDALONE_DATASETS.get(lang, []):
             col_map[manifest_substr] = (f"{label} {metric_name}", None)
             header += f",{label} {metric_name}"
-        presence = "_ur_pk_test" if lang == "ur" else f"_{lang}_test"
+        presence = None if lang in FLEURS_CONFIGS else f"_{lang}_test"
         FAMILY_CONFIGS.append((f"ml_{lang}", presence, header, col_map))
 
     # Restrict scoring to only the datasets relevant to the requested families.

@@ -7,7 +7,7 @@
 
 # Set before sourcing so config.sh's ":-" default does not win; the environment
 # still overrides both.
-DEFAULT_DATASET_PATH=${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}
+DEFAULT_DATASET_PATH=${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}  # overrides the English default set in scripts/submit_utils.sh
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/config.sh"
 
@@ -25,27 +25,20 @@ MODEL_CONFIGS=(
 # "<dataset>_<language>": submit_jobs.sh takes the language from the suffix,
 # for ONLY_LANGUAGES, for --language, and for the per-language summary, and the
 # "ml_<language>" scoring families in normalizer/eval_utils.py key on it too.
-DATASET_CONFIGS=(
-    "fleurs_de test"
-    "fleurs_fr test"
-    "fleurs_it test"
-    "fleurs_es test"
-    "fleurs_pt test"
-    "fleurs_nl test"
-    "mcv_de test"
-    "mcv_es test"
-    "mcv_fr test"
-    "mcv_it test"
-    "mcv_nl test"
-    "mls_es test"
-    "mls_fr test"
-    "mls_it test"
-    "mls_pt test"
-    "mls_nl test"
-    # French telephony calls: "chunked" config of standalone repos (see submit_jobs.sh).
-    "eslo-telephony-fr_fr test BrunoHays/eslo-telephony-fr"
-    "accueil-ubs-fr_fr test BrunoHays/accueil-ubs-fr"
-)
+SUPPORTED_LANGUAGES="de es fr it nl pt"
+
+use_default_multilingual_datasets
+_configs=("${DATASET_CONFIGS[@]}")
+DATASET_CONFIGS=()
+for _cfg in "${_configs[@]}"; do
+    read -r _dataset _language <<< "${_cfg}"
+    case "${_dataset}" in
+        eslo-telephony) DATASET_CONFIGS+=("eslo-telephony-fr_fr test BrunoHays/eslo-telephony-fr") ;;
+        accueil-ubs) DATASET_CONFIGS+=("accueil-ubs-fr_fr test BrunoHays/accueil-ubs-fr") ;;
+        *) DATASET_CONFIGS+=("${_dataset}_${_language} test") ;;
+    esac
+done
+unset _configs _cfg _dataset _language
 
 # FLEURS reaches 53 seconds
 COMMON_ARGS+=(--max-audio-seconds=60.0)

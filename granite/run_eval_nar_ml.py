@@ -51,7 +51,7 @@ def main(args):
     def load_eval_dataset():
         if is_chunked:
             return data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME), CONFIG_NAME
+                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
             )
         return load_dataset(
             args.dataset,
@@ -59,6 +59,7 @@ def main(args):
             split=SPLIT_NAME,
             streaming=args.streaming,
             token=True,
+            revision=args.dataset_revision,
         )
 
     dataset = load_eval_dataset()
@@ -189,6 +190,12 @@ if __name__ == "__main__":
         type=str,
         required=True,
         help="Dataset name. E.g. 'hf-audio/open-asr-leaderboard-multilingual-datasets'",
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

@@ -26,7 +26,7 @@ if [[ ${MULTILINGUAL} == 1 ]]; then
 fi
 
 # Defaults come after the config so it can set them; the environment wins over both.
-SPACE=${SPACE:-hf-audio/fast-gpu-asr-eval}
+IMAGE=${IMAGE:-cr.hf.co/hf-audio/fast-gpu-asr-eval:20261222}    # pinned container image (hf-audio/fast-gpu-asr-eval); override with IMAGE=...
 RESULTS_BUCKET=${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}
 FLAVOR=${FLAVOR:-h200}
 ORG_NAME=${ORG_NAME:-}
@@ -37,7 +37,7 @@ LOCAL_DIR=${SCRIPT_DIR}/results/${RUN_ID}
 export PYTHONPATH=${REPO_ROOT}:${PYTHONPATH:-}
 
 # Local normalizer/ package is injected into the job by default, so normalizer
-# changes take effect without updating the HF Space; USE_LOCAL_NORMALIZER=0 uses
+# changes take effect without rebuilding the image; USE_LOCAL_NORMALIZER=0 uses
 # the image's version instead.
 LOCAL_NORMALIZER_INJECT=
 if [[ ${USE_LOCAL_NORMALIZER:-1} == 1 ]]; then
@@ -57,10 +57,6 @@ if [[ ${USE_LOCAL_SCRIPT:-1} == 1 ]]; then
     done
 fi
 
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
 if [[ -n ${ONLY_DATASETS:-} ]]; then
     read -ra WANTED <<< ${ONLY_DATASETS}
     SELECTED=()
@@ -192,7 +188,7 @@ submit_job() {
         --secrets HF_TOKEN \
         "${NAMESPACE_ARGS[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        -- "hf.co/spaces/${SPACE}" \
+        -- "$IMAGE" \
         bash -euo pipefail -c "${JOB_COMMAND}" \
         > "${LOG}" 2>&1
     then
