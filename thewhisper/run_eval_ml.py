@@ -152,6 +152,8 @@ def main(args):
     cuda_device = torch.device("cuda", args.device)
     asr_pipeline = TheStageASRPipelineVAD(model, processor, cuda_device, feature_extractor_device=cuda_device)
 
+    from normalizer.fleurs import reference_column
+    ref_column = reference_column(args.dataset, args.config_name)
     CONFIG_NAME = args.config_name  # None for single-config dataset repos
     SPLIT_NAME = args.split
 
@@ -239,7 +241,7 @@ def main(args):
             # and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = batch["text"]  # raw; normalization applied at scoring time
+            batch["references"] = batch[ref_column]
         return batch
 
     warmup_windows(asr_pipeline, model, sampling_rate, args.chunk_length, args.batch_size, norm_language, gen_kwargs)

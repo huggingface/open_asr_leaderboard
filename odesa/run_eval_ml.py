@@ -121,6 +121,8 @@ def _prepare_ml_dataset(ds_idx: int, ds_args: argparse.Namespace, work_dir: str)
         token=True,
         revision=ds_args.dataset_revision,
     )
+    if ds_args.dataset == "google/fleurs" and config_name == "ko_kr":
+        dataset = dataset.rename_column("raw_transcription", "text")
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLE_RATE))
 
     if ds_args.max_eval_samples is not None and ds_args.max_eval_samples > 0:

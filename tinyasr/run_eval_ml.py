@@ -50,6 +50,9 @@ def main(args):
         dataset = dataset.take(args.max_eval_samples) if args.streaming \
             else dataset.select(range(min(args.max_eval_samples, len(dataset))))
 
+    from normalizer.fleurs import reference_column as fleurs_column
+    ref_column = fleurs_column(args.dataset, config_name) if args.dataset == "google/fleurs" else None
+
     def benchmark(batch):
         audios = [np.asarray(a["array"], dtype=np.float32) for a in batch["audio"]]
         n = len(audios)
@@ -65,7 +68,7 @@ def main(args):
             # scoring decodes it and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = list(batch[reference_column(batch)])
+            batch["references"] = list(batch[ref_column or reference_column(batch)])
         return batch
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])

@@ -81,6 +81,7 @@ def parse_args() -> Namespace:
     parser.add_argument("--model-revision", help="Immutable Hugging Face revision; required with --model-id.")
     parser.add_argument("--report-name", required=True,
                         help="Model name recorded in the manifests.")
+    parser.add_argument("--dataset-revision", default=None)
     parser.add_argument("--dataset-path", default="hf-audio/open-asr-leaderboard")
     parser.add_argument("--dataset", required=True,
                         help="Stable leaderboard dataset label used for manifests.")

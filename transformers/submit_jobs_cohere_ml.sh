@@ -31,7 +31,7 @@ MODEL_CONFIGS=(
     # "CohereLabs/cohere-transcribe-03-2026      64"
 )
 
-SUPPORTED_LANGUAGES="de es fr it nl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr it ko nl pt vi zh"
 
 # Cohere ASR supports: en, es, fr, de, it, pt, nl, el, pl, ar, ja, ko, vi, zh
 # ── Datasets ─────────────────────────────────────────────────────────────────
@@ -50,8 +50,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${DATASET_PATH}"
+        set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         echo "Submitting job: model=${MODEL_ID} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
