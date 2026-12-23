@@ -24,6 +24,7 @@ MODEL_CONFIGS=(
     # "reson8/resonant-1             4"
     # "SperoAI/odesa-1-pro             4"
     # "OtterAI/speech-v3.1          6"
+    # "plaud/Plaud-Transcribe-1      8"
 )
 
 # ── Datasets: "dataset_path:config:split" ────────────────────────────────────
@@ -79,6 +80,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL -e OTTERAI_LONG_FORM=1 \
+            -e PLAUD_API_KEY="${PLAUD_API_KEY:-}" -e PLAUD_API_URL="${PLAUD_API_URL:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \
