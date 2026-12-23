@@ -65,6 +65,7 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
     NAMESPACE_ARG=""
     [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+    DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
     hf jobs run \
         --flavor "$FLAVOR" \
         --timeout 8h \
@@ -84,7 +85,7 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
                 --model_id=${MODEL_ID} \
                 --revision=${MODEL_REVISION} \
                 --dtype=bfloat16 \
-                --dataset=${JOB_DATASET} \
+                --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                 --dataset_revision=${JOB_DATASET_REVISION} \
                 --config_name=${CONFIG_NAME} \
                 --language=${LANGUAGE} \

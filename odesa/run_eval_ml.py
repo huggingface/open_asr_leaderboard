@@ -119,6 +119,7 @@ def _prepare_ml_dataset(ds_idx: int, ds_args: argparse.Namespace, work_dir: str)
         split=ds_args.split,
         streaming=ds_args.streaming,
         token=True,
+        revision=ds_args.dataset_revision,
     )
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLE_RATE))
 
@@ -333,6 +334,7 @@ def evaluate_ml_bundles(bundles: List[MLDatasetBundle], model_id: str, revision:
 def build_ml_dataset_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(add_help=False)
     p.add_argument("--dataset", type=str, default="hf-audio/open-asr-leaderboard-multilingual-datasets")
+    p.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     p.add_argument("--config_name", type=str, default="")
     p.add_argument("--language", type=str, required=True)
     p.add_argument("--split", type=str, default="test")

@@ -75,6 +75,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
     echo "Submitting model=${MODEL_ID} config=${config_name} batch_size=${BATCH_SIZE}"
 
     (
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
         hf jobs run \
             --flavor "${FLAVOR}" \
             --timeout "${JOB_TIMEOUT}" \
@@ -90,7 +91,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id='${MODEL_ID}' \
                     --model_revision='${MODEL_REVISION}' \
-                    --dataset='${dataset_path}' \
+                    --dataset='${dataset_path}' ${DATASET_REVISION_ARG} \
                     --config_name='${config_name}' \
                     --language='${language}' \
                     --split='test' \

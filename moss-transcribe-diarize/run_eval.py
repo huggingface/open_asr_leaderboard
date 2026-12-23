@@ -516,6 +516,7 @@ if __name__ == "__main__":
         default="hf-audio/open-asr-leaderboard",
     )
     parser.add_argument("--dataset", required=True)
+    parser.add_argument("--dataset_revision", default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--split", default="test")
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument(

@@ -59,6 +59,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
         # --streaming: the recordings are up to about an hour long, and loading them in full overflows an Arrow block
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${DATASET_PATH}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
@@ -75,7 +76,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                     --revision=${REVISION} \
                     --mode=${MODE} \
                     --chunk_length=${CHUNK_LENGTH} \
-                    --dataset_path=${DATASET_PATH} \
+                    --dataset_path=${DATASET_PATH} ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET} \
                     --split=test \
                     --device=0 \

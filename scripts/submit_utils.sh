@@ -103,6 +103,7 @@ DEFAULT_MULTILINGUAL_DATASET_PINS=(
     "VoiceArena/Monsoon_hi_test a4b7375e9adea16c16100295976cdb0aabd9fb6d"
     "BrunoHays/eslo-telephony-fr 15cc27dbc4f1860ccd11eff8ed62954e2233aad3"
     "BrunoHays/accueil-ubs-fr 2f990b555027b2372248364f9e3b10bf726b9a56"
+    "google/fleurs 70bb2e84b976b7e960aa89f1c648e09c59f894dd"
 )
 DEFAULT_LONGFORM_DATASET_PINS=(
     "hf-audio/asr-leaderboard-longform d6797370d3189c618e722721ab5b6c9be78c022c"
@@ -119,6 +120,16 @@ dataset_revision() {
     done
     echo "ERROR: no pinned revision for dataset ${repo}" >&2
     return 1
+}
+
+# dataset_revision_arg REPO: prints "--dataset_revision=<commit>" for the runner of a job reading REPO (see dataset_revision),
+# or nothing with USE_LOCAL_SCRIPT=0, where the image's own runner may not take the argument. Use as
+#   DATASET_REVISION_ARG=$(dataset_revision_arg "$JOB_DATASET") || exit 1
+dataset_revision_arg() {
+    local rev
+    [[ "${USE_LOCAL_SCRIPT:-1}" == "1" ]] || return 0
+    rev=$(dataset_revision "$1") || return 1
+    printf '%s' "--dataset_revision=${rev}"
 }
 
 # drop_datasets NAME...

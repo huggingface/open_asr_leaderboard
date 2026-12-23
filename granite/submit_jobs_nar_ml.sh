@@ -65,6 +65,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
@@ -81,7 +82,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
                 PYTHONPATH=/app python run_eval_nar_ml.py \
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
-                    --dataset=${JOB_DATASET} \
+                    --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \
                     --split=test \

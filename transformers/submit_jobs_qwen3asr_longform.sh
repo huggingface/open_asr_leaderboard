@@ -59,6 +59,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         # --streaming: the recordings are up to about an hour long, and loading them in full overflows an Arrow block
         # No --longform: that flag enables Whisper's sequential long-form decoding (return_timestamps=True)
         # --warmup_max_new_tokens=1: the untimed warmup only needs to exercise the model, not decode in full
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${DATASET_PATH}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
@@ -71,7 +72,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval.py \
                     --model_id=${MODEL_ID} \
-                    --dataset_path=${DATASET_PATH} \
+                    --dataset_path=${DATASET_PATH} ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET} \
                     --split=test \
                     --device=0 \

@@ -96,7 +96,8 @@ if [[ "${SINGLE_JOB:-0}" == "1" ]]; then
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
         resolve_dataset "${cfg}"
-        line="--dataset=${dataset_path} --config_name=${config} --language=${language} --split=test --max_eval_samples=${MAX_EVAL_SAMPLES}"
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
+        line="--dataset=${dataset_path} ${DATASET_REVISION_ARG} --config_name=${config} --language=${language} --split=test --max_eval_samples=${MAX_EVAL_SAMPLES}"
         ARGS_QUOTED+=" '${line}'"
     done
     echo "Submitting one multilingual job for ${#DATASET_CONFIGS[@]} dataset(s) (${MODEL_ID}@${MODEL_REVISION:0:7})"
@@ -109,10 +110,11 @@ PYTHONPATH=/app python /app/run_eval_ml.py \
 else
     for cfg in "${DATASET_CONFIGS[@]}"; do
         resolve_dataset "${cfg}"
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
         echo "Submitting multilingual job: ${dataset}/${language} (${MODEL_ID}@${MODEL_REVISION:0:7})"
         job_command="PYTHONPATH=/app python /app/run_eval_ml.py \
 --model_id=${MODEL_ID} --revision=${MODEL_REVISION} \
---dataset=${dataset_path} --config_name=${config} --language=${language} --split=test \
+--dataset=${dataset_path} ${DATASET_REVISION_ARG} --config_name=${config} --language=${language} --split=test \
 --max_eval_samples=${MAX_EVAL_SAMPLES} \
 --results_dest_dir=/results/${MODEL_FOLDER}"
         submit_job "multilingual-${dataset}-${language}" "${job_command}"

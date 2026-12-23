@@ -88,7 +88,8 @@ if [[ "${SINGLE_JOB:-0}" == "1" ]]; then
     ARGS_QUOTED=""
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r label dataset_path config split <<<"${cfg}"
-        line="--dataset_path=${dataset_path} --dataset=${config} --split=${split} --prompt_style=verbatim --max_eval_samples=${MAX_EVAL_SAMPLES} --streaming"
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
+        line="--dataset_path=${dataset_path} ${DATASET_REVISION_ARG} --dataset=${config} --split=${split} --prompt_style=verbatim --max_eval_samples=${MAX_EVAL_SAMPLES} --streaming"
         ARGS_QUOTED+=" '${line}'"
     done
     echo "Submitting one long-form job for ${#DATASET_CONFIGS[@]} dataset(s) (${MODEL_ID}@${MODEL_REVISION:0:7})"
@@ -101,10 +102,11 @@ PYTHONPATH=/app python /app/run_eval_longform.py \
 else
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r label dataset_path config split <<<"${cfg}"
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
         echo "Submitting long-form job: ${label} (${MODEL_ID}@${MODEL_REVISION:0:7})"
         job_command="PYTHONPATH=/app python /app/run_eval_longform.py \
 --model_id=${MODEL_ID} --revision=${MODEL_REVISION} \
---dataset_path=${dataset_path} --dataset=${config} --split=${split} \
+--dataset_path=${dataset_path} ${DATASET_REVISION_ARG} --dataset=${config} --split=${split} \
 --prompt_style=verbatim --max_eval_samples=${MAX_EVAL_SAMPLES} --streaming \
 --results_dest_dir=/results/${MODEL_FOLDER}"
         submit_job "longform-${label}" "${job_command}"

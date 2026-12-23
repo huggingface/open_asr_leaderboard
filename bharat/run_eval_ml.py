@@ -288,6 +288,7 @@ def main(args):
             split=SPLIT_NAME,
             streaming=args.streaming,
             token=True,
+            revision=args.dataset_revision,
         )
         dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
         if args.max_eval_samples is not None and args.max_eval_samples > 0:
@@ -455,6 +456,12 @@ if __name__ == "__main__":
         type=str,
         required=True,
         help="Dataset name. *E.g.* `'VoiceArena/Monsoon_hi_test'`",
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

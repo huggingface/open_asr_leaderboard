@@ -80,6 +80,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
@@ -96,7 +97,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                     --revision=${REVISION} \
                     --mode=${MODE} \
                     --chunk_length=${CHUNK_LENGTH} \
-                    --dataset=${JOB_DATASET} \
+                    --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     ${CONFIG_ARG} \
                     --split=test \
                     --device=0 \

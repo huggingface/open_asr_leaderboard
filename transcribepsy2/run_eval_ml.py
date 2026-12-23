@@ -75,10 +75,10 @@ def main(args):
     is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
     if is_chunked:
         dataset = data_utils.load_chunked_data(
-            argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME), CONFIG_NAME
+            argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
         )
     else:
-        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming)
+        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming, revision=args.dataset_revision)
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
 
     # Re-sample and cast audio to a consistent dict format ({"array", "sampling_rate"}),
@@ -277,6 +277,12 @@ if __name__ == "__main__":
         type=str,
         default="hf-audio/open-asr-leaderboard-multilingual-datasets",
         help="Dataset name. Default is 'hf-audio/open-asr-leaderboard-multilingual-datasets'"
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

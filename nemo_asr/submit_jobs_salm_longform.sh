@@ -56,6 +56,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
         # --streaming: the recordings are up to about an hour long, and loading them in full overflows an Arrow block
         # --longform: split each recording into CHUNK_LENGTH_S chunks and join their transcripts
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${DATASET_PATH}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
@@ -68,7 +69,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_salm.py \
                     --model_id=${MODEL_ID} \
-                    --dataset_path=${DATASET_PATH} \
+                    --dataset_path=${DATASET_PATH} ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET} \
                     --split=test \
                     --device=0 \
