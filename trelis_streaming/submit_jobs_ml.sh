@@ -24,7 +24,7 @@ MODEL_CONFIGS=(
     "Trelis/streaming-transcription-1 ${BATCH_SIZE:-128}"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi it nl pt vi"
+SUPPORTED_LANGUAGES="de es fr hi it nl pt tr vi"
 
 # ── Datasets/languages: "dataset language" ───────────────────────────────────
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);
@@ -63,7 +63,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         else
             JOB_DATASET="${DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${MODEL_BATCH_SIZE}"

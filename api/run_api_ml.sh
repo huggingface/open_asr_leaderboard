@@ -43,9 +43,9 @@ MODEL_CONFIGS=(
     # "lokutor/conv-2.0              8"
 )
 
-# German, French, Italian, Spanish, Portuguese, Dutch, Armenian, Chinese, Hindi (shared list, scripts/submit_utils.sh).
+# Select the languages supported by the chosen provider with LANGUAGES.
 # Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pt zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt tr zh"
 
 
 # ── Datasets/languages ───────────────────────────────────────────────────────
@@ -132,7 +132,9 @@ resolve_dataset() {
     else
         DS_PATH="${DATASET_PATH}"
         [[ "$language" == "hy" ]] && DS_PATH="${ARMENIAN_DATASET_PATH}"
-        CONFIG_NAME="${dataset}_${language}"
+        local JOB_DATASET="$DS_PATH"
+        set_ml_config "$dataset" "$language" || return 1
+        DS_PATH="$JOB_DATASET"
     fi
 }
 
@@ -169,7 +171,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r dataset language <<< "$cfg"
-        resolve_dataset "$dataset" "$language"
+        resolve_dataset "$dataset" "$language" || exit 1
+        DATASET_REVISION=$(dataset_revision "$DS_PATH") || exit 1
         CONFIG_ARG=""
         [[ -n "$CONFIG_NAME" ]] && CONFIG_ARG="--config_name=${CONFIG_NAME}"
 
@@ -219,7 +222,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -v "${HF_CACHE_DIR}:/hf_cache" \
             "${IMAGE_TAG}" -c "
                 cd /app && PYTHONPATH=/app python run_eval_ml.py \
-                    --dataset_path=${DS_PATH} \
+                    --dataset_path=${DS_PATH} --dataset_revision=${DATASET_REVISION} \
                     ${CONFIG_ARG} \
                     --language=${language} \
                     --split=test \
@@ -280,7 +283,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         INCLUDE_ARGS=()
         for cfg in "${DATASET_CONFIGS[@]}"; do
             read -r dataset language <<< "$cfg"
-            resolve_dataset "$dataset" "$language"
+            resolve_dataset "$dataset" "$language" || exit 1
             # Manifest names are "MODEL_<model>_DATASET_<repo-slug>_<config>_<split>.jsonl";
             # <config> is empty for standalone repos, leaving a double underscore.
             FNAME="MODEL_${MODEL_FOLDER}_DATASET_${DS_PATH//\//-}_${CONFIG_NAME}_test.jsonl"

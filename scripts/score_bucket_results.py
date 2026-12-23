@@ -43,6 +43,7 @@ from collections import defaultdict
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_ROOT)
 
+from normalizer.fleurs import manifest_key
 from normalizer.eval_utils import (
     CER_LANGUAGES,
     SCORE_SUFFIX,
@@ -53,7 +54,7 @@ from normalizer.eval_utils import (
 )
 
 # Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon) benchmarks.
-ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur"]
+ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur", "tr"]
 
 # Dataset families selectable via --family, and the language each is scored with.
 # Families not listed in FAMILY_LANGUAGES are scored with the English normalizer;
@@ -72,8 +73,7 @@ FAMILY_BUCKETS = {
 }
 
 # Datasets of the multilingual tables, in column order: (column label, dataset prefix).
-# A language's manifest for a dataset is "<prefix>_<lang>_test", except Urdu
-# FLEURS, whose direct google/fleurs config produces "ur_pk_test".
+# A language's manifest for a dataset is "<prefix>_<lang>_test", except direct google/fleurs configs.
 ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # Languages scored on their own sets get their own table rather than a row of mostly
 # empty FLEURS / MCV / MLS columns: Hindi on Voice Arena Monsoon (with voi_oiwer),
@@ -82,7 +82,7 @@ ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 ML_SEPARATE_LANGUAGES = {
     "hi": [("Monsoon", "Monsoon")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
-    "ur": [("ur_fleurs", "ur_pk")],
+    "ur": [("ur_fleurs", "fleurs")],
 }
 
 # Standalone single-config repos, which count in their language's average: their manifest
@@ -111,10 +111,7 @@ def _language_row(model_results: dict, language: str, datasets: list,
             lang_of, manifest_name = ML_STANDALONE_DATASETS[prefix]
             manifest_name = manifest_name if lang_of == language else None
         else:
-            manifest_name = (
-                "ur_pk_test" if language == "ur" and prefix == "ur_pk"
-                else pattern.format(prefix=prefix, language=language)
-            )
+            manifest_name = manifest_key(prefix, language, pattern)
         match = next((v for k, v in model_results.items() if manifest_name and manifest_name in k), None)
         wers.append(match["wer"] if match else None)
         if match:
