@@ -9,11 +9,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ───────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-tinyasr}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-tinyasr:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-tinyasr); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
-MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -28,53 +25,18 @@ REVISION="444b8ff30da9237f4b0e9532bf483d158dde40cb"
 BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 # Clips transcribed at once: unset = the job's own CPU allowance (run_eval*.py default).
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
-MODEL_LANGUAGES="de fr it es pt nl zh vi hi hy ur"
+SUPPORTED_LANGUAGES="de es fr hi hy it nl pt tr ur vi zh"
 
-# ── Datasets/languages: "dataset language" ───────────────────────────────────
-# "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config); Armenian is in its own dataset repo;
-# Urdu FLEURS is the google/fleurs config ur_pk; all others are configs of ${DATASET_PATH}.
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs zh"
-    "fleurs vi"
-    "fleurs hy"
-    "fleurs ur"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mcv vi"
-    "mcv hy"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "aishell1 zh"
-    "monsoon hi"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+use_default_multilingual_datasets
+drop_datasets accueil-ubs eslo-telephony
 
-# Optional: restrict this run to specific datasets and/or languages, e.g.:
-#   ONLY_LANGUAGES="nl" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="nl de" bash <this script>
 filter_only_datasets_languages || exit 1
 
 job_log() { if [[ -n "${JOB_LOG_DIR:-}" ]]; then echo "${JOB_LOG_DIR}/$1.log"; else echo /dev/null; fi; }
 
 MODEL_FOLDER="${MODEL_ID//\//-}"
-MODEL_DATASET_CONFIGS=()
-for cfg in "${DATASET_CONFIGS[@]}"; do
-    read -r _dataset _language <<< "$cfg"
-    if [[ " $MODEL_LANGUAGES " == *" $_language "* ]]; then
-        MODEL_DATASET_CONFIGS+=("$cfg")
-    fi
-done
+MODEL_DATASET_CONFIGS=("${DATASET_CONFIGS[@]}")
 [[ ${#MODEL_DATASET_CONFIGS[@]} -gt 0 ]] || { echo "No dataset/language combinations selected."; exit 0; }
 
 echo "================================================================================"
@@ -96,20 +58,21 @@ for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
     NAMESPACE_ARG=""
     [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+    DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
     hf jobs run \
         --flavor "$FLAVOR" \
         --timeout 8h \
         --secrets HF_TOKEN \
         ${NAMESPACE_ARG} \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        "hf.co/spaces/${SPACE}" \
+        "$IMAGE" \
         bash -c "
             ${LOCAL_NORMALIZER_INJECT}
             ${LOCAL_SCRIPT_INJECT}
             PYTHONPATH=/app python run_eval_ml.py \
                 --model_id=${MODEL_ID} \
                 --revision=${REVISION} \
-                --dataset=${JOB_DATASET} \
+                --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                 --config_name=${CONFIG_NAME} \
                 --language=${LANGUAGE} \
                 --split=test \

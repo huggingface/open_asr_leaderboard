@@ -95,6 +95,7 @@ def main(args):
         split=SPLIT_NAME,
         streaming=args.streaming,
         token=True,
+        revision=args.dataset_revision,
     )
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
@@ -185,6 +186,12 @@ if __name__ == "__main__":
         type=str,
         default="Metric-AI/open-asr-leaderboard-multilingual-datasets",
         help="Dataset path. Default is 'Metric-AI/open-asr-leaderboard-multilingual-datasets'",
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

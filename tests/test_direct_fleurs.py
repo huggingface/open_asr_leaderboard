@@ -48,3 +48,24 @@ def test_manifest_scoring(monkeypatch, capsys, lang, configs, expected):
     assert len(results) == len(configs)
     assert "FLEURS WER" in capsys.readouterr().out
     assert _language_row(results, lang, ML_TABLE_DATASETS) == (expected, 0, 2)
+
+
+def test_default_datasets_and_pins():
+    output = subprocess.check_output(
+        ["bash", "-ec", """
+        source scripts/submit_utils.sh
+        USE_LOCAL_SCRIPT=1
+        SUPPORTED_LANGUAGES=tr
+        use_default_multilingual_datasets
+        for cfg in "${DATASET_CONFIGS[@]}"; do
+            read -r dataset language <<< "$cfg"
+            JOB_DATASET="$DATASET_PATH"
+            set_ml_config "$dataset" "$language"
+            echo "$JOB_DATASET $CONFIG_NAME $(dataset_revision_arg "$JOB_DATASET")"
+        done
+        """],
+        cwd=Path(__file__).resolve().parents[1], text=True,
+    )
+    assert output.splitlines() == [
+        "google/fleurs tr_tr --dataset_revision=70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    ]

@@ -44,11 +44,14 @@ def main(args):
     warmup(asr, pool, args.workers)
 
     print(f"Loading dataset: {args.dataset} with config: {config_name}")
-    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, token=True)
+    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, token=True, revision=args.dataset_revision)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.take(args.max_eval_samples) if args.streaming \
             else dataset.select(range(min(args.max_eval_samples, len(dataset))))
+
+    from normalizer.fleurs import reference_column as fleurs_column
+    ref_column = fleurs_column(args.dataset, config_name) if args.dataset == "google/fleurs" else None
 
     def benchmark(batch):
         audios = [np.asarray(a["array"], dtype=np.float32) for a in batch["audio"]]
@@ -65,7 +68,7 @@ def main(args):
             # scoring decodes it and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = list(batch[reference_column(batch)])
+            batch["references"] = list(batch[ref_column or reference_column(batch)])
         return batch
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
@@ -112,6 +115,7 @@ if __name__ == "__main__":
     parser.add_argument("--revision", type=str, default=DEFAULT_REVISION, help="Revision of the TinyASR Hub repo.")
     parser.add_argument("--pack", type=str, default=None, help="Pack file name without extension (default: by language).")
     parser.add_argument("--dataset", type=str, default="hf-audio/open-asr-leaderboard-multilingual-datasets")
+    parser.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", type=str, default="",
                         help="<dataset>_<lang>, e.g. fleurs_de, mcv_fr, mls_es; empty for single-config repos (Monsoon).")
     parser.add_argument("--language", type=str, default=None)

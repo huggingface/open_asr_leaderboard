@@ -423,7 +423,8 @@ def score_manifests(
     for manifest, (wer, total_ins, total_del, total_sub) in zip(manifests, counts):
         time = [datum["time"] for datum in manifest]
         duration = [datum["duration"] for datum in manifest]
-        if all(time) and all(duration):
+        # An empty manifest (e.g. every request failed) has no timing information either.
+        if time and all(time) and all(duration):
             audio_length = sum(duration)
             inference_time = sum(time)
             rtfx = round(audio_length / inference_time, 4)

@@ -10,6 +10,10 @@ SUBMIT_UTILS_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN_START="${RESULTS_SINCE:-$(date +%s)}"
 FETCH_RUN_RESULTS="${SUBMIT_UTILS_REPO_ROOT}/scripts/fetch_run_results.py"
 
+# Repo that DATASET_CONFIGS entries without their own dataset path are read from (the entry's first field is then the
+# config name). Set DEFAULT_DATASET_PATH to read them from another repo.
+DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
+
 # _b64 FILE: FILE base64-encoded on one line (`base64 -w0` is GNU-only).
 _b64() {
     base64 < "$1" | tr -d '\n'
@@ -19,7 +23,7 @@ _b64() {
 #
 # With USE_LOCAL_SCRIPT=1 (the default), prints a command prefix that writes each
 # local DIR/FILE to /app/DEST in the job (DEST defaults to FILE), so the job runs
-# your local eval script(s) rather than the ones baked into the Space image.
+# your local eval script(s) rather than the ones baked into the image.
 # Prints nothing with USE_LOCAL_SCRIPT=0. Use as:
 #
 #   LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
@@ -31,11 +35,12 @@ local_script_inject() {
         src=${spec%%:*}
         dest=${spec#*:}
         if [[ ! -f "${dir}/${src}" ]]; then
-            echo "ERROR: ${dir}/${src} not found (set USE_LOCAL_SCRIPT=0 to use the Space's copy)." >&2
+            echo "ERROR: ${dir}/${src} not found (set USE_LOCAL_SCRIPT=0 to use the image's copy)." >&2
             return 1
         fi
         # gzipped: the whole job command is one argument, capped at 131072 bytes (see local_normalizer_inject)
-        out+="echo '$(gzip -c "${dir}/${src}" | base64 | tr -d '\n')' | base64 -d | gunzip > /app/${dest} && "
+        # rm first: a file the image copied in may be read-only (voxnexus), and /app itself is writable.
+        out+="rm -f /app/${dest} && echo '$(gzip -c "${dir}/${src}" | base64 | tr -d '\n')' | base64 -d | gunzip > /app/${dest} && "
     done
     printf '%s' "${out% }"
 }
@@ -44,7 +49,7 @@ local_script_inject() {
 #
 # With USE_LOCAL_NORMALIZER=1 (the default), prints a command prefix that unpacks
 # your local normalizer/ package into /app in the job, so normalizer changes take
-# effect without updating the Space. TAR_FLAGs are added to the extracting tar
+# effect without rebuilding the image. TAR_FLAGs are added to the extracting tar
 # (e.g. --no-same-owner). Prints nothing with USE_LOCAL_NORMALIZER=0.
 #
 # The whole job command, this prefix included, is one argument of `hf jobs run`, and Linux caps an argument at
@@ -58,6 +63,111 @@ local_normalizer_inject() {
               --exclude='normalizer/voice_code_bench_judge.py' --exclude='normalizer/voice_code_bench_prompt.txt' \
               -czf - -C "${SUBMIT_UTILS_REPO_ROOT}" normalizer | base64 | tr -d '\n')
     printf '%s' "echo '${b64}' | base64 -d | tar ${*:+$* }-xzf - -C /app &&"
+}
+
+# ── Default English short-form datasets ──────────────────────────────────────
+# "name split [dataset_path]" entries, used by the English short-form launchers as
+#   DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+# Subset with ONLY_DATASETS (see "Selecting datasets" in the README).
+DEFAULT_ENGLISH_DATASET_CONFIGS=(
+    "ami_cleaned test"
+    "gigaspeech_cleaned test"
+    "voxpopuli_cleaned_aa test"
+    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
+    "spgispeech test"
+    "urgent2024 test"
+    "urgent2024_clean test"
+    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
+    "voice_code_bench test besimple-ai/voice-code-bench"
+)
+
+# ── Pinned dataset revisions ─────────────────────────────────────────────────
+# "repo commit_sha" for the Hub repos of DEFAULT_ENGLISH_DATASET_CONFIGS (the parent of the chunked Earnings22 set
+# included), for launchers whose runner takes a dataset revision so that every run reads the same data:
+#
+#   DATASET_PINS=("${DEFAULT_ENGLISH_DATASET_PINS[@]}")
+#   revision=$(dataset_revision "$DATASET_PATH") || exit 1
+DEFAULT_ENGLISH_DATASET_PINS=(
+    "hf-audio/open-asr-leaderboard de79e57adf9983993bcc72586d7313460825f5eb"
+    "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked 27f7d0056d593231974a752ce03c1e965da69b3f"
+    "ArtificialAnalysis/Earnings22-Cleaned-AA 5999936ee3d8d3cde160e3c65a8cc6ff5b7c5276"
+    "VoiceArena/Monsoon_en_IN_test bc1da7b42ef6e2853123c97bf6d22067e4802d11"
+    "besimple-ai/voice-code-bench bef2824f83ef1c796f3e79731a3b0741708730df"
+)
+
+# Same for the repos of the default multilingual entries (the Armenian, Monsoon Hindi and French telephony repos
+# included) and of the long-form entries.
+DEFAULT_MULTILINGUAL_DATASET_PINS=(
+    "hf-audio/open-asr-leaderboard-multilingual-datasets fe1a37252229ee76ae742d62657bd13be1671ad3"
+    "Metric-AI/open-asr-leaderboard-multilingual-datasets 3b8e656538d6058d89a92be45572c5939d1251ef"
+    "VoiceArena/Monsoon_hi_test a4b7375e9adea16c16100295976cdb0aabd9fb6d"
+    "BrunoHays/eslo-telephony-fr 15cc27dbc4f1860ccd11eff8ed62954e2233aad3"
+    "BrunoHays/accueil-ubs-fr 2f990b555027b2372248364f9e3b10bf726b9a56"
+    "google/fleurs 70bb2e84b976b7e960aa89f1c648e09c59f894dd"
+)
+DEFAULT_LONGFORM_DATASET_PINS=(
+    "hf-audio/asr-leaderboard-longform d6797370d3189c618e722721ab5b6c9be78c022c"
+    "bezzam/coraal 76417d96197aa8bfa419eb5cc7637dab2f75cba0"
+)
+
+# dataset_revision REPO: prints REPO's commit from the DEFAULT_*_DATASET_PINS lists above (a repo set with
+# DEFAULT_DATASET_PATH is looked up as hf-audio/open-asr-leaderboard); returns 1, with an error, when it has no pin.
+dataset_revision() {
+    local repo=$1 pin
+    [[ "$repo" == "$DEFAULT_DATASET_PATH" ]] && repo="hf-audio/open-asr-leaderboard"
+    for pin in "${DEFAULT_ENGLISH_DATASET_PINS[@]}" "${DEFAULT_MULTILINGUAL_DATASET_PINS[@]}" "${DEFAULT_LONGFORM_DATASET_PINS[@]}"; do
+        [[ "${pin%% *}" == "$repo" ]] && { printf '%s\n' "${pin##* }"; return 0; }
+    done
+    echo "ERROR: no pinned revision for dataset ${repo}" >&2
+    return 1
+}
+
+# dataset_revision_arg REPO: prints "--dataset_revision=<commit>" for the runner of a job reading REPO (see dataset_revision),
+# or nothing with USE_LOCAL_SCRIPT=0, where the image's own runner may not take the argument. Use as
+#   DATASET_REVISION_ARG=$(dataset_revision_arg "$JOB_DATASET") || exit 1
+dataset_revision_arg() {
+    local rev
+    [[ "${USE_LOCAL_SCRIPT:-1}" == "1" ]] || return 0
+    rev=$(dataset_revision "$1") || return 1
+    printf '%s' "--dataset_revision=${rev}"
+}
+
+# drop_datasets NAME...
+#
+# Removes the DATASET_CONFIGS entries whose first field is NAME, for a model whose runner cannot evaluate that
+# dataset (e.g. drop_datasets voice_code_bench). Call it before add_batch_sizes and filter_only_datasets.
+drop_datasets() {
+    local cfg name keep out=()
+    for cfg in ${DATASET_CONFIGS[@]+"${DATASET_CONFIGS[@]}"}; do
+        keep=1
+        for name in "$@"; do [[ "${cfg%% *}" == "$name" ]] && keep=0; done
+        [[ $keep == 1 ]] && out+=("$cfg")
+    done
+    DATASET_CONFIGS=(${out[@]+"${out[@]}"})
+}
+
+# add_batch_sizes
+#
+# Turns the "name split [dataset_path]" entries of DATASET_CONFIGS into "name split batch_size [dataset_path]". A
+# dataset gets $BATCH_SIZE_<name> if that is set, else $DEFAULT_BATCH_SIZE. Set them in the launcher with
+# ${VAR:-value}, so that the environment can still override them (e.g. BATCH_SIZE_voice_code_bench=32). Call it before
+# filter_only_datasets:
+#
+#   DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+#   DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-256}"
+#   BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-64}"
+#   add_batch_sizes || exit 1
+add_batch_sizes() {
+    local cfg var line words out=()
+    : "${DEFAULT_BATCH_SIZE:?add_batch_sizes needs DEFAULT_BATCH_SIZE}"
+    for cfg in ${DATASET_CONFIGS[@]+"${DATASET_CONFIGS[@]}"}; do
+        read -ra words <<< "$cfg"
+        var="BATCH_SIZE_${words[0]}"
+        line="${words[0]} ${words[1]} ${!var:-$DEFAULT_BATCH_SIZE}"
+        [[ ${#words[@]} -gt 2 ]] && line+=" ${words[*]:2}"
+        out+=("$line")
+    done
+    DATASET_CONFIGS=("${out[@]}")
 }
 
 # filter_only_datasets [FIELD]
@@ -84,6 +194,113 @@ filter_only_datasets() {
         return 1
     fi
     DATASET_CONFIGS=("${selected[@]}")
+}
+
+# ── Default English long-form datasets ───────────────────────────────────────
+# "dataset_path dataset" entries (Earnings21, Earnings22 and the 8 CORAAL splits, all on the test split), used by the
+# long-form launchers as
+#   DATASET_CONFIGS=("${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}")
+# Subset with ONLY_DATASETS, which launchers apply to the second field (filter_only_datasets 2).
+DEFAULT_LONGFORM_DATASET_CONFIGS=(
+    "hf-audio/asr-leaderboard-longform earnings21"
+    "hf-audio/asr-leaderboard-longform earnings22"
+    "bezzam/coraal ATL"
+    "bezzam/coraal DCA"
+    "bezzam/coraal DCB"
+    "bezzam/coraal DTA"
+    "bezzam/coraal LES"
+    "bezzam/coraal PRV"
+    "bezzam/coraal ROC"
+    "bezzam/coraal VLD"
+)
+
+# ── Default multilingual datasets ────────────────────────────────────────────
+# "dataset language" entries of the multilingual launchers. A launcher lists the languages its model supports and
+# gets the matching entries:
+#
+#   SUPPORTED_LANGUAGES="de es fr it nl pt"
+#   use_default_multilingual_datasets
+#
+# Launchers whose MODEL_CONFIGS entries carry their own languages ("model_id batch_size de fr ...") can leave
+# SUPPORTED_LANGUAGES out: it is then the union of those languages.
+#
+# Drop whole datasets with drop_datasets (e.g. drop_datasets eslo-telephony accueil-ubs), and narrow a run with
+# ONLY_DATASETS / ONLY_LANGUAGES (see filter_only_datasets_languages).
+#
+# Where each entry is read from (by the launchers): "monsoon hi" is the standalone VoiceArena/Monsoon_hi_test repo
+# (no config); "eslo-telephony fr" and "accueil-ubs fr" (French telephony calls) use the "chunked" config of the
+# standalone repos BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr (chunks <= 30 s, scored per call).
+# set_ml_config resolves direct google/fleurs configs from normalizer/fleurs.py.
+# Other configs use the launcher's multilingual repo (including the Armenian override).
+ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
+ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
+MONSOON_DATASET_PATH="${MONSOON_DATASET_PATH:-VoiceArena/Monsoon_hi_test}"
+ARMENIAN_DATASET_PATH="${ARMENIAN_DATASET_PATH:-Metric-AI/open-asr-leaderboard-multilingual-datasets}"
+DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
+    "fleurs de"
+    "fleurs fr"
+    "fleurs it"
+    "fleurs es"
+    "fleurs pt"
+    "fleurs nl"
+    "fleurs zh"
+    "fleurs vi"
+    "fleurs hy"
+    "fleurs ur"
+    "fleurs tr"
+    "mcv de"
+    "mcv es"
+    "mcv fr"
+    "mcv it"
+    "mcv nl"
+    "mcv vi"
+    "mcv hy"
+    "mls es"
+    "mls fr"
+    "mls it"
+    "mls pt"
+    "mls nl"
+    "aishell1 zh"
+    "eslo-telephony fr"
+    "accueil-ubs fr"
+    "monsoon hi"
+)
+
+# use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES, and
+# DATASET_PATH (the repo of the config entries) defaults to the multilingual datasets repo. If SUPPORTED_LANGUAGES is not
+# set, it is the union of the two-letter language codes listed in the MODEL_CONFIGS entries ("model_id batch_size de fr ...").
+use_default_multilingual_datasets() {
+    local cfg word out=() langs=()
+    DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
+    if [[ -z "${SUPPORTED_LANGUAGES:-}" ]]; then
+        for cfg in "${MODEL_CONFIGS[@]}"; do
+            for word in $cfg; do
+                [[ "$word" =~ ^[a-z]{2}$ ]] && langs+=("$word")
+            done
+        done
+        SUPPORTED_LANGUAGES="$(printf '%s\n' "${langs[@]}" | sort -u | tr '\n' ' ')"
+        SUPPORTED_LANGUAGES="${SUPPORTED_LANGUAGES% }"
+    fi
+    : "${SUPPORTED_LANGUAGES:?set SUPPORTED_LANGUAGES, or list the languages in MODEL_CONFIGS}"
+    for cfg in "${DEFAULT_MULTILINGUAL_DATASET_CONFIGS[@]}"; do
+        [[ " ${SUPPORTED_LANGUAGES} " == *" ${cfg##* } "* ]] && out+=("$cfg")
+    done
+    DATASET_CONFIGS=(${out[@]+"${out[@]}"})
+}
+
+# Set CONFIG_NAME and override JOB_DATASET only for direct FLEURS configs.
+# The caller initializes JOB_DATASET to its usual multilingual dataset.
+set_ml_config() {
+    local config=""
+    if [[ "$1" == fleurs ]]; then
+        config=$(python "${SUBMIT_UTILS_REPO_ROOT}/normalizer/fleurs.py" "$2") || return 1
+    fi
+    if [[ -n "$config" ]]; then
+        JOB_DATASET="google/fleurs"
+        CONFIG_NAME="$config"
+    else
+        CONFIG_NAME="${1}_${2}"
+    fi
 }
 
 # filter_only_datasets_languages
@@ -268,19 +485,4 @@ vcb_grade() {
         fi
     done
     return "$failed"
-}
-
-# Set CONFIG_NAME and override JOB_DATASET only for direct FLEURS configs.
-# The caller initializes JOB_DATASET to its usual multilingual dataset.
-set_ml_config() {
-    local config=""
-    if [[ "$1" == fleurs ]]; then
-        config=$(python "${SUBMIT_UTILS_REPO_ROOT}/normalizer/fleurs.py" "$2") || return 1
-    fi
-    if [[ -n "$config" ]]; then
-        JOB_DATASET="google/fleurs"
-        CONFIG_NAME="$config"
-    else
-        CONFIG_NAME="${1}_${2}"
-    fi
 }

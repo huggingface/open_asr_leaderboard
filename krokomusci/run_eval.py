@@ -601,7 +601,7 @@ def main() -> None:
     args = parse_args()
     is_voicecode = args.dataset_path.lower() == voice_code_data.DATASET_ID
     with cp.cuda.Device(args.device):
-        # Keep the Space adapter's recording-count, revision, and CTEM manifest checks.
+        # Keep the adapter's recording-count, revision, and CTEM manifest checks.
         dataset = (voice_code_data.load_data(args) if is_voicecode else data_utils.load_data(args))
         dataset = dataset.cast_column("audio", Audio(decode=False))
         # Normalize metadata without copying or decoding the encoded audio column.

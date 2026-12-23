@@ -152,6 +152,8 @@ def main(args):
     cuda_device = torch.device("cuda", args.device)
     asr_pipeline = TheStageASRPipelineVAD(model, processor, cuda_device, feature_extractor_device=cuda_device)
 
+    from normalizer.fleurs import reference_column
+    ref_column = reference_column(args.dataset, args.config_name)
     CONFIG_NAME = args.config_name  # None for single-config dataset repos
     SPLIT_NAME = args.split
 
@@ -183,7 +185,7 @@ def main(args):
     def load_eval_dataset():
         if is_chunked:
             return data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME), CONFIG_NAME
+                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
             )
         return load_dataset(
             args.dataset,
@@ -191,6 +193,7 @@ def main(args):
             split=SPLIT_NAME,
             streaming=args.streaming,
             token=True,
+            revision=args.dataset_revision,
         )
 
     dataset = load_eval_dataset()
@@ -238,7 +241,7 @@ def main(args):
             # and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = batch["text"]  # raw; normalization applied at scoring time
+            batch["references"] = batch[ref_column]
         return batch
 
     warmup_windows(asr_pipeline, model, sampling_rate, args.chunk_length, args.batch_size, norm_language, gen_kwargs)
@@ -365,6 +368,12 @@ if __name__ == "__main__":
         type=str,
         required=True,
         help="Dataset path, e.g. `hf-audio/open-asr-leaderboard-multilingual-datasets`.",
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",
