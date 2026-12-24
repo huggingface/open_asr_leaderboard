@@ -52,7 +52,7 @@ from normalizer.eval_utils import (
     score_results,
 )
 
-# Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon) benchmarks.
+# Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon, Vistaar and Vaani) benchmarks.
 ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur"]
 
 # Dataset families selectable via --family, and the language each is scored with.
@@ -76,11 +76,11 @@ FAMILY_BUCKETS = {
 # FLEURS, whose direct google/fleurs config produces "ur_pk_test".
 ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # Languages scored on their own sets get their own table rather than a row of mostly
-# empty FLEURS / MCV / MLS columns: Hindi on Voice Arena Monsoon (with voi_oiwer),
+# empty FLEURS / MCV / MLS columns: Hindi on Voice Arena Monsoon, Vistaar and Vaani (with voi_oiwer),
 # Chinese on FLEURS and AISHELL-1 (with CER, see CER_LANGUAGES), and Urdu
 # on the direct google/fleurs ur_pk config.
 ML_SEPARATE_LANGUAGES = {
-    "hi": [("Monsoon", "Monsoon")],
+    "hi": [("Monsoon", "Monsoon"), ("Vistaar", "vistaar"), ("Vaani", "vaani")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
     "ur": [("ur_fleurs", "ur_pk")],
 }

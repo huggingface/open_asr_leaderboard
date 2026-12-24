@@ -8,6 +8,6 @@ num2words
 peft
 soundfile
 kaldialign
-voi_oiwer
+voi_oiwer>=0.1.5
 opencc
 wetext

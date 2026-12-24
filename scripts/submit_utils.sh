@@ -262,6 +262,8 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "eslo-telephony fr"
     "accueil-ubs fr"
     "monsoon hi"
+    "vistaar hi"
+    "vaani hi"
 )
 
 # use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES, and
