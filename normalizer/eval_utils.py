@@ -799,8 +799,8 @@ def score_results(
         "hy": ["fleurs", "mcv"],
         "ur": ["fleurs"],
         "vi": ["fleurs", "mcv"],
-        # Hindi: VoiceArena/Monsoon_hi_test (scored with voi_oiwer, see OIWER_LANGUAGES)
-        "hi": ["Monsoon"],
+        # Hindi: VoiceArena/Monsoon_hi_test, Vistaar and Vaani (scored with voi_oiwer, see OIWER_LANGUAGES)
+        "hi": ["Monsoon", "vistaar", "vaani"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
     }
@@ -816,6 +816,8 @@ def score_results(
         "mcv": "MCV",
         "mls": "MLS",
         "Monsoon": "Monsoon",
+        "vistaar": "Vistaar",
+        "vaani": "Vaani",
         "aishell1": "AISHELL-1",
     }
     # Labels follow how this call scores (`language`), not the dataset. CER

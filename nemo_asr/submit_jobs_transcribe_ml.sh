@@ -21,6 +21,7 @@ for _cfg in "${_configs[@]}"; do
     case "${_dataset}" in
         fleurs) _profile=fleurs ;;
         monsoon) _path=VoiceArena/Monsoon_hi_test _config="-" _profile=monsoon_hi ;;
+        vistaar|vaani) _profile=monsoon_hi ;;  # Hindi transcripts with English words in Latin or Devanagari
         eslo-telephony) _path=BrunoHays/eslo-telephony-fr _config=chunked ;;  # French telephony calls: "chunked" config (chunks <= 30 s, scored per call)
         accueil-ubs) _path=BrunoHays/accueil-ubs-fr _config=chunked ;;
     esac
