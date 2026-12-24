@@ -19,8 +19,8 @@ MODEL_ID_05B=CohereLabs/cohere-transcribe-2.0-nano
 MODEL_REVISION_05B=f99c59783033a47d6258fc658ed64b6e5be9c2de
 MODEL_ID_2B=CohereLabs/cohere-transcribe-2.0
 MODEL_REVISION_2B=2562dea0dd1c526a942d5e5c2b53a2af53d8b401
-MODEL_ID_KIRINKI_GLOBAL=mgrev/Kirinki-Global
-MODEL_REVISION_KIRINKI_GLOBAL=37d587adcf20bcabd3dd06641b6ee4a8e4b43710
+MODEL_ID_KIRINKI_GLOBAL=FeanorLabs/Kirinki-Global
+MODEL_REVISION_KIRINKI_GLOBAL=a112f54a977b87a5651b0b7d1cfc163b463cbabc
 
 # Prompt language; `auto` lets the model detect it. References are always
 # normalized with the dataset's language (fourth field of the dataset entries below).
