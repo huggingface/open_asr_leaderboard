@@ -214,7 +214,7 @@ def prepare_inputs(args, audio_dir):
 
     dataset = data_utils.load_data(args)
     dataset = dataset.cast_column("audio", replace(dataset.features["audio"], decode=False))
-    chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     multilingual = getattr(args, "multilingual", False)
     audio_dir = Path(audio_dir).resolve()
@@ -252,7 +252,7 @@ def prepare_inputs(args, audio_dir):
     return samples
 
 
-def results_from_rows(rows, elapsed, dataset_path):
+def results_from_rows(rows, elapsed, dataset_path, config=None):
     """Distribute dataset wall time across rows for the upstream scorer to sum."""
     from normalizer import data_utils, voice_code_bench
 
@@ -268,7 +268,7 @@ def results_from_rows(rows, elapsed, dataset_path):
     if voice_code_bench.is_voice_code_bench(dataset_path):
         for key in voice_code_bench.MANIFEST_KEYS:
             results[key] = [row["metadata"][key] for row in rows]
-    elif data_utils.is_chunked_dataset(dataset_path):
+    elif data_utils.is_chunked_dataset(dataset_path, config):
         for key in data_utils.CHUNK_METADATA_KEYS:
             results[key] = [row["metadata"][key] for row in rows]
     return results
@@ -277,7 +277,7 @@ def results_from_rows(rows, elapsed, dataset_path):
 def write_results(args, all_results):
     from normalizer import data_utils, voice_code_bench
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     extra_fields = (
         {key: all_results[key] for key in voice_code_bench.MANIFEST_KEYS}
         if voice_code_bench.is_voice_code_bench(args.dataset_path)
@@ -311,6 +311,8 @@ def write_results(args, all_results):
 
 
 def evaluate(args, samples):
+    from normalizer import data_utils
+
     if not samples:
         raise ValueError("No evaluation samples")
     print(f"Evaluating {args.dataset_path} / {args.dataset} / {args.split}", flush=True)
@@ -319,7 +321,7 @@ def evaluate(args, samples):
         concurrency=args.concurrency, language=LANGUAGE_NAMES[args.language],
         max_tokens=args.max_new_tokens,
     ))
-    results = results_from_rows(rows, elapsed, args.dataset_path)
+    results = results_from_rows(rows, elapsed, args.dataset_path, data_utils.requested_config(args))
     manifest = Path(write_results(args, results)).resolve()
     print("Results saved at path:", manifest, flush=True)
     duration = sum(row["duration"] for row in rows)

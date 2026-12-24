@@ -343,7 +343,7 @@ def main(args):
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"], desc="Processing")
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
         else data_utils.CHUNK_METADATA_KEYS if is_chunked else []

@@ -33,7 +33,8 @@ def run_job(args, *, api=None, sleep=time.sleep):
         timeout=args.timeout, namespace=args.namespace or None,
         env=dict(item.split("=", 1) for item in args.env), secrets=secrets,
         volumes=[Volume(type="bucket", source=args.bucket, mount_path="/results")],
-        labels={"benchmark": "voice-code-bench", "stage": args.stage},
+        # An explicit name: the default, derived from the image and command, exceeds 100 characters for a digest-pinned image.
+        labels={"benchmark": "voice-code-bench", "stage": args.stage, "name": f"voice-code-bench-{args.stage}"},
     )
     print(f"{args.stage} job: {job.url}", flush=True)
     record = {"id": job.id, "url": job.url, "namespace": job.owner.name, "stage": args.stage}
