@@ -941,13 +941,18 @@ def score_results(
 
     all_dataset_ids = " ".join(results.keys())
 
-    def find_metric_in(model_key, col_label, col_map, metric="wer"):
+    def find_result_key(model_key, col_label, col_map):
+        """Choose one manifest per column, in alias order, for both WER and timing."""
         for ds_substr, (label, _group) in col_map.items():
             if label == col_label:
-                for result_key, result_val in results.items():
+                for result_key in results:
                     if model_key.rstrip() in result_key and ds_substr in result_key:
-                        return result_val[metric]
+                        return result_key
         return None
+
+    def find_metric_in(model_key, col_label, col_map, metric="wer"):
+        key = find_result_key(model_key, col_label, col_map)
+        return results[key][metric] if key is not None else None
 
     def find_wer_in(model_key, col_label, col_map):
         return find_metric_in(model_key, col_label, col_map, "wer")
@@ -1072,24 +1077,14 @@ def score_results(
                 )
             else:
                 if family_key in ("public", "longform") or (family_key or "").startswith("ml_"):
-                    family_audio = sum(
-                        results[rk]["audio_length"]
-                        for ds_substr, (ds_label, _) in col_map.items()
-                        if ds_label not in AVG_EXCLUDED_COLUMNS
-                        for rk in results
-                        if model_key.rstrip() in rk
-                        and ds_substr in rk
-                        and results[rk]["audio_length"] is not None
-                    )
-                    family_time = sum(
-                        results[rk]["inference_time"]
-                        for ds_substr, (ds_label, _) in col_map.items()
-                        if ds_label not in AVG_EXCLUDED_COLUMNS
-                        for rk in results
-                        if model_key.rstrip() in rk
-                        and ds_substr in rk
-                        and results[rk]["inference_time"] is not None
-                    )
+                    family_runs = [
+                        results[key]
+                        for label in csv_columns
+                        if label not in AVG_EXCLUDED_COLUMNS
+                        and (key := find_result_key(model_key, label, col_map)) is not None
+                    ]
+                    family_audio = sum(run["audio_length"] for run in family_runs if run["audio_length"] is not None)
+                    family_time = sum(run["inference_time"] for run in family_runs if run["inference_time"] is not None)
                     rtfx_val = (
                         round(family_audio / family_time, 2) if family_time else ""
                     )
@@ -1138,14 +1133,6 @@ def score_results(
     # Row labels of the Markdown summaries, where the CSV column reads badly.
     MARKDOWN_LABELS = {"earnings21": "Earnings21", "earnings22": "Earnings22"}
 
-    def matching_results(model_key, ds_substrs):
-        """Result keys of ``model_key`` for any of ``ds_substrs``, each once."""
-        return [
-            rk
-            for rk in results
-            if model_key.rstrip() in rk and any(s in rk for s in ds_substrs)
-        ]
-
     def pooled_rtfx(result_keys):
         """Total audio over total inference time; None unless every run is timed."""
         if not result_keys or any(results[rk]["rtfx"] is None for rk in result_keys):
@@ -1163,20 +1150,17 @@ def score_results(
         conversational), and earnings21 / earnings22 / CORAAL-average for long-form.
         RTFx is pooled (total audio over total time) over the same runs.
         """
-        substrs_of = defaultdict(list)
         group_of = {}
-        for ds_substr, (label, grp) in col_map.items():
-            substrs_of[label].append(ds_substr)
+        for label, grp in col_map.values():
             group_of.setdefault(label, grp)
 
         rows, used = [], {}
-        for label, substrs in substrs_of.items():
-            wer = find_wer_in(model_key, label, col_map)
-            if wer is None:
+        for label in group_of:
+            key = find_result_key(model_key, label, col_map)
+            if key is None:
                 continue
-            used[label] = matching_results(model_key, substrs)
-            rtfx = find_metric_in(model_key, label, col_map, "rtfx")
-            rows.append((label, wer, rtfx))
+            used[label] = key
+            rows.append((label, results[key]["wer"], results[key]["rtfx"]))
         if not rows:
             return [], []
 
@@ -1184,12 +1168,12 @@ def score_results(
             # Only the CORAAL macro-average is published, so the splits fold into one row.
             wer_vals = {label: wer for label, wer, _ in rows}
             coraal_avg, avg = longform_averages(wer_vals)
-            coraal_keys = [rk for lbl, rks in used.items() if lbl.startswith("coraal_") for rk in rks]
+            coraal_keys = [rk for lbl, rk in used.items() if lbl.startswith("coraal_")]
             rows = [r for r in rows if not r[0].startswith("coraal_")]
             if coraal_avg is not None:
                 rows.append(("CORAAL", coraal_avg, pooled_rtfx(coraal_keys)))
             rows = [(MARKDOWN_LABELS.get(lbl, lbl), wer, rtfx) for lbl, wer, rtfx in rows]
-            all_keys = [rk for rks in used.values() for rk in rks]
+            all_keys = list(used.values())
             return rows, [("Average", avg, pooled_rtfx(all_keys))]
 
         if family_key == "extra":
@@ -1201,7 +1185,7 @@ def score_results(
         if len(groups) > 1:
             for grp in groups:
                 members = [(lbl, wer) for lbl, wer, _ in rows if group_of[lbl] == grp]
-                keys = [rk for lbl, _ in members for rk in used[lbl]]
+                keys = [used[lbl] for lbl, _ in members]
                 averages.append(
                     (
                         f"Average {grp}",
@@ -1211,7 +1195,7 @@ def score_results(
                 )
         avg_rows = [r for r in rows if r[0] not in AVG_EXCLUDED_COLUMNS]
         if len(avg_rows) > 1:
-            all_keys = [rk for lbl, rks in used.items() if lbl not in AVG_EXCLUDED_COLUMNS for rk in rks]
+            all_keys = [rk for lbl, rk in used.items() if lbl not in AVG_EXCLUDED_COLUMNS]
             averages.append(
                 ("Average", sum(w for _, w, _ in avg_rows) / len(avg_rows), pooled_rtfx(all_keys))
             )
