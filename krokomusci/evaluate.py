@@ -18,7 +18,10 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATASET_REPO = "hf-audio/open-asr-leaderboard"
-DEFAULT_PUBLIC = {"ami", "gigaspeech", "voxpopuli", "earnings22", "spgispeech", "urgent2024_noisy", "monsoon"}
+DEFAULT_PUBLIC = {
+    "ami_cleaned", "gigaspeech_cleaned", "voxpopuli_cleaned_aa", "earnings22_cleaned_aa_chunked", "spgispeech", "urgent2024",
+    "monsoon_en_in",
+}
 ALL_PUBLIC = DEFAULT_PUBLIC | {"librispeech_clean", "librispeech_other", "urgent2024_clean"}
 VOICE_CODE_BENCH = "voice_code_bench"
 VOICE_CODE_REPO = "besimple-ai/voice-code-bench"
@@ -114,7 +117,7 @@ def reference_public_ids(suite):
         if selected.get(row["id"]) == row and pins[row["repo"]] == reference_pins[row["repo"]]
     }
     if pins.get(EARNINGS22_PARENT) != reference_pins.get(EARNINGS22_PARENT):
-        matching.discard("earnings22")
+        matching.discard("earnings22_cleaned_aa_chunked")
     return matching
 
 

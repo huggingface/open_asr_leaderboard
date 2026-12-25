@@ -9,15 +9,14 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 
 set -euo pipefail
 
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-moss-transcribe-diarize}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-moss-transcribe-diarize:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-moss-transcribe-diarize); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
-ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="${MODEL_ID:-OpenMOSS-Team/MOSS-Transcribe-Diarize}"
 MODEL_REVISION="${MODEL_REVISION:-e5118b411bf5a77d7a90c4941066bec93c967312}"
+
+SUPPORTED_LANGUAGES="de es fr it nl pt zh"
 MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-2048}"
 BATCH_MAX_NEW_TOKENS="${BATCH_MAX_NEW_TOKENS:-512}"
 MAX_EVAL_SAMPLES="${MAX_EVAL_SAMPLES:--1}"
@@ -25,28 +24,8 @@ WARMUP_STEPS="${WARMUP_STEPS:-1}"
 BATCH_SIZE="${BATCH_SIZE:-256}"
 JOB_TIMEOUT="${JOB_TIMEOUT:-8h}"
 
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs nl"
-    "fleurs zh"
-    "aishell1 zh"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mcv nl"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-    "mls nl"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+use_default_multilingual_datasets
 
 # Optional smoke-test override: DATASETS="fleurs:pt mcv:de" bash ...
 if [[ -n "${DATASETS:-}" ]]; then
@@ -56,10 +35,6 @@ if [[ -n "${DATASETS:-}" ]]; then
     done
 fi
 
-# Optional: restrict this run to specific datasets and/or languages, matched
-# against the first and second field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_LANGUAGES="nl" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="nl de" bash <this script>
 filter_only_datasets_languages || exit 1
 
 if [[ -z "${HF_TOKEN:-}" ]]; then
@@ -72,7 +47,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 MODEL_FOLDER="${MODEL_ID//\//-}"
 
 # Use the local scripts while iterating; set USE_LOCAL_SCRIPT=0 to use the
-# versions committed to the evaluator Space.
+# versions baked into the image.
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py run_eval_ml.py) || exit 1
 
 # Keep scoring identical to the local repository while iterating.
@@ -100,6 +75,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
     echo "Submitting model=${MODEL_ID} config=${config_name} batch_size=${BATCH_SIZE}"
 
     (
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${dataset_path}") || exit 1
         hf jobs run \
             --flavor "${FLAVOR}" \
             --timeout "${JOB_TIMEOUT}" \
@@ -107,7 +83,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
             --env HF_AUDIO_DECODER_BACKEND=soundfile \
             "${NAMESPACE_ARGS[@]}" \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 set -euo pipefail
                 ${LOCAL_NORMALIZER_INJECT}
@@ -115,7 +91,7 @@ for config in "${DATASET_CONFIGS[@]}"; do
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id='${MODEL_ID}' \
                     --model_revision='${MODEL_REVISION}' \
-                    --dataset='${dataset_path}' \
+                    --dataset='${dataset_path}' ${DATASET_REVISION_ARG} \
                     --config_name='${config_name}' \
                     --language='${language}' \
                     --split='test' \

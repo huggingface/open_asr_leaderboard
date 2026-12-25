@@ -15,6 +15,7 @@ fi
 MODEL_CONFIGS=(
     # "Sonaflow/bessel-consensus3-r1 10"
     # "fonada/kapture-v3             16"
+    # "omi-health/omi-medical-2 4"
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
     # "assembly/universal-3-5-pro    4"
@@ -58,26 +59,17 @@ MODEL_CONFIGS=(
     # "gabsy/gabsy-ear               8"
     # "oruk/oruk-flagship            1"
 )
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 
-# ── Datasets: "name:split[:dataset_path]" ────────────────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-EVAL_DATASETS=(
-    "ami_cleaned:test"
-    "earnings22_cleaned_aa_chunked:test:ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "gigaspeech_cleaned:test"
-    "spgispeech:test"
-    "urgent2024:test"
-    "voxpopuli_cleaned_aa:test"
-    "monsoon_en_in:test:VoiceArena/Monsoon_en_IN_test"
-    # Scored in two stages: WER with the other datasets, then CTEM by an HF job (see vcb_grade below).
-    "voice_code_bench:test:besimple-ai/voice-code-bench"
-)
+# ── Datasets: "name:split[:dataset_path]", from the shared English short-form list ──
+# voice_code_bench is scored in two stages: WER with the other datasets, then CTEM by an HF job (see vcb_grade below).
+EVAL_DATASETS=()
+for cfg in "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}"; do
+    read -r _DS _SP _DP <<< "$cfg"
+    EVAL_DATASETS+=("${_DS}:${_SP}${_DP:+:${_DP}}")
+done
 
 # Override EVAL_DATASETS or MODEL_CONFIGS from the environment for quick runs, e.g.:
-#   DATASETS="urgent2024:test urgent2024_clean:test" MODEL="modulate/velma-2-stt-batch 25" bash run_api.sh
+#   DATASETS="urgent2024:test spgispeech:test" MODEL="modulate/velma-2-stt-batch 25" bash run_api.sh
 if [[ -n "${DATASETS:-}" ]]; then
     read -ra EVAL_DATASETS <<< "$DATASETS"
 fi
@@ -151,7 +143,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
         docker run --rm \
             --user "$(id -u):$(id -g)" \
-            -e HF_TOKEN="${HF_TOKEN:-}" \
+            -e HF_TOKEN \
             -e BESSEL_API_KEY="${BESSEL_API_KEY:-}" \
             -e BESSEL_API_URL="${BESSEL_API_URL:-}" \
             -e SOPHEA_API_KEY="${SOPHEA_API_KEY:-}" -e SOPHEA_API_URL="${SOPHEA_API_URL:-}" \
@@ -167,6 +159,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
             -e META_STREAMING_PACE="${META_STREAMING_PACE:-}" \
             -e MISTRAL_API_KEY="${MISTRAL_API_KEY:-}" -e MISTRAL_API_URL="${MISTRAL_API_URL:-}" \
+            -e OMI_API_KEY \
             -e OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \

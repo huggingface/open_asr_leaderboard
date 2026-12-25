@@ -40,7 +40,7 @@ def main(args):
     prompt_text = PROMPTS[args.prompt_style]
     print(f"Prompt style: {args.prompt_style}, prompt: {prompt_text!r}")
 
-    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the Space's
+    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the image's
     # Dockerfile), registered through the `vllm.general_plugins` entry point.
     llm = LLM(
         model=args.model_id,
