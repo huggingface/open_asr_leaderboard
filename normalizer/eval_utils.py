@@ -2,10 +2,10 @@ import glob
 import hashlib
 import json
 import os
+import sys
 from collections import defaultdict
-from difflib import SequenceMatcher
-
 from concurrent.futures import ProcessPoolExecutor
+from difflib import SequenceMatcher
 
 import regex
 from kaldialign import edit_distance
@@ -404,9 +404,12 @@ def score_manifests(
 
     Each score is {"wer", "ins", "del", "sub", "audio_length", "inference_time", "rtfx"};
     the last three are None when the manifest has no timing information. The
-    manifests share one process pool (see align_manifests).
+    manifests share one process pool (see align_manifests). Raises ValueError
+    if any manifest has no samples.
     """
     manifests = [merge_chunked_manifest(m) for m in manifests]
+    if any(not manifest for manifest in manifests):
+        raise ValueError("Cannot score an empty manifest")
     if language in OIWER_LANGUAGES:
         # Lattice-based, orthography-aware scoring (voi_oiwer). The package
         # applies its own indicnlp-based normalization internally.
@@ -421,8 +424,7 @@ def score_manifests(
     for manifest, (wer, total_ins, total_del, total_sub) in zip(manifests, counts):
         time = [datum["time"] for datum in manifest]
         duration = [datum["duration"] for datum in manifest]
-        # An empty manifest (e.g. every request failed) has no timing information either.
-        if time and all(time) and all(duration):
+        if all(time) and all(duration):
             audio_length = sum(duration)
             inference_time = sum(time)
             rtfx = round(audio_length / inference_time, 4)
@@ -561,6 +563,9 @@ def score_results(
 ):
     """
     Scores all result files in a directory and returns a composite score over all evaluated datasets.
+
+    Skips empty files with a warning before reading cached scores. Raises
+    ValueError if no non-empty manifests match the requested model and families.
 
     Args:
         directory: Path to the result directory, containing one or more jsonl files.
@@ -864,6 +869,17 @@ def score_results(
             raise ValueError(
                 f"No result files found in {directory} matching families {families}"
             )
+
+    # An empty manifest (e.g. every request failed) may already have a cached 0% WER.
+    nonempty = []
+    for fp in result_files:
+        if os.path.getsize(fp):
+            nonempty.append(fp)
+        else:
+            print(f"WARNING: skipping empty manifest: {fp}", file=sys.stderr)
+    if not nonempty:
+        raise ValueError(f"No non-empty result files found in {directory}")
+    result_files = nonempty
 
     # Compute WER results per dataset, and RTFx over all datasets
     results = {}
