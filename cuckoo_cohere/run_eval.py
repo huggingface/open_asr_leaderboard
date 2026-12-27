@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Official Hugging Face Open ASR Leaderboard evaluation runner for Cohere Transcribe 2.0 Cuckoo
-powered by the closed-binary Cuckoo Runtime v0.1.0 SDK (`libsph_shared.so` + `cuckoo_engine.py`).
+powered by the closed-binary Cuckoo Runtime v0.2.3 SDK (`libsph_shared.so` + `cuckoo_engine.py`, C11 ABI v1.7).
 
 Supports both 2.15B flagship and 456M Nano data-free 4-bit standalone `.sph` containers with
 packed variable-length multi-clip GPU batching (`sph_runtime_asr_transcribe_batch_v14`).
@@ -56,12 +56,12 @@ STANDALONE_DATASET_REPOS = {
 MODEL_REGISTRY: dict[str, dict[str, object]] = {
     "Nondual-Observer/Cohere-Transcribe-2.0-DOT-Cuckoo": {
         "sph_filename": "cohere_transcribe_2_cuckoo.sph",
-        "default_revision": "09675512af4a81fa956a97d6127779d9f2f83c06",
+        "default_revision": "94bfc469a42668f734afe0b5b45e8ff9ac099ba6",
         "params": 2_147_302_327,
     },
     "Nondual-Observer/Cohere-Transcribe-2.0-Nano-DOT-Cuckoo": {
         "sph_filename": "cohere_transcribe_2_nano_cuckoo.sph",
-        "default_revision": "5359d0695316fecc636cd0fe873af50d98f4d30b",
+        "default_revision": "46cb2aa76ff10ed5855edb83d6305530ea2ca8fa",
         "params": 456_289_280,
     },
 }
@@ -302,6 +302,12 @@ def main(args: argparse.Namespace) -> None:
 
     compute_mode = "strict_fp32" if args.strict_gemv else "turbo"
     lib_path = os.environ.get("CUCKOO_LIB_PATH") or None
+    if not lib_path:
+        for cand_name in ("libsph_shared.so", "libsph_shared.dylib"):
+            cand = _SDK_DIR / "lib" / cand_name
+            if cand.is_file():
+                lib_path = str(cand)
+                break
 
     transcript_mode = args.mode
     lang = args.language or "auto"
@@ -482,7 +488,7 @@ def main(args: argparse.Namespace) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Open ASR Leaderboard evaluator for Cohere Transcribe 2.0 Cuckoo (Cuckoo Runtime v0.1.0 SDK)"
+        description="Open ASR Leaderboard evaluator for Cohere Transcribe 2.0 Cuckoo (Cuckoo Runtime v0.2.3 SDK)"
     )
     parser.add_argument("--model_id", type=str, default="Nondual-Observer/Cohere-Transcribe-2.0-DOT-Cuckoo")
     parser.add_argument("--revision", type=str, default=None)
@@ -511,7 +517,7 @@ if __name__ == "__main__":
     parser.add_argument("--max_new_tokens", type=int, default=512)
     parser.add_argument("--warmup_steps", type=int, default=3)
     parser.add_argument("--warmup_batch_size", type=int, default=16)
-    parser.add_argument("--language", type=str, default="auto")
+    parser.add_argument("--language", type=str, default="en")
     parser.add_argument("--dataset_language", type=str, default="en")
     parser.add_argument("--mode", type=str, default="verbatim", choices=["verbatim", "clean"])
     parser.add_argument("--no_pnc", action="store_true")

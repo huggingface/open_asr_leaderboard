@@ -28,6 +28,7 @@ HYPHENATED_ORGS = frozenset(
         "AutoArk-AI",
         "Metric-AI",
         "Musci-research",
+        "Nondual-Observer",
         "OpenLLM-France",
         "OpenMOSS-Team",
         "abr-ai",

@@ -1,15 +1,21 @@
 #!/bin/bash
-# Local script to submit HF Jobs for Cohere Transcribe 2.0 Cuckoo (2.15B & Nano 456M, Cuckoo Runtime v0.1.0 SDK)
-# Open ASR Leaderboard evaluation.
+# Local script to submit HF Jobs for Cohere Transcribe 2.0 Cuckoo (2.15B & Nano 456M, Cuckoo Runtime v0.2.3 CUDA 13.0 SDK)
+# Open ASR Leaderboard evaluation (English short-form + VoiceCodeBench).
+# Usage: RESULTS_BUCKET="<bucket>" HF_TOKEN=hf_... bash cuckoo_cohere/submit_jobs.sh
+# Subset test: ONLY_MODELS="Cohere-Transcribe-2.0-DOT-Cuckoo" ONLY_DATASETS="voxpopuli_cleaned_aa" bash cuckoo_cohere/submit_jobs.sh
 set -uo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-cuckoo-cohere}"
+# Reuse the existing lightweight hf-audio Cuckoo container (Ubuntu 24.04 + ASR eval Python deps, zero PyTorch)
+# and fetch the SHA-256-verified prebuilt Cuckoo Runtime v0.2.3 CUDA 13.0 static SDK (~33 MB) at job startup.
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-cuckoo:20261222}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
+
+CUCKOO_SDK_URL="${CUCKOO_SDK_URL:-https://github.com/Nondual-Observer/cuckoo-runtime/releases/download/v0.2.3/cuckoo-engine-bin-linux-x86_64-cuda.tar.gz}"
+CUCKOO_SDK_SHA256="${CUCKOO_SDK_SHA256:-2220fb050e466f4ebfc1214799458daa9bd6b4a80b94d1af9d469e744f17c416}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -17,27 +23,19 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-SHORT_CALL_SIZE="${SHORT_CALL_SIZE:-8192}"
-VCB_CALL_SIZE="${VCB_CALL_SIZE:-64}"
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-8192}"
+BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-64}"
 ENC_BATCH_SIZE="${ENC_BATCH_SIZE:-256}"
 DEC_BATCH_SIZE="${DEC_BATCH_SIZE:-1024}"
+MODEL_LANGUAGE="${MODEL_LANGUAGE:-en}"
 
 MODEL_CONFIGS=(
-    "Nondual-Observer/Cohere-Transcribe-2.0-DOT-Cuckoo 09675512af4a81fa956a97d6127779d9f2f83c06"
-    "Nondual-Observer/Cohere-Transcribe-2.0-Nano-DOT-Cuckoo 5359d0695316fecc636cd0fe873af50d98f4d30b"
+    "Nondual-Observer/Cohere-Transcribe-2.0-DOT-Cuckoo 94bfc469a42668f734afe0b5b45e8ff9ac099ba6"
+    "Nondual-Observer/Cohere-Transcribe-2.0-Nano-DOT-Cuckoo 46cb2aa76ff10ed5855edb83d6305530ea2ca8fa"
 )
 
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 vcb_init
 
@@ -57,14 +55,14 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "================================================================================"
-    echo "  Evaluating: ${MODEL_ID} @ ${REVISION} (cuckoo-runtime v0.1.0 batched: enc=${ENC_BATCH_SIZE}, dec=${DEC_BATCH_SIZE})"
+    echo "  Evaluating: ${MODEL_ID} @ ${REVISION} (Cuckoo Runtime v0.2.3 CUDA: lang=${MODEL_LANGUAGE}, enc=${ENC_BATCH_SIZE}, dec=${DEC_BATCH_SIZE})"
     echo "================================================================================"
 
     JOB_PIDS=()
     JOB_NAMES=()
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r DATASET SPLIT DATASET_PATH <<< "$cfg"
+        read -r DATASET SPLIT EFFECTIVE_BATCH_SIZE DATASET_PATH <<< "$cfg"
         if [[ -n "${DATASET_PATH:-}" ]]; then
             DATASET_CONFIG=""
         else
@@ -72,15 +70,13 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             DATASET_CONFIG="$DATASET"
         fi
         vcb_dataset_config
-        CALL_SIZE="$SHORT_CALL_SIZE"
+        DATASET_REVISION_ARG=$(dataset_revision_arg "$DATASET_PATH") || exit 1
+        CALL_SIZE="$EFFECTIVE_BATCH_SIZE"
         MODE="verbatim"
-        if [[ "$DATASET" == "voice_code_bench" ]]; then
-            CALL_SIZE="$VCB_CALL_SIZE"
-        fi
         if [[ "$DATASET" == "spgispeech" ]]; then
             MODE="clean"
         fi
-        echo "Submitting job: model=${MODEL_ID} dataset=${DATASET} split=${SPLIT} mode=${MODE} call_size=${CALL_SIZE}"
+        echo "Submitting job: model=${MODEL_ID} dataset=${DATASET} split=${SPLIT} lang=${MODEL_LANGUAGE} mode=${MODE} call_size=${CALL_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -89,26 +85,38 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 set -euo pipefail
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
-                PYTHONPATH=/app:/opt/cuckoo/python python run_eval.py \
+                if [[ ! -f /opt/cuckoo/lib/libsph_shared.so ]]; then
+                    mkdir -p /opt/cuckoo && \
+                    curl -fsSL '${CUCKOO_SDK_URL}' -o /tmp/cuckoo-sdk.tar.gz && \
+                    echo '${CUCKOO_SDK_SHA256}  /tmp/cuckoo-sdk.tar.gz' | sha256sum -c - && \
+                    tar -xzf /tmp/cuckoo-sdk.tar.gz --strip-components=1 -C /opt/cuckoo && \
+                    rm -f /tmp/cuckoo-sdk.tar.gz && \
+                    python3 -B -O /opt/cuckoo/python/cuckoo_engine.py --verify-abi-headers /opt/cuckoo/include/sph/sph_format.h;
+                fi
+                CUCKOO_SDK_DIR=/opt/cuckoo \
+                CUCKOO_LIB_PATH=/opt/cuckoo/lib/libsph_shared.so \
+                PYTHONPATH=/app:/opt/cuckoo/python \
+                python run_eval.py \
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
                     --backend=cuda \
                     --dataset_path=${DATASET_PATH} \
+                    ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
                     --device=0 \
                     --call_size=${CALL_SIZE} \
                     --enc_batch_size=${ENC_BATCH_SIZE} \
                     --dec_batch_size=${DEC_BATCH_SIZE} \
-                    --language=auto \
+                    --language=${MODEL_LANGUAGE} \
                     --dataset_language=en \
                     --mode=${MODE} \
                     --max_new_tokens=512 \
