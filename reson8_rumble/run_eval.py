@@ -31,6 +31,7 @@ LANGUAGE_NAMES = {
     "nl": "Dutch",
     "pl": "Polish",
     "pt": "Portuguese",
+    "tr": "Turkish",
     "vi": "Vietnamese",
     "zh": "Chinese",
 }

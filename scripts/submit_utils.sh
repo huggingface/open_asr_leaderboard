@@ -250,6 +250,7 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "fleurs ko"
     "fleurs ne"
     "fleurs pl"
+    "fleurs tr"
     "mcv de"
     "mcv es"
     "mcv fr"

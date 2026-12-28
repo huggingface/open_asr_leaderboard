@@ -31,7 +31,7 @@ MODEL_CONFIGS=(
     "facebook/seamless-m4t-v2-large 16"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt vi"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tr vi"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets

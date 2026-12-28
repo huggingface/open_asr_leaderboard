@@ -18,6 +18,7 @@ class MicrosoftAzureProvider(APIProvider):
     LOCALE_DICT = {
         "en": "en-US",
         "pl": "pl-PL",
+        "tr": "tr-TR",
         "es": "es-ES",
         "fr": "fr-FR",
         "de": "de-DE",

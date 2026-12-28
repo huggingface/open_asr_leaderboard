@@ -11,7 +11,7 @@ IMAGE=vllm/vllm-openai:v0.30.0@sha256:8a69ffad015f138d7170c4ddc429e230a3bc1c1719
 MODEL_ID=Reson8/Rumble-2-Flash
 MODEL_FOLDER="${MODEL_ID//\//-}"
 
-SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt tr vi zh"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 ORG_NAME="${ORG_NAME:-}"
 : "${HF_TOKEN:?Set HF_TOKEN to a token with model/dataset, Jobs and results-bucket access}"

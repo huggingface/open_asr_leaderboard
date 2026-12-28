@@ -36,7 +36,7 @@ CHUNK_LENGTH=30       # engine input window, seconds
 BATCH_SIZE=256        # largest batch of the H200 engines
 MODEL_CONFIGS=("${MODEL_ID} ${BATCH_SIZE}")
 
-SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt tr vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets

@@ -31,6 +31,7 @@ MODEL_LANGUAGE_CODES = {
     "ko": "kor",
     "ne": "npi",
     "pl": "pol",
+    "tr": "tur",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -59,6 +60,7 @@ def remove_brackets(text):
 GEMMA4_LANGUAGE_NAMES = {
     "ne": "Nepali",
     "pl": "Polish",
+    "tr": "Turkish",
     "de": "German",
     "en": "English",
     "es": "Spanish",

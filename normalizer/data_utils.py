@@ -22,6 +22,7 @@ from .eval_utils import (
     write_manifest,
 )
 from .polish_normalizer import polish_prenormalize
+from .turkish_normalizer import turkish_prenormalize
 
 
 def is_target_text_in_range(ref):
@@ -144,6 +145,7 @@ def french_written_forms(text):
 # the filler removal.
 LANGUAGE_PRENORMALIZERS = {
     "pl": polish_prenormalize,
+    "tr": turkish_prenormalize,
 }
 
 

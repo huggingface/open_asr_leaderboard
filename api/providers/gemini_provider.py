@@ -13,6 +13,7 @@ LANGUAGE_CODES = {
     "en": "en-US",
     "ne": "ne-NP",
     "pl": "pl-PL",
+    "tr": "tr-TR",
     "de": "de-DE",
     "fr": "fr-FR",
     "it": "it-IT",

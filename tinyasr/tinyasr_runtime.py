@@ -27,6 +27,7 @@ SAMPLING_RATE = 16_000
 LANGUAGE_PACKS = {
     "ko": "ko",
     "pl": "pl-cs-sk",
+    "tr": "tr-az",
     "en": "en-es-it-pt",
     "es": "en-es-it-pt",
     "it": "en-es-it-pt",

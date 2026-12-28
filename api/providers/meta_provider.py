@@ -24,6 +24,7 @@ LANGUAGE_CODE_TO_NAME = {
     "de": "German",
     "en": "English",
     "pl": "Polish",
+    "tr": "Turkish",
     "es": "Spanish",
     "fr": "French",
     "hi": "Hindi",
