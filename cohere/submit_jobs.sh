@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Submit HF Jobs: one job per model evaluates every selected dataset on one GPU, the
-# models in parallel. The image is the public Docker Space hf-audio/open-asr-leaderboard-cohere.
+# models in parallel. The image is the pinned container hf-audio/open-asr-leaderboard-cohere.
 # Usage: HF_TOKEN=hf_... bash cohere/submit_jobs.sh
 #        ONLY_DATASETS="ami_cleaned voice-code-bench" ... bash cohere/submit_jobs.sh
 
@@ -12,7 +12,7 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$SCRIPT_DIR/config.sh"
 
-: "${HF_TOKEN:?Set HF_TOKEN: it reads the Space and the models, and writes the results bucket.}"
+: "${HF_TOKEN:?Set HF_TOKEN: it reads the models and datasets, and writes the results bucket.}"
 # The bucket must be writable with HF_TOKEN; use hf-audio/asr_leaderboard_multilingual for SUITES=multilingual.
 RESULTS_BUCKET=${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}
 FLAVOR=${FLAVOR:-h200}
@@ -23,7 +23,7 @@ SUITES=${SUITES:-public}
 export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 select_datasets
 
-# USE_LOCAL_SCRIPT=0 / USE_LOCAL_NORMALIZER=0 use the Space's copies instead.
+# USE_LOCAL_SCRIPT=0 / USE_LOCAL_NORMALIZER=0 use the image's copies instead.
 LOCAL_SCRIPT_INJECT=$(local_script_inject "$SCRIPT_DIR" run_eval.py)
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
@@ -58,7 +58,7 @@ job_command() {
     printf '%s\n' "$LOCAL_NORMALIZER_INJECT" "$LOCAL_SCRIPT_INJECT" true
     cat <<'JOB'
 if [[ $(cat /app/FAST_GPU_ASR_COMMIT) != "$FAST_GPU_ASR_COMMIT" ]]; then
-    echo "The Space has fast-gpu-asr $(cat /app/FAST_GPU_ASR_COMMIT), not $FAST_GPU_ASR_COMMIT." >&2
+    echo "The image has fast-gpu-asr $(cat /app/FAST_GPU_ASR_COMMIT), not $FAST_GPU_ASR_COMMIT." >&2
     exit 1
 fi
 export FAST_GPU_ASR_COMMIT LEADERBOARD_COMMIT
@@ -84,7 +84,7 @@ submit_job() {
         --secrets HF_TOKEN \
         "${NAMESPACE_ARGS[@]}" \
         --volume "hf://buckets/$RESULTS_BUCKET:/results" \
-        -- "hf.co/spaces/$SPACE" \
+        -- "$IMAGE" \
         bash -euo pipefail -c "$command" \
         > "$log" 2>&1
     then

@@ -8,9 +8,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-phonon2}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-phonon2:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-phonon2); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
@@ -18,36 +17,21 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner)
 
 # ── Models: "model_id batch_size" ────────────────────────────────────────────
 MODEL_CONFIGS=(
-    "FermionResearch/Phonon-2 64"
+    # "FermionResearch/Phonon-2 64"
 )
 
-# ── Datasets: "name split [dataset_path]" ─────────────────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+drop_datasets voice_code_bench  # this model's run_eval.py has no VoiceCodeBench handling
 filter_only_datasets || exit 1
 
 
@@ -79,10 +63,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

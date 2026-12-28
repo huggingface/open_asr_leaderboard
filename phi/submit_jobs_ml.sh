@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual Phi-4 multimodal ASR evaluation.
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 #        HF_TOKEN=hf_... ONLY_LANGUAGES="de" bash submit_jobs_ml.sh
 
@@ -10,9 +10,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-phi4}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-phi4:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-phi4); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 NUM_BEAMS=1
@@ -20,40 +19,25 @@ MAX_NEW_TOKENS=128
 USER_PROMPT="Transcribe the audio clip into text."
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_ml.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py) || exit 1
+
+# Set USE_LOCAL_NORMALIZER=1 (the default) to inject your local normalizer/ package into the
+# job, so the chunked-dataset support takes effect without rebuilding the image.
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id batch_size" ───────────────────────────────────────────
 MODEL_CONFIGS=(
     "microsoft/Phi-4-multimodal-instruct      64"
 )
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# German, French, Italian, Spanish, Portuguese, Chinese
 # (Dutch is omitted: not supported for audio inputs by Phi-4 multimodal.)
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs it"
-    "fleurs es"
-    "fleurs pt"
-    "fleurs zh"
-    "aishell1 zh"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mcv it"
-    "mls es"
-    "mls fr"
-    "mls it"
-    "mls pt"
-)
+SUPPORTED_LANGUAGES="de es fr it pt zh"
 
-# Optional: restrict this run to specific datasets and/or languages, matched
-# against the first and second field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_LANGUAGES="de" bash <this script>
-#   ONLY_DATASETS="fleurs mcv" ONLY_LANGUAGES="de es" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+use_default_multilingual_datasets
+
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
@@ -70,24 +54,36 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
         CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${DATASET_PATH}"
+        if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
+            if [[ "$DATASET" == "eslo-telephony" ]]; then
+                JOB_DATASET="${ESLO_TELEPHONY_DATASET_PATH}"
+            else
+                JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
+            fi
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        fi
         echo "Submitting job: model=${MODEL_ID} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
+                ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
-                    --dataset=${JOB_DATASET} \
+                    --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \
                     --split=test \

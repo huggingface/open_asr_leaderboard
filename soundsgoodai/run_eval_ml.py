@@ -20,7 +20,7 @@ from run_eval import SAMPLE_RATE, benchmark, export_bundle, inspect_audio
 
 from normalizer import data_utils
 
-LANGUAGES = ("de", "fr", "it", "es", "pt", "nl")
+LANGUAGES = ("de", "fr", "it", "es", "pt", "nl", "pl")
 
 
 def parse_args() -> Namespace:
@@ -43,6 +43,7 @@ def parse_args() -> Namespace:
         )
     )
 
+    parser.add_argument("--dataset-revision", default=None)
     parser.add_argument(
         "--model-id",
         type=str,
@@ -214,7 +215,7 @@ def parse_args() -> Namespace:
         parser.error(
             "Expected finite 0 < min_audio_seconds <= opt_audio_seconds <= max_audio_seconds."
         )
-    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path):
+    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         parser.error(
             "Do not truncate a chunked dataset: WER requires complete parent sessions."
         )
@@ -343,7 +344,7 @@ def main() -> None:
             )
 
         extra_fields = None
-        if data_utils.is_chunked_dataset(args.dataset_path):
+        if data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
             extra_fields = {key: results[key] for key in data_utils.CHUNK_METADATA_KEYS}
 
         manifest = Path(

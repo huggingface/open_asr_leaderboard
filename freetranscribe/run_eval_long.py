@@ -216,6 +216,12 @@ if __name__ == "__main__":
         '--dataset_path', type=str, default='hf-audio/open-asr-leaderboard', help='Dataset path. By default, it is `hf-audio/open-asr-leaderboard`'
     )
     parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
+    )
+    parser.add_argument(
         "--dataset",
         type=str,
         required=True,

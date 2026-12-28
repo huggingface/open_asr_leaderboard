@@ -447,7 +447,7 @@ def main(args):
         dataset = dataset.take(args.max_eval_samples)
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)  # raw text, every sample kept
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
 
     def _row(r):
         row = {

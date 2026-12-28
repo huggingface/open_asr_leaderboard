@@ -519,7 +519,7 @@ def process_batch(
     }
     if voice_code_bench.is_voice_code_bench(args.dataset_path):
         result.update({key: list(batch[key]) for key in voice_code_bench.MANIFEST_KEYS})
-    elif data_utils.is_chunked_dataset(args.dataset_path):
+    elif data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         result.update({key: list(batch[key]) for key in data_utils.CHUNK_METADATA_KEYS})
     return result
 
@@ -540,7 +540,7 @@ def write_outputs(
     evaluator: Audio8Evaluator,
     args: argparse.Namespace,
 ) -> tuple[Path, dict[str, Any]]:
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     output_root = args.output_root.resolve()
     manifest_model_id = args.manifest_model_id or args.model_id
@@ -656,7 +656,7 @@ def main() -> None:
     args = parse_args()
     if args.batch_size < 1:
         raise ValueError("--batch_size must be positive")
-    if data_utils.is_chunked_dataset(args.dataset_path) and parquet_paths(args):
+    if data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)) and parquet_paths(args):
         raise ValueError(
             "local Parquet input cannot be used with a chunked dataset: the local rows "
             "carry no chunk metadata to reassemble sessions with."
@@ -712,7 +712,7 @@ def main() -> None:
     }
     if voice_code_bench.is_voice_code_bench(args.dataset_path):
         all_results.update({key: [] for key in voice_code_bench.MANIFEST_KEYS})
-    elif data_utils.is_chunked_dataset(args.dataset_path):
+    elif data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         all_results.update({key: [] for key in data_utils.CHUNK_METADATA_KEYS})
     processed = 0
     for batch in source_batches(args):

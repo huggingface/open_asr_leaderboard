@@ -13,6 +13,7 @@ import itertools
 from tqdm import tqdm
 from dotenv import load_dotenv
 from normalizer import data_utils
+from normalizer.fleurs import reference_column
 from normalizer.eval_utils import CER_LANGUAGES, OIWER_LANGUAGES, normalize_compound_pairs, print_ml_cer, score_oiwer
 import concurrent.futures
 from providers import get_provider, PermanentError
@@ -110,7 +111,15 @@ def transcribe_dataset(
     max_samples=None,
     max_workers=4,
     prompt=None,
+    dataset_revision=None,
 ):
+    # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
+    # carries its parent's transcript, chunk predictions are joined per parent before scoring.
+    is_chunked = data_utils.is_chunked_dataset(dataset_path, config_name)
+    if is_chunked and use_url:
+        raise ValueError("Chunked datasets cannot be read with --use_url.")
+    metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+
     if use_url:
         audio_rows = fetch_audio_urls(dataset_path, config_name, split)
         if max_samples:
@@ -118,7 +127,12 @@ def transcribe_dataset(
         ds = audio_rows
     else:
         # config_name is None/"" for single-config repos (e.g. HF_Hindi_Private_Set)
-        ds = datasets.load_dataset(dataset_path, config_name or None, split=split, streaming=False)
+        if is_chunked:
+            ds = data_utils.load_chunked_data(
+                argparse.Namespace(dataset_path=dataset_path, split=split, dataset_revision=dataset_revision), config_name
+            )
+        else:
+            ds = datasets.load_dataset(dataset_path, config_name or None, split=split, streaming=False, revision=dataset_revision)
         ds = ds.cast_column("audio", Audio(sampling_rate=16000))
         if max_samples:
             ds = ds.select(range(min(max_samples, len(ds))))
@@ -128,6 +142,7 @@ def transcribe_dataset(
         "predictions": [],
         "audio_length_s": [],
         "transcription_time_s": [],
+        **{key: [] for key in metadata_keys},
     }
 
     print(f"Transcribing with model: {model_name}, language: {language}, config: {config_name}")
@@ -141,7 +156,7 @@ def transcribe_dataset(
         """
         if row.get("lattice") is not None:
             return json.dumps(row["lattice"], ensure_ascii=False)
-        return row.get("text", "").strip()
+        return row[reference_column(dataset_path, config_name)].strip()
 
     def process_sample(sample):
         if use_url:
@@ -186,7 +201,8 @@ def transcribe_dataset(
                     print(f"File {tmp_path} does not exist")
 
         transcription_time = time.time() - start
-        return reference, transcription, audio_duration, transcription_time
+        metadata = {key: sample[key] for key in metadata_keys}
+        return reference, transcription, audio_duration, transcription_time, metadata
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_to_sample = {
@@ -199,24 +215,22 @@ def transcribe_dataset(
         ):
             result = future.result()
             if result:
-                reference, transcription, audio_duration, transcription_time = result
+                reference, transcription, audio_duration, transcription_time, metadata = result
                 results["predictions"].append(transcription)
                 results["references"].append(reference)
                 results["audio_length_s"].append(audio_duration)
                 results["transcription_time_s"].append(transcription_time)
+                for key in metadata_keys:
+                    results[key].append(metadata[key])
 
     # Filter empty references (consistent with English pipeline's prepare_data)
+    keys = list(results)
     filtered = [
-        (ref, pred, dur, time_s)
-        for ref, pred, dur, time_s in zip(
-            results["references"], results["predictions"],
-            results["audio_length_s"], results["transcription_time_s"]
-        )
-        if data_utils.is_target_text_in_range(ref)
+        row for row in zip(*(results[key] for key in keys))
+        if data_utils.is_target_text_in_range(row[keys.index("references")])
     ]
     if filtered:
-        results["references"], results["predictions"], results["audio_length_s"], results["transcription_time_s"] = zip(*filtered)
-        results = {k: list(v) for k, v in results.items()}
+        results = {key: list(values) for key, values in zip(keys, zip(*filtered))}
 
     manifest_path = data_utils.write_manifest(
         results["references"],
@@ -227,9 +241,16 @@ def transcribe_dataset(
         split,
         audio_length=results["audio_length_s"],
         transcription_time=results["transcription_time_s"],
+        extra_fields={key: results[key] for key in metadata_keys},
     )
 
     print("Results saved at path:", manifest_path)
+
+    if is_chunked:
+        # Score whole calls: chunk predictions joined against the call transcript.
+        sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
+        results["references"] = [session["text"] for session in sessions]
+        results["predictions"] = [session["pred_text"] for session in sessions]
 
     if language in CER_LANGUAGES:
         print_ml_cer(results, language)
@@ -263,6 +284,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Multilingual API Transcription Script with Concurrency"
     )
+    parser.add_argument("--dataset_revision", default=None)
     parser.add_argument("--dataset_path", required=True)
     parser.add_argument(
         "--config_name",
@@ -296,6 +318,7 @@ if __name__ == "__main__":
 
     transcribe_dataset(
         dataset_path=args.dataset_path,
+        dataset_revision=args.dataset_revision,
         config_name=args.config_name,
         split=args.split,
         model_name=args.model_name,

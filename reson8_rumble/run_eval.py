@@ -21,15 +21,18 @@ DEFAULT_DATASET_PATH = "hf-audio/open-asr-leaderboard"
 VCB_MAX_NEW_TOKENS = 1024
 
 LANGUAGE_NAMES = {
-    # Note: it supports more languages
     "de": "German",
     "en": "English",
     "es": "Spanish",
     "fr": "French",
     "hi": "Hindi",
     "it": "Italian",
+    "ko": "Korean",
     "nl": "Dutch",
+    "pl": "Polish",
     "pt": "Portuguese",
+    "tr": "Turkish",
+    "vi": "Vietnamese",
     "zh": "Chinese",
 }
 
@@ -41,22 +44,23 @@ def parse_datasets(spec, default_path=DEFAULT_DATASET_PATH):
         if not line.strip():
             continue
         fields = shlex.split(line)
-        if not 2 <= len(fields) <= 5:
+        if not 2 <= len(fields) <= 6:
             raise ValueError(
-                f"Expected 'name split [dataset_path [config [language]]]': {line}"
+                f"Expected 'name split [dataset_path [config [language [revision]]]]': {line}"
             )
         name, split = fields[:2]
         path = fields[2] if len(fields) >= 3 else default_path
         config = fields[3] if len(fields) >= 4 else (name if len(fields) == 2 else None)
         config = None if config == "-" else config
-        language = fields[4] if len(fields) == 5 else "en"
+        language = fields[4] if len(fields) >= 5 else "en"
+        revision = fields[5] if len(fields) == 6 else None
         if language not in LANGUAGE_NAMES:
             raise ValueError(f"Unsupported language: {language}")
         identity = (path, config, split)
         if identity in seen:
             raise ValueError(f"Duplicate dataset selection: {line}")
         seen.add(identity)
-        selections.append((*identity, language))
+        selections.append((*identity, language, revision))
     if not selections:
         raise ValueError("Select at least one dataset")
     return selections
@@ -214,7 +218,7 @@ def prepare_inputs(args, audio_dir):
 
     dataset = data_utils.load_data(args)
     dataset = dataset.cast_column("audio", replace(dataset.features["audio"], decode=False))
-    chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     multilingual = getattr(args, "multilingual", False)
     audio_dir = Path(audio_dir).resolve()
@@ -252,7 +256,7 @@ def prepare_inputs(args, audio_dir):
     return samples
 
 
-def results_from_rows(rows, elapsed, dataset_path):
+def results_from_rows(rows, elapsed, dataset_path, config=None):
     """Distribute dataset wall time across rows for the upstream scorer to sum."""
     from normalizer import data_utils, voice_code_bench
 
@@ -268,7 +272,7 @@ def results_from_rows(rows, elapsed, dataset_path):
     if voice_code_bench.is_voice_code_bench(dataset_path):
         for key in voice_code_bench.MANIFEST_KEYS:
             results[key] = [row["metadata"][key] for row in rows]
-    elif data_utils.is_chunked_dataset(dataset_path):
+    elif data_utils.is_chunked_dataset(dataset_path, config):
         for key in data_utils.CHUNK_METADATA_KEYS:
             results[key] = [row["metadata"][key] for row in rows]
     return results
@@ -277,7 +281,7 @@ def results_from_rows(rows, elapsed, dataset_path):
 def write_results(args, all_results):
     from normalizer import data_utils, voice_code_bench
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     extra_fields = (
         {key: all_results[key] for key in voice_code_bench.MANIFEST_KEYS}
         if voice_code_bench.is_voice_code_bench(args.dataset_path)
@@ -311,6 +315,8 @@ def write_results(args, all_results):
 
 
 def evaluate(args, samples):
+    from normalizer import data_utils
+
     if not samples:
         raise ValueError("No evaluation samples")
     print(f"Evaluating {args.dataset_path} / {args.dataset} / {args.split}", flush=True)
@@ -319,7 +325,7 @@ def evaluate(args, samples):
         concurrency=args.concurrency, language=LANGUAGE_NAMES[args.language],
         max_tokens=args.max_new_tokens,
     ))
-    results = results_from_rows(rows, elapsed, args.dataset_path)
+    results = results_from_rows(rows, elapsed, args.dataset_path, data_utils.requested_config(args))
     manifest = Path(write_results(args, results)).resolve()
     print("Results saved at path:", manifest, flush=True)
     duration = sum(row["duration"] for row in rows)
@@ -340,9 +346,10 @@ def main(args):
 
     from normalizer import data_utils, voice_code_bench
 
-    for path, config, split, language in selections:
+    for path, config, split, language, revision in selections:
         selection = argparse.Namespace(**vars(args))
         selection.dataset_path, selection.dataset, selection.split = path, config, split
+        selection.dataset_revision = revision
         selection.language = language
         selection.multilingual = language != "en"
         selection.streaming = False
@@ -368,7 +375,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--datasets", required=True,
-        help="One 'name split [dataset_path [config [language]]]' entry; newline-separated for --download",
+        help="One 'name split [dataset_path [config [language [revision]]]]' entry; newline-separated for --download",
     )
     parser.add_argument("--download", action="store_true", help="Download to the shared cache and exit")
     parser.add_argument("--num_engines", type=int, default=4)

@@ -7,9 +7,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-granite-nar}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-granite-nar:20261222.1}"    # pinned container image (hf-audio/open-asr-leaderboard-granite-nar); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 REVISION="99a4df9007ac5682f9daa093fb7008ff606e9a5d"
@@ -18,11 +17,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_nar.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_nar.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models ────────────────────────────────────────────────────────────────────
@@ -30,26 +29,14 @@ MODEL_CONFIGS=(
     "ibm-granite/granite-speech-4.1-2b-nar"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
-# dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
-# An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
-# config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test 512"
-    "gigaspeech_cleaned test 512"
-    "voxpopuli_cleaned_aa test 256"
-    "earnings22_cleaned_aa_chunked test 256 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 512"
-    "urgent2024 test 512"
-    "urgent2024_clean test 512"
-    "monsoon_en_in test 512 VoiceArena/Monsoon_en_IN_test"
-    # Recordings of 35-123 s (the others are shorter than 30 s), passed whole to the model, so a smaller batch.
-    "voice_code_bench test 32 besimple-ai/voice-code-bench"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+DEFAULT_BATCH_SIZE="${DEFAULT_BATCH_SIZE:-512}"
+BATCH_SIZE_voxpopuli_cleaned_aa="${BATCH_SIZE_voxpopuli_cleaned_aa:-256}"
+BATCH_SIZE_earnings22_cleaned_aa_chunked="${BATCH_SIZE_earnings22_cleaned_aa_chunked:-256}"
+# Recordings of 35-123 s (the others are shorter than 30 s), passed whole to the model, so a smaller batch.
+BATCH_SIZE_voice_code_bench="${BATCH_SIZE_voice_code_bench:-32}"
+add_batch_sizes || exit 1
 filter_only_datasets || exit 1
 vcb_init
 
@@ -85,13 +72,13 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             --env PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True" \
             --env PYTORCH_ALLOC_CONF="expandable_segments:True" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

@@ -1,31 +1,36 @@
 #!/usr/bin/env bash
-# Sign in with `hf auth login` using an account with model and Space access.
-# Set RESULTS_BUCKET to an owner/bucket you can write to, and optionally ORG_NAME.
+# Local script to submit the HF Job for the Kroko-ASR-XL-EN-Offline evaluation: all English short-form splits of the
+# leaderboard, including VoiceCodeBench, in one job (the TensorRT engines are built once and shared).
+# Sign in with `hf auth login` using an account with model and dataset access.
 # Usage: bash kroko/submit_jobs.sh [--dry-run]
-#        bash kroko/submit_jobs.sh --voice-code-bench   (VoiceCodeBench only, graded with the shared helpers)
+#        ONLY_DATASETS="voice_code_bench" bash kroko/submit_jobs.sh   (selected datasets only)
+# At the end a separate GPU job grades VoiceCodeBench (see scripts/submit_utils.sh, voice_code_bench.md).
 set -euo pipefail
 
-VCB=0
 DRY_RUN=0
 for arg in "$@"; do
     case "$arg" in
         --dry-run) DRY_RUN=1 ;;
-        --voice-code-bench) VCB=1 ;;
-        *) echo 'Usage: bash kroko/submit_jobs.sh [--dry-run] [--voice-code-bench]' >&2; exit 2 ;;
+        *) echo 'Usage: bash kroko/submit_jobs.sh [--dry-run]' >&2; exit 2 ;;
     esac
 done
 
-SPACE="hf-audio/Kroko-ASR-XL-EN-Offline-Eval"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+source "${REPO_ROOT}/scripts/submit_utils.sh"
+
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/kroko-asr-xl-en-offline-eval:20261222}"    # pinned container image; override with IMAGE=...
 MODEL_ID="Banafo/Kroko-ASR-XL-EN-Offline"
 MODEL_REVISION="8c1fb9b89831c6cd9f63d0295f2ccb2be6da2964"
-if (( VCB )); then
-    RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-else
-    RESULTS_BUCKET="${RESULTS_BUCKET:-Banafo/kroko-asr-xl-en-offline-eval-results}"
-fi
-RUN_ID="kroko-openasr-$(date -u +%Y%m%dT%H%M%SZ)-$$-${RANDOM}"
+MODEL_FOLDER="${MODEL_ID//\//-}"
+RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
+JOB_TIMEOUT="${JOB_TIMEOUT:-3h}"
 
-options=(--flavor h200 --timeout 2h --name Kroko-ASR-XL-EN-Offline-OpenASR
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
+filter_only_datasets || exit 1
+vcb_init
+
+options=(--flavor h200 --timeout "$JOB_TIMEOUT" --name Kroko-ASR-XL-EN-Offline-OpenASR
     --env PYTHONUNBUFFERED=1 --env HF_HUB_DISABLE_TELEMETRY=1
     --secrets HF_TOKEN --volume "hf://buckets/${RESULTS_BUCKET}:/results")
 if [[ -n "${ORG_NAME:-}" ]]; then
@@ -35,37 +40,49 @@ if (( DRY_RUN )); then
     options+=(--dry-run)
 fi
 
-if (( VCB )); then
-    # VoiceCodeBench: run_eval.py in the Space writes the transcripts (clips longer than 30 s are chunked);
-    # the shared helpers then grade CTEM in a GPU job. Output goes to the model's folder of the results bucket.
-    source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
-    MODEL_FOLDER="${MODEL_ID//\//-}"
-    DATASET_CONFIGS=("voice_code_bench test besimple-ai/voice-code-bench")
-    vcb_init
-    hf jobs run "${options[@]}" -- "hf.co/spaces/${SPACE}" bash -euo pipefail -c "
-mkdir -p /tmp/work && cd /tmp/work
-python /app/run_eval.py --model-id ${MODEL_ID} --model-revision ${MODEL_REVISION} \\
+# One run_eval.py call per dataset, at the pinned dataset revision. Datasets in their own repository use the
+# repository's default config (empty), except VoiceCodeBench, which names its one config.
+RUNS=""
+for cfg in "${DATASET_CONFIGS[@]}"; do
+    read -r DATASET SPLIT DATASET_PATH <<< "$cfg"
+    if [[ -n "$DATASET_PATH" ]]; then
+        DATASET_CONFIG=""
+    else
+        DATASET_PATH="$DEFAULT_DATASET_PATH"
+        DATASET_CONFIG="$DATASET"
+    fi
+    vcb_dataset_config
+    RUNS+="python /app/run_eval.py --model-id ${MODEL_ID} --model-revision ${MODEL_REVISION} \\
     --report-name ${MODEL_ID} --model-family zipformer \\
     --decoder-type transducer_modified_beam_search --beam 6 --blank-penalty 0.0 \\
     --batch-size 256 --workers 3 --precision fp16 --device 0 --optimization-level 5 \\
     --min-audio-seconds 0.1 --opt-audio-seconds 10.0 --max-audio-seconds 40.0 --warmup-steps 5 \\
-    --engine-cache /app/engines --dataset-path besimple-ai/voice-code-bench --dataset default \\
-    --dataset-revision bef2824f83ef1c796f3e79731a3b0741708730df --split test --max-eval-samples -1
+    --engine-cache /app/engines --dataset-path ${DATASET_PATH} --dataset '${DATASET_CONFIG}' \\
+    --dataset-revision $(dataset_revision "$DATASET_PATH") --split ${SPLIT} --max-eval-samples -1
+"
+done
+
+echo "Submitting one job for ${#DATASET_CONFIGS[@]} datasets: ${MODEL_ID} @ ${MODEL_REVISION}"
+hf jobs run "${options[@]}" -- "$IMAGE" bash -euo pipefail -c "
+mkdir -p /tmp/work && cd /tmp/work
+${RUNS}
 mkdir -p /results/${MODEL_FOLDER}
 cp results/*.jsonl results/*.metadata.json /results/${MODEL_FOLDER}/
 "
-    (( DRY_RUN )) && exit 0
-    sleep 10  # allow time for the last results to be flushed to the bucket
-    vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
-    vcb_grade
-    exit 0
-fi
+(( DRY_RUN )) && exit 0
 
-# HF Jobs uses the latest build of this Space. The reference build used
-# revision d787a9ea470a22ab9a520efc42c4ea534060f204 and loads fast-gpu-asr/.
-hf jobs run "${options[@]}" -- "hf.co/spaces/${SPACE}" python /app/evaluate.py \
-    --model-id "$MODEL_ID" --model-revision "$MODEL_REVISION" \
-    --output-dir "/results/runs/${RUN_ID}" --mode full \
-    --batch-size 256 --workers 3 --beam 6 --precision fp16 \
-    --min-audio-seconds 0.1 --opt-audio-seconds 10.0 --max-audio-seconds 40.0 \
-    --warmup-steps 5
+sleep 10  # allow time for the last results to be flushed to the bucket
+mkdir -p "./results/${MODEL_FOLDER}"
+RUN_RESULTS=$(python "${FETCH_RUN_RESULTS}" \
+    --bucket "${RESULTS_BUCKET}" --model-folder "${MODEL_FOLDER}" \
+    --local-dir "./results/${MODEL_FOLDER}" --since "${RUN_START}" \
+    --expected "${#DATASET_CONFIGS[@]}")
+
+PYTHONPATH="${REPO_ROOT}" python -c "
+from normalizer.eval_utils import score_results
+score_results('${RUN_RESULTS}', '${MODEL_ID}')
+"
+
+# VoiceCodeBench CTEM, if it was evaluated: one grading job, then CTEM and WER are printed.
+vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
+vcb_grade

@@ -129,20 +129,26 @@ def encode_batch(encoder, wavs):
     return x * mask[:, :, None], encoder_lengths
 
 
-def load_model(model_id, device, torch_dtype, use_cache):
+# Shrutam-2 was reorganised on 2026-09-15 (HF-style safetensors + modeling_shrutam2.py, no model.pt),
+# which this script's custom loader does not support. Pin the last revision of the original layout.
+DEFAULT_REVISION = "48f9e3fc687bd974ff8b204ffa2289a97247f79e"
+
+
+def load_model(model_id, device, torch_dtype, use_cache, revision=DEFAULT_REVISION):
     """Download the Shrutam-2 code + weights and assemble the ASR model."""
     # The Hub repo's modules import each other by bare name (`from smear import
     # ...`), so the snapshot directory has to be importable.
     code_dir = snapshot_download(
         repo_id=model_id,
+        revision=revision,
         allow_patterns=["*.py", "*.yaml", "*.json", "*.txt"],
     )
     if code_dir not in sys.path:
         sys.path.insert(0, code_dir)
 
-    ckpt_path = hf_hub_download(repo_id=model_id, filename="model.pt")
-    encoder_path = hf_hub_download(repo_id=model_id, filename="encoder.pt")
-    llm_path = os.path.join(snapshot_download(repo_id=model_id, allow_patterns="llm/*"), "llm")
+    ckpt_path = hf_hub_download(repo_id=model_id, filename="model.pt", revision=revision)
+    encoder_path = hf_hub_download(repo_id=model_id, filename="encoder.pt", revision=revision)
+    llm_path = os.path.join(snapshot_download(repo_id=model_id, revision=revision, allow_patterns="llm/*"), "llm")
 
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -215,7 +221,7 @@ def main(args):
     torch_dtype = getattr(torch, args.dtype)
 
     model, tokenizer, encoder, model_config = load_model(
-        args.model_id, device, torch_dtype, use_cache=not args.disable_kv_cache
+        args.model_id, device, torch_dtype, use_cache=not args.disable_kv_cache, revision=args.revision
     )
     print(f"Model size: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B parameters")
 
@@ -282,6 +288,7 @@ def main(args):
             split=SPLIT_NAME,
             streaming=args.streaming,
             token=True,
+            revision=args.dataset_revision,
         )
         dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
         if args.max_eval_samples is not None and args.max_eval_samples > 0:
@@ -439,10 +446,22 @@ if __name__ == "__main__":
         help="Model identifier. Should be a Shrutam-style repo on the Hub.",
     )
     parser.add_argument(
+        "--revision",
+        type=str,
+        default=DEFAULT_REVISION,
+        help="Model repo revision (default: the last commit with the model.pt/encoder.pt layout).",
+    )
+    parser.add_argument(
         "--dataset",
         type=str,
         required=True,
         help="Dataset name. *E.g.* `'VoiceArena/Monsoon_hi_test'`",
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

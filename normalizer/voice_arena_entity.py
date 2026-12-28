@@ -381,7 +381,7 @@ def score_manifest(manifest, maps_folder):
         by_type[v["type"]].append(v)
     return {
         # Every sentence of the map read in every accent.
-        "complete_test_split": len(clips) == len(entities) * len(ACCENTS),
+        "complete_test_split": seen == {f"{sid}_{accent}" for sid in entities for accent in ACCENTS},
         **_summary(clips),
         "wer": wers[0],
         "by_accent": {

@@ -62,13 +62,23 @@ def main(args):
 
         return batch
 
-    dataset = load_dataset(
-        args.dataset,
-        CONFIG_NAME,
-        split=SPLIT_NAME,
-        streaming=args.streaming,
-        token=True,
-    )
+    # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
+    # carries its parent's transcript, chunk predictions are joined per parent before scoring.
+    is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
+    metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
+    if is_chunked:
+        dataset = data_utils.load_chunked_data(
+            argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
+        )
+    else:
+        dataset = load_dataset(
+            args.dataset,
+            CONFIG_NAME,
+            split=SPLIT_NAME,
+            streaming=args.streaming,
+            token=True,
+            revision=args.dataset_revision,
+        )
 
     # Resample to 16kHz
     dataset = dataset.cast_column("audio", Audio(sampling_rate=16000))
@@ -83,6 +93,7 @@ def main(args):
         "predictions": [],
         "references": [],
     }
+    all_results.update({key: [] for key in metadata_keys})
 
     result_iter = iter(dataset)
     for result in tqdm(result_iter, desc="Samples..."):
@@ -90,17 +101,13 @@ def main(args):
             all_results[key].append(result[key])
 
     # Filter empty references (consistent with English pipeline)
+    keys = list(all_results)
     filtered = [
-        (ref, pred, dur, time_s)
-        for ref, pred, dur, time_s in zip(
-            all_results["references"], all_results["predictions"],
-            all_results["audio_length_s"], all_results["transcription_time_s"]
-        )
-        if data_utils.is_target_text_in_range(ref)
+        row for row in zip(*(all_results[key] for key in keys))
+        if data_utils.is_target_text_in_range(row[keys.index("references")])
     ]
     if filtered:
-        all_results["references"], all_results["predictions"], all_results["audio_length_s"], all_results["transcription_time_s"] = zip(*filtered)
-        all_results = {k: list(v) for k, v in all_results.items()}
+        all_results = {key: list(values) for key, values in zip(keys, zip(*filtered))}
 
     # Write manifest results (WER and RTFX)
     manifest_path = data_utils.write_manifest(
@@ -112,8 +119,15 @@ def main(args):
         args.split,
         audio_length=all_results["audio_length_s"],
         transcription_time=all_results["transcription_time_s"],
+        extra_fields={key: all_results[key] for key in metadata_keys},
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
+
+    if is_chunked:
+        # Score whole calls: chunk predictions joined against the call transcript.
+        sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
+        all_results["references"] = [session["text"] for session in sessions]
+        all_results["predictions"] = [session["pred_text"] for session in sessions]
 
     norm_refs = [data_utils.ml_normalizer(r, lang=LANGUAGE) for r in all_results["references"]]
     norm_preds = [data_utils.ml_normalizer(p, lang=LANGUAGE) for p in all_results["predictions"]]
@@ -142,6 +156,12 @@ if __name__ == "__main__":
             "containing <corpus>/<lang>_test.parquet "
             "(e.g. '.../asr-leaderboard-datasets/data')."
         ),
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

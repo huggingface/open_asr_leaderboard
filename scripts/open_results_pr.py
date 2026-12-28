@@ -167,7 +167,6 @@ def build_targets(language=None):
                     "SPGISpeech WER",
                     "URGENT2024 WER",
                     "Voice Arena Monsoon WER",
-                    "Voice Arena Entity WER",
                     "Voxpopuli-AA-Cleaned WER",
                 ],
             },
@@ -395,7 +394,6 @@ def entity_accuracy(target, local_dir, model_id):
     """Entity Accuracy (strict and relaxed) of the model's Voice Arena Entity results, scored as in
     normalizer/voice_arena_entity.py; {} when the model has none."""
     from normalizer.eval_utils import read_manifest
-    from normalizer.voice_arena_entity import dataset_maps, score_manifest
 
     key = model_id.replace("/", "-")
     columns = {}
@@ -403,12 +401,15 @@ def entity_accuracy(target, local_dir, model_id):
         if f"/{key}/" not in path and f"MODEL_{key}_DATASET_" not in path:
             continue
         for dataset, label in target.entity.items():
-            if f"-{dataset}__" in os.path.basename(path):
-                report = score_manifest(read_manifest(path), dataset_maps(f"-{dataset}__"))
+            if path.endswith((f"-{dataset}__test.jsonl", f"_DATASET_{dataset}__test.jsonl")):
+                from normalizer.voice_arena_entity import dataset_maps, score_manifest
+
+                report = score_manifest(read_manifest(path), dataset_maps(dataset))
+                if not report["complete_test_split"]:
+                    raise ValueError(f"Incomplete Voice Arena Entity test split in {path}")
                 columns[label] = str(report["entity_accuracy"])
                 columns[f"{label} (relaxed)"] = str(report["entity_accuracy_relaxed"])
-                partial = "" if report["complete_test_split"] else " (PARTIAL: not every clip was scored)"
-                print(f"  [{dataset}] Entity Accuracy {columns[label]}, relaxed {columns[label + ' (relaxed)']}{partial}")
+                print(f"  [{dataset}] Entity Accuracy {columns[label]}, relaxed {columns[label + ' (relaxed)']}")
     return columns
 
 
@@ -419,6 +420,18 @@ def fetch_csv(repo_id, filename, hf_token):
         header = next(reader)
         rows = [r for r in reader if r]
     return header, rows
+
+
+def add_entity_columns(target, header, rows, values):
+    """Extend existing result sheets only when publishing a complete entity evaluation."""
+    for label in target.entity.values():
+        if label not in values:
+            continue
+        for column in (label.removesuffix(" Accuracy") + " WER", label, f"{label} (relaxed)"):
+            if column not in header:
+                header.append(column)
+        for row in rows:
+            row.extend([""] * (len(header) - len(row)))
 
 
 def upsert(header, rows, model_id, values, metadata, sort, overwrite=False):
@@ -563,6 +576,7 @@ def process(target, args, api, synced):
     )
     if license_defaulted:
         metadata["License"] = API_LICENSE
+    add_entity_columns(target, header, rows, values)
     unknown = [c for c in values if c not in header]
     if unknown:
         print(f"WARNING: dropping columns absent from the published header: {unknown}")

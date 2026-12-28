@@ -2,13 +2,14 @@ import glob
 import hashlib
 import json
 import os
+import sys
 from collections import defaultdict
-from difflib import SequenceMatcher
-
 from concurrent.futures import ProcessPoolExecutor
+from difflib import SequenceMatcher
 
 import regex
 from kaldialign import edit_distance
+from normalizer.fleurs import FLEURS_CONFIGS, manifest_key
 
 # Languages scored with voi_oiwer (Orthographically Informed WER over a
 # reference lattice) instead of plain WER. Maps language code → voi_oiwer
@@ -17,9 +18,10 @@ OIWER_LANGUAGES = {
     "hi": "hindi",
 }
 
-# Languages scored with CER instead of WER: they are written without spaces
-# between words, so every character of the normalized text is one token.
-CER_LANGUAGES = {"zh"}
+# Languages scored with CER instead of WER, so every character of the normalized
+# text is one token: Chinese is written without spaces between words, and Korean
+# word spacing varies between transcribers.
+CER_LANGUAGES = {"zh", "ko"}
 
 
 def score_oiwer(manifest: list, language_name: str):
@@ -417,9 +419,12 @@ def score_manifests(
 
     Each score is {"wer", "ins", "del", "sub", "audio_length", "inference_time", "rtfx"};
     the last three are None when the manifest has no timing information. The
-    manifests share one process pool (see align_manifests).
+    manifests share one process pool (see align_manifests). Raises ValueError
+    if any manifest has no samples.
     """
     manifests = [merge_chunked_manifest(m) for m in manifests]
+    if any(not manifest for manifest in manifests):
+        raise ValueError("Cannot score an empty manifest")
     if language in OIWER_LANGUAGES:
         # Lattice-based, orthography-aware scoring (voi_oiwer). The package
         # applies its own indicnlp-based normalization internally.
@@ -553,9 +558,10 @@ def markdown_table(header: list, rows: list, left_columns: int = 1) -> str:
     return "\n".join([line(cells[0]), align] + [line(r) for r in cells[1:]])
 
 
-# Columns that are reported but not averaged into the short-form "avg" or its pooled RTFx (VoiceCodeBench is not part
-# of the default average). The markdown summary labels the columns without the " WER" suffix, so both spellings are listed.
-AVG_EXCLUDED_COLUMNS = {"VoiceCodeBench WER", "VoiceCodeBench"}
+# Entity benchmarks are optional for WER and pooled RTFx. Markdown omits the WER suffix.
+AVG_EXCLUDED_COLUMNS = {
+    name + suffix for name in ("VoiceCodeBench", "Voice Arena Entity") for suffix in ("", " WER")
+}
 
 
 def score_results(
@@ -573,6 +579,9 @@ def score_results(
 ):
     """
     Scores all result files in a directory and returns a composite score over all evaluated datasets.
+
+    Skips empty files with a warning before reading cached scores. Raises
+    ValueError if no non-empty manifests match the requested model and families.
 
     Args:
         directory: Path to the result directory, containing one or more jsonl files.
@@ -775,7 +784,7 @@ def score_results(
                 # VoiceCodeBench: its WER is reported but not averaged (AVG_EXCLUDED_COLUMNS). Its entity metric, CTEM, is scored
                 # separately (voice_code_bench.md) and is never averaged with WERs.
                 "besimple-ai-voice-code-bench_default_test": ("VoiceCodeBench WER", None),
-                # Voice Arena Entity: its WER is part of the average. Its entity metrics are scored separately
+                # Voice Arena Entity: its WER is excluded from the default average. Its entity metrics are scored separately
                 # (normalizer/voice_arena_entity.py).
                 "Entity_ASR_Dataset__test": ("Voice Arena Entity WER", None),
             },
@@ -823,11 +832,23 @@ def score_results(
         "nl": ["fleurs", "mcv", "mls"],
         "hy": ["fleurs", "mcv"],
         "ur": ["fleurs"],
+        "ne": ["fleurs"],
+        "pl": ["fleurs", "mls"],
+        "tr": ["fleurs"],
         "vi": ["fleurs", "mcv"],
         # Hindi: VoiceArena/Monsoon_hi_test (scored with voi_oiwer, see OIWER_LANGUAGES)
         "hi": ["Monsoon"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
+        # Korean: FLEURS ko_kr (scored with CER)
+        "ko": ["fleurs"],
+    }
+    # Standalone single-config repos per language: (substring of the manifest name, label).
+    ML_STANDALONE_DATASETS = {
+        "fr": [
+            ("eslo-telephony-fr_chunked", "ESLO Telephony"),
+            ("accueil-ubs-fr_chunked", "Accueil UBS"),
+        ],
     }
     ML_DATASET_LABELS = {
         "fleurs": "FLEURS",
@@ -841,16 +862,19 @@ def score_results(
     metric_name = "CER" if language in CER_LANGUAGES else "WER"
     for lang, datasets in ML_LANG_DATASETS.items():
         col_map = {
-            f"{dataset}_{lang}_test": (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
+            manifest_key(dataset, lang): (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
             for dataset in datasets
         }
-        # Urdu uses google/fleurs config ur_pk rather than fleurs_ur.
-        if lang == "ur":
-            col_map = {"ur_pk_test": ("FLEURS WER", None)}
         header = "model,RTFx," + ",".join(
             f"{ML_DATASET_LABELS[dataset]} {metric_name}" for dataset in datasets
         )
-        presence = "_ur_pk_test" if lang == "ur" else f"_{lang}_test"
+        # French telephony (call-center) sets: the "chunked" config of the standalone repos
+        # BrunoHays/eslo-telephony-fr and BrunoHays/accueil-ubs-fr. Their results files do not
+        # follow the `<dataset>_<lang>_test` pattern, and they count in the French average.
+        for manifest_substr, label in ML_STANDALONE_DATASETS.get(lang, []):
+            col_map[manifest_substr] = (f"{label} {metric_name}", None)
+            header += f",{label} {metric_name}"
+        presence = None if lang in FLEURS_CONFIGS else f"_{lang}_test"
         FAMILY_CONFIGS.append((f"ml_{lang}", presence, header, col_map))
 
     # Restrict scoring to only the datasets relevant to the requested families.
@@ -864,8 +888,9 @@ def score_results(
             if family_key in families:
                 if presence_substr is not None:
                     allowed_substrs.append(presence_substr)
-                else:
-                    allowed_substrs.extend(col_map.keys())
+                # The family's own columns too: some do not contain the presence substring
+                # (the French telephony sets, see ML_STANDALONE_DATASETS).
+                allowed_substrs.extend(col_map.keys())
         result_files = [
             fp
             for fp in result_files
@@ -875,6 +900,17 @@ def score_results(
             raise ValueError(
                 f"No result files found in {directory} matching families {families}"
             )
+
+    # An empty manifest (e.g. every request failed) may already have a cached 0% WER.
+    nonempty = []
+    for fp in result_files:
+        if os.path.getsize(fp):
+            nonempty.append(fp)
+        else:
+            print(f"WARNING: skipping empty manifest: {fp}", file=sys.stderr)
+    if not nonempty:
+        raise ValueError(f"No non-empty result files found in {directory}")
+    result_files = nonempty
 
     # Compute WER results per dataset, and RTFx over all datasets
     results = {}
@@ -1301,7 +1337,7 @@ def score_results(
         if families is not None and family_key not in families:
             continue
         if family_key.startswith("ml_"):
-            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur"
+            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur", "ko"
         else:
             family_name = FAMILY_DISPLAY_NAMES.get(
                 family_key, family_key.capitalize()

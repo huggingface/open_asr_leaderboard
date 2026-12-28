@@ -104,7 +104,7 @@ def main(args):
     print(f"{workers} worker processes, one engine each, on CPU")
 
     def load_eval_dataset():
-        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming, token=True)
+        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming, token=True, revision=args.dataset_revision)
         dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
         if args.max_eval_samples is not None and args.max_eval_samples > 0:
             if args.streaming:
@@ -190,6 +190,7 @@ if __name__ == "__main__":
     parser.add_argument("--model_id", type=str, default="udgamlabs/Shruti", help="One of MODELS.")
     parser.add_argument("--revision", type=str, default="11f26f7ccdc0324d623937601fe497efceca6e6e", help="Model repo revision (commit or tag).")
     parser.add_argument("--dataset", type=str, required=True, help="E.g. 'VoiceArena/Monsoon_hi_test'.")
+    parser.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", type=str, default=None, help="Omit for single-config dataset repos.")
     parser.add_argument("--language", type=str, default=None, help="Selects the normalizer/scorer only.")
     parser.add_argument("--force_language", type=str, default=None,
