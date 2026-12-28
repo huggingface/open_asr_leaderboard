@@ -31,7 +31,7 @@ MODEL_CONFIGS=(
     "microsoft/VibeVoice-ASR-HF      64"
 )
 
-SUPPORTED_LANGUAGES="de es fr it nl pl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr it ko ne nl pl pt vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets

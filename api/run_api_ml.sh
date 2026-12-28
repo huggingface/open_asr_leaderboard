@@ -45,7 +45,7 @@ MODEL_CONFIGS=(
 
 # Select the languages supported by the chosen provider with LANGUAGES.
 # Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pl pt zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt zh"
 
 
 # ── Datasets/languages ───────────────────────────────────────────────────────

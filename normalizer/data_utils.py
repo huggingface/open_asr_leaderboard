@@ -6,12 +6,15 @@ from datasets import Audio, IterableDataset, load_dataset
 from huggingface_hub import snapshot_download
 from normalizer import (
     ArmenianTextNormalizer,
+    NepaliTextNormalizer,
     UrduTextNormalizer,
     BasicMultilingualTextNormalizer,
     EnglishTextNormalizer,
 )
 
 from .chinese_normalizer import ChineseTextNormalizer
+from .fleurs import reference_column
+from .korean_normalizer import KoreanTextNormalizer
 from .eval_utils import (
     merge_chunked_manifest,
     normalize_compound_pairs,
@@ -156,7 +159,9 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
         super().__init__(remove_diacritics)
         self._language_normalizers = {
             "hy": ArmenianTextNormalizer(),
+            "ne": NepaliTextNormalizer(),
             "zh": ChineseTextNormalizer(),
+            "ko": KoreanTextNormalizer(),
             "ur": UrduTextNormalizer(),
         }
         # Pre-compile filler patterns. Each filler word is passed through the
@@ -419,7 +424,7 @@ def load_data(args):
         revision=getattr(args, "dataset_revision", None),
     )
 
-    if args.dataset_path == "google/fleurs" and args.dataset == "pl_pl":
+    if reference_column(args.dataset_path, args.dataset) == "raw_transcription":
         dataset = dataset.rename_column("raw_transcription", "text")
     return dataset
 

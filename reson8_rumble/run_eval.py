@@ -27,6 +27,7 @@ LANGUAGE_NAMES = {
     "fr": "French",
     "hi": "Hindi",
     "it": "Italian",
+    "ko": "Korean",
     "nl": "Dutch",
     "pl": "Polish",
     "pt": "Portuguese",
