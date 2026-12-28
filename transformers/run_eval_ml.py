@@ -28,6 +28,7 @@ MODEL_LANGUAGE_CODES = {
     "hi": "hin",
     "vi": "vie",
     "ur": "urd",
+    "ko": "kor",
     "ne": "npi",
 }
 
@@ -66,6 +67,7 @@ GEMMA4_LANGUAGE_NAMES = {
     "pt": "Portuguese",
     "vi": "Vietnamese",
     "ur": "Urdu",
+    "ko": "Korean",
 }
 
 

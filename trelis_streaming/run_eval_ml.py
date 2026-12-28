@@ -90,6 +90,9 @@ def main(args):
             dataset_repo, config_name, split=args.split, streaming=args.streaming, token=True,
             revision=args.dataset_revision,
         )
+    if dataset_repo == "google/fleurs":
+        from normalizer.fleurs import reference_column
+        dataset = dataset.rename_column(reference_column(dataset_repo, config_name), "text")
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLE_RATE))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         print(f"Subsampling dataset to first {args.max_eval_samples} samples!")
