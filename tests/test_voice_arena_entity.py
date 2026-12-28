@@ -4,7 +4,7 @@ import pytest
 
 from normalizer import voice_arena_entity as arena
 from normalizer.eval_utils import AVG_EXCLUDED_COLUMNS
-from scripts.open_results_pr import add_entity_columns, build_targets, entity_accuracy, upsert
+from scripts.open_results_pr import build_targets, collect_row, upsert
 
 
 def test_entity_backfill_preserves_ctem_and_excludes_entity_wer():
@@ -13,21 +13,36 @@ def test_entity_backfill_preserves_ctem_and_excludes_entity_wer():
         assert {name, f"{name} WER"} <= AVG_EXCLUDED_COLUMNS
         assert f"{name} WER" not in target.averages["avg"]
 
-    header = ["model", "VoiceCodeBench CTEM"]
-    rows = [["model-one", "82"], ["model-two", "91"]]
-    values = {"Voice Arena Entity WER": "5", "Voice Arena Entity Accuracy": "87",
-              "Voice Arena Entity Accuracy (relaxed)": "89"}
-    add_entity_columns(target, header, rows, {})
-    assert len(header) == 2
-    add_entity_columns(target, header, rows, values)
-    add_entity_columns(target, header, rows, values)
-    rows, _, _, _ = upsert(header, rows, "model-one", values, {}, False)
-    assert rows == [["model-one", "82", "5", "87", "89"], ["model-two", "91", "", "", ""]]
+    assert not target.entity
+    assert build_targets()["entity"].filename == "english_entity_latest.csv"
+
+
+def test_voice_code_bench_summary(tmp_path):
+    target = build_targets()["entity"]
+    path = tmp_path / "MODEL_org-model_DATASET_besimple-ai-voice-code-bench_default_test.summary.json"
+    summary = {"ctem": {"percent": 84.125}, "wer": {"percent": 5}, "rtfx": None, "complete_test_split": False}
+    path.write_text(json.dumps(summary))
+    assert collect_row(target, str(tmp_path), "other/model") == {}
+    with pytest.raises(ValueError, match="Incomplete VoiceCodeBench"):
+        collect_row(target, str(tmp_path), "org/model")
+    summary["complete_test_split"] = True
+    path.write_text(json.dumps(summary))
+    assert collect_row(target, str(tmp_path), "org/model") == {
+        "VoiceCodeBench CTEM": "84.12", "VoiceCodeBench WER": "5.00", "VoiceCodeBench RTFx": ""
+    }
+
+
+def test_english_does_not_publish_entity_columns(monkeypatch):
+    row = {"model": "m", "VoiceCodeBench WER": "5", "Voice Arena Entity RTFx": "100"}
+    monkeypatch.setattr("scripts.open_results_pr.score_one", lambda *args: {"m": row})
+    target = build_targets()["english"]
+    assert collect_row(target, ".", "m") == {}
+    row["AMI-Cleaned WER"] = "7"
+    assert collect_row(target, ".", "m") == {"AMI-Cleaned WER": "7"}
 
 
 def test_publish_requires_every_sentence_and_accent(tmp_path, monkeypatch):
-    monkeypatch.setattr("normalizer.eval_utils.available_cpus", lambda: 1)
-    target = build_targets()["english"]
+    target = build_targets()["entity"]
     path = tmp_path / "MODEL_org-model_DATASET_VoiceArena-Entity_ASR_Dataset__test.jsonl"
     monkeypatch.setattr(arena, "ACCENTS", ["us", "indian"])
     maps = arena.load_maps(arena.MAPS_DIR)
@@ -38,7 +53,7 @@ def test_publish_requires_every_sentence_and_accent(tmp_path, monkeypatch):
         path.write_text("".join(json.dumps(dict(audio_filepath=f"S0013_{accent}", text=text,
                                                 pred_text=text, duration=1, time=1)) + "\n"
                                 for accent in accents))
-        return entity_accuracy(target, str(tmp_path), "org/model")
+        return collect_row(target, str(tmp_path), "org/model", num_workers=1)
 
     with pytest.raises(ValueError, match="Incomplete"):
         publish(["us"])
@@ -46,7 +61,18 @@ def test_publish_requires_every_sentence_and_accent(tmp_path, monkeypatch):
         publish(["us", "unexpected"])
     with pytest.raises(ValueError, match="Duplicate"):
         publish(["us", "us"])
-    assert publish(["indian", "us"])["Voice Arena Entity Accuracy"] == "100.0"
+    values = publish(["indian", "us"])
+    header = ["model", "VoiceCodeBench CTEM", "Voice Arena Entity Accuracy", "Voice Arena Entity WER",
+              "Voice Arena Entity RTFx", "Voice Arena Entity Accuracy (relaxed)"]
+    rows, _, _, _ = upsert(header, [["org/model", "82"]], "org/model", values, {}, False)
+    assert rows == [["org/model", "82", "100.0", "0.00", "1.00", "100.0"]]
     # Cohere emits the repo slug without the organization prefix.
     path = path.rename(tmp_path / "MODEL_org-model_DATASET_Entity_ASR_Dataset__test.jsonl")
     assert publish(["us", "indian"])["Voice Arena Entity Accuracy"] == "100.0"
+
+
+def test_legacy_voice_code_bench_fields_survive_english_overwrite():
+    header = ["model", "VoiceCodeBench CTEM", "VoiceCodeBench WER", "VoiceCodeBench RTFx", "AMI-Cleaned WER"]
+    old = [["m", "82", "5", "120", "7"]]
+    rows, _, _, _ = upsert(header, old, "m", {}, {}, False, overwrite=True, preserve=header[1:4])
+    assert rows == [["m", "82", "5", "120", ""]]

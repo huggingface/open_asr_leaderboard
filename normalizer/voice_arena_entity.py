@@ -352,7 +352,7 @@ def _summary(clips):
     }
 
 
-def score_manifest(manifest, maps_folder):
+def score_manifest(manifest, maps_folder, num_workers=None):
     """Entity Accuracy, task success rate and map-normalized WER, overall, per accent and per entity type."""
     from .eval_utils import score_manifests
 
@@ -374,7 +374,7 @@ def score_manifest(manifest, maps_folder):
     accents = [a for a in ACCENTS if any(c["accent"] == a for c in clips)]
     accents += sorted({c["accent"] for c in clips} - set(accents))
     by_accent_rows = [[r for r, c in zip(normalized_rows, clips) if c["accent"] == a] for a in accents]
-    wers = [score["wer"] for score in score_manifests([normalized_rows] + by_accent_rows)]
+    scores = score_manifests([normalized_rows] + by_accent_rows, num_workers=num_workers)
 
     by_type = defaultdict(list)
     for v in (v for c in clips for v in c["entities"]):
@@ -383,9 +383,10 @@ def score_manifest(manifest, maps_folder):
         # Every sentence of the map read in every accent.
         "complete_test_split": seen == {f"{sid}_{accent}" for sid in entities for accent in ACCENTS},
         **_summary(clips),
-        "wer": wers[0],
+        "wer": scores[0]["wer"],
+        "rtfx": scores[0]["rtfx"],
         "by_accent": {
-            a: {**_summary([c for c in clips if c["accent"] == a]), "wer": w} for a, w in zip(accents, wers[1:])
+            a: {**_summary([c for c in clips if c["accent"] == a]), "wer": score["wer"]} for a, score in zip(accents, scores[1:])
         },
         "by_type": {
             t: {

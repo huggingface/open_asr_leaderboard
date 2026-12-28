@@ -58,6 +58,7 @@ import contextlib
 import csv
 import glob
 import io
+import json
 import os
 import sys
 import tempfile
@@ -88,7 +89,7 @@ LONGFORM_BUCKET = "hf-audio/asr_leaderboard_longform"
 RTFX_MINUS_ONE_LANGUAGES = {"de", "fr", "it", "es", "pt", "nl"}
 
 # Tried in this order when --target is omitted.
-ALL_TARGETS = ["english", "longform", "appen", "dataocean", "voicearena", "voicearena_entity", "liva", "multilingual"]
+ALL_TARGETS = ["english", "entity", "longform", "appen", "dataocean", "voicearena", "voicearena_entity", "liva", "multilingual"]
 
 # What --api writes into the License column when --license is not given: every
 # one of the 14 API rows in english_short_latest.csv uses exactly this.
@@ -171,6 +172,15 @@ def build_targets(language=None):
                 ],
             },
             ignore=["AMI RTFx", "Earnings22 RTFx", "Gigaspeech RTFx", "Voxpopuli RTFx"],
+        ),
+        # Read the graded VoiceCodeBench summary and score Voice Arena directly.
+        # Neither needs the general English WER passes or a stored average.
+        "entity": Target(
+            "entity",
+            "hf-audio/open-asr-leaderboard-results",
+            "english_entity_latest.csv",
+            ENGLISH_BUCKET,
+            passes=[],
             entity={"Entity_ASR_Dataset": "Voice Arena Entity Accuracy"},
         ),
         # The `longform` family scores earnings21, earnings22 and the eight CORAAL
@@ -379,6 +389,8 @@ def collect_row(target, local_dir, model_id, recompute=False, written_scores=Non
         for column, value in row.items():
             if column == "model":
                 continue
+            if target.name == "english" and column.startswith(("VoiceCodeBench ", "Voice Arena Entity ")):
+                continue
             renamed = target.renames.get(column, column)
             # Keep the first non-empty value: a later pass must not blank a
             # column an earlier one filled.
@@ -386,11 +398,36 @@ def collect_row(target, local_dir, model_id, recompute=False, written_scores=Non
                 merged[renamed] = value
         print(f"  [{'+'.join(families)}] {len(row) - 1} columns")
     if target.entity:
-        merged.update(entity_accuracy(target, local_dir, model_id))
+        merged.update(entity_accuracy(target, local_dir, model_id, num_workers))
+    if target.name == "entity":
+        merged.update(voice_code_bench_scores(local_dir, model_id))
+    if target.name == "english" and not any(v for k, v in merged.items() if k.endswith(" WER")):
+        return {}
     return merged
 
 
-def entity_accuracy(target, local_dir, model_id):
+def voice_code_bench_scores(local_dir, model_id):
+    """Use the pinned BF16 judge summary, never experimental FP8 or partial scores."""
+    key = model_id.replace("/", "-")
+    suffix = "_DATASET_besimple-ai-voice-code-bench_default_test.summary.json"
+    paths = [p for p in glob.glob(f"{local_dir}/**/*{suffix}", recursive=True)
+             if f"/{key}/" in p or os.path.basename(p) == f"MODEL_{key}{suffix}"]
+    if not paths:
+        return {}
+    if len(paths) > 1:
+        raise ValueError(f"Multiple VoiceCodeBench summaries for {model_id}: {paths}")
+    with open(paths[0], encoding="utf-8") as fh:
+        summary = json.load(fh)
+    if not summary["complete_test_split"]:
+        raise ValueError(f"Incomplete VoiceCodeBench test split in {paths[0]}")
+    return {
+        "VoiceCodeBench CTEM": f"{summary['ctem']['percent']:.2f}",
+        "VoiceCodeBench WER": f"{summary['wer']['percent']:.2f}",
+        "VoiceCodeBench RTFx": "" if summary["rtfx"] is None else f"{summary['rtfx']:.2f}",
+    }
+
+
+def entity_accuracy(target, local_dir, model_id, num_workers=None):
     """Entity Accuracy (strict and relaxed) of the model's Voice Arena Entity results, scored as in
     normalizer/voice_arena_entity.py; {} when the model has none."""
     from normalizer.eval_utils import read_manifest
@@ -404,9 +441,14 @@ def entity_accuracy(target, local_dir, model_id):
             if path.endswith((f"-{dataset}__test.jsonl", f"_DATASET_{dataset}__test.jsonl")):
                 from normalizer.voice_arena_entity import dataset_maps, score_manifest
 
-                report = score_manifest(read_manifest(path), dataset_maps(dataset))
+                if label in columns:
+                    raise ValueError(f"Multiple {dataset} manifests for {model_id}")
+                report = score_manifest(read_manifest(path), dataset_maps(dataset), num_workers=num_workers)
                 if not report["complete_test_split"]:
                     raise ValueError(f"Incomplete Voice Arena Entity test split in {path}")
+                if target.name == "entity":
+                    columns["Voice Arena Entity WER"] = f"{report['wer']:.2f}"
+                    columns["Voice Arena Entity RTFx"] = "" if report["rtfx"] is None else f"{report['rtfx']:.2f}"
                 columns[label] = str(report["entity_accuracy"])
                 columns[f"{label} (relaxed)"] = str(report["entity_accuracy_relaxed"])
                 print(f"  [{dataset}] Entity Accuracy {columns[label]}, relaxed {columns[label + ' (relaxed)']}")
@@ -434,7 +476,7 @@ def add_entity_columns(target, header, rows, values):
             row.extend([""] * (len(header) - len(row)))
 
 
-def upsert(header, rows, model_id, values, metadata, sort, overwrite=False):
+def upsert(header, rows, model_id, values, metadata, sort, overwrite=False, preserve=()):
     """Insert or replace `model_id`'s row. Returns (rows, action, new_row, cleared).
 
     The first header column is the model key ("model", or "model_id" on the
@@ -467,7 +509,7 @@ def upsert(header, rows, model_id, values, metadata, sort, overwrite=False):
             for column, fresh, old in zip(header, new_row, padded):
                 if fresh != "":
                     merged.append(fresh)
-                elif not overwrite or column in METADATA_ARGS:
+                elif not overwrite or column in METADATA_ARGS or column in preserve:
                     # Metadata is curated by hand and scoring cannot regenerate
                     # it, so --overwrite does not drop it either.
                     merged.append(old)
@@ -576,16 +618,21 @@ def process(target, args, api, synced):
     )
     if license_defaulted:
         metadata["License"] = API_LICENSE
-    add_entity_columns(target, header, rows, values)
+    if target.name == "voicearena_entity":
+        add_entity_columns(target, header, rows, values)
     unknown = [c for c in values if c not in header]
+    if unknown and target.name == "entity":
+        raise ValueError(f"Missing entity sheet columns: {unknown}")
     if unknown:
         print(f"WARNING: dropping columns absent from the published header: {unknown}")
     ignored = [c for c, v in metadata.items() if v is not None and c not in header]
     if ignored:
         print(f"WARNING: {target.filename} has no column(s) {ignored}; those flags are ignored.")
 
+    # Preserve the live Space's legacy VoiceCodeBench fields until it reads the entity sheet.
+    preserve = [c for c in header if c.startswith("VoiceCodeBench ")] if target.name == "english" else []
     rows, action, new_row, cleared = upsert(
-        header, rows, row_name, values, metadata, args.sort, args.overwrite
+        header, rows, row_name, values, metadata, args.sort, args.overwrite, preserve
     )
     if cleared:
         print(
