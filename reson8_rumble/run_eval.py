@@ -29,6 +29,7 @@ LANGUAGE_NAMES = {
     "it": "Italian",
     "ko": "Korean",
     "nl": "Dutch",
+    "pl": "Polish",
     "pt": "Portuguese",
     "vi": "Vietnamese",
     "zh": "Chinese",

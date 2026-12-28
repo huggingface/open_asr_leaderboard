@@ -78,7 +78,7 @@ def main() -> None:
         for family, language, multilingual in (
             ("public", "en", False),
             ("longform", "en", False),
-            *[(f"ml_{code}", code, True) for code in ("de", "fr", "it", "es", "pt", "nl", "zh", "ko")],
+            *[(f"ml_{code}", code, True) for code in ("de", "fr", "it", "es", "pt", "nl", "zh", "ko", "pl")],
         ):
             try:
                 if family == "public":

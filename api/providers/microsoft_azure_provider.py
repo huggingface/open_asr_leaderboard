@@ -17,6 +17,7 @@ class MicrosoftAzureProvider(APIProvider):
     # It is Multi-lingual model, can use without specifying the language.
     LOCALE_DICT = {
         "en": "en-US",
+        "pl": "pl-PL",
         "es": "es-ES",
         "fr": "fr-FR",
         "de": "de-DE",

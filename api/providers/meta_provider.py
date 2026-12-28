@@ -23,6 +23,7 @@ STREAMING_VARIANTS = {"muse-voice-transcribe-streaming"}
 LANGUAGE_CODE_TO_NAME = {
     "de": "German",
     "en": "English",
+    "pl": "Polish",
     "es": "Spanish",
     "fr": "French",
     "hi": "Hindi",

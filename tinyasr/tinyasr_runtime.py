@@ -26,6 +26,7 @@ SAMPLING_RATE = 16_000
 # supports. A pack holds several languages, so a few languages share one file.
 LANGUAGE_PACKS = {
     "ko": "ko",
+    "pl": "pl-cs-sk",
     "en": "en-es-it-pt",
     "es": "en-es-it-pt",
     "it": "en-es-it-pt",

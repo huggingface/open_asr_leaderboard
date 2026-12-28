@@ -801,6 +801,7 @@ def score_results(
         "hy": ["fleurs", "mcv"],
         "ur": ["fleurs"],
         "ne": ["fleurs"],
+        "pl": ["fleurs", "mls"],
         "vi": ["fleurs", "mcv"],
         # Hindi: VoiceArena/Monsoon_hi_test (scored with voi_oiwer, see OIWER_LANGUAGES)
         "hi": ["Monsoon"],

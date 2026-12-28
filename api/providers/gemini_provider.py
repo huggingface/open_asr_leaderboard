@@ -12,6 +12,7 @@ from . import APIProvider, register
 LANGUAGE_CODES = {
     "en": "en-US",
     "ne": "ne-NP",
+    "pl": "pl-PL",
     "de": "de-DE",
     "fr": "fr-FR",
     "it": "it-IT",

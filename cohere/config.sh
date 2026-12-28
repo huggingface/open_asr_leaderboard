@@ -99,7 +99,7 @@ unset _cfgs _cfg
 # standalone repos, chunks <= 30 s, scored per call).
 multilingual_entries() {
     local DATASET_CONFIGS cfg dataset language
-    local SUPPORTED_LANGUAGES="de es fr it ko nl pt zh"
+    local SUPPORTED_LANGUAGES="de es fr it ko nl pl pt zh"
     use_default_multilingual_datasets
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r dataset language <<< "$cfg"

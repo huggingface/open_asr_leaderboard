@@ -25,7 +25,7 @@ REVISION="444b8ff30da9237f4b0e9532bf483d158dde40cb"
 BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 # Clips transcribed at once: unset = the job's own CPU allowance (run_eval*.py default).
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
-SUPPORTED_LANGUAGES="de es fr hi hy it ko nl pt ur vi zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko nl pl pt ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets

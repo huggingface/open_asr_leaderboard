@@ -32,7 +32,7 @@ MODEL_CONFIGS=(
     "qvac/TranscribePsy2-250M-EU-sub c3f5ba66eac916473f9ca74b22cacfc292382200 128 6"
 )
 
-SUPPORTED_LANGUAGES="de es fr it nl pt"
+SUPPORTED_LANGUAGES="de es fr it nl pl pt"
 
 # ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
 # German, French, Italian, Spanish, Portuguese, Dutch: the languages Parakeet TDT 0.6B v3 (the base model of
@@ -57,8 +57,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
         JOB_DATASET="${DATASET_PATH}"
+        set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
             # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
             if [[ "$DATASET" == "eslo-telephony" ]]; then

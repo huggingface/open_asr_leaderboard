@@ -38,7 +38,7 @@ MODEL_CONFIGS=(
     "hf-audio/omniasr-llm-7b-v2 64"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
