@@ -34,7 +34,7 @@ MODEL_CONFIGS=(
     "moondream/parakeet-ultra 73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b 16"
 )
 
-SUPPORTED_LANGUAGES="de es fr it nl pt"
+SUPPORTED_LANGUAGES="de es fr it nl pl pt"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
@@ -57,7 +57,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         # known target language (consistent with the API models, which always
         # pass the language to the provider).
         JOB_DATASET="${DATASET_PATH}"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
+        set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
             # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).

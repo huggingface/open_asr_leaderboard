@@ -134,10 +134,10 @@ export PYTHONPATH=/app
 mkdir -p /app/evaluation "${DESTINATION}"
 cd /app/evaluation
 for CONFIG in "${DATASET_CONFIGS[@]}"; do
-    read -r DATASET SPLIT DATASET_PATH <<< ${CONFIG}
+    read -r DATASET SPLIT DATASET_PATH ML_CONFIG ML_REVISION <<< ${CONFIG}
     DATASET_CONFIG=${DATASET}
     if [[ -n ${DATASET_PATH} ]]; then
-        DATASET_CONFIG=
+        DATASET_CONFIG=$ML_CONFIG
     fi
     if [[ ${DATASET_PATH} == besimple-ai/voice-code-bench ]]; then
         DATASET_CONFIG=default  # the one config its manifests and grading use
@@ -147,7 +147,7 @@ for CONFIG in "${DATASET_CONFIGS[@]}"; do
     fi
     LANGUAGE_ARGS=()
     if [[ ${MULTILINGUAL} == 1 ]]; then
-        LANGUAGE_ARGS=(--language="${DATASET##*_}")
+        LANGUAGE_ARGS=(--language="${DATASET##*_}" --dataset-revision="$ML_REVISION")
     fi
     echo "Evaluating ${REPORT_NAME}: ${DATASET} ${SPLIT}, batch ${BATCH_SIZE}, workers ${WORKERS}, beam ${BEAM}"
     python "/app/${EVAL_SCRIPT}" "${COMMON_ARGS[@]}" "${LANGUAGE_ARGS[@]}" \

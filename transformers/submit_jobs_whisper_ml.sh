@@ -29,8 +29,8 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur tr"
-    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur tr"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur ko ne pl tr"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur ko ne pl tr"
     "vinai/PhoWhisper-large             64 vi"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer

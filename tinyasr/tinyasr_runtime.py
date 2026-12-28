@@ -25,6 +25,8 @@ SAMPLING_RATE = 16_000
 # Language -> pack (file models/<pack>.tzf.gz of the model repo) for the languages of the leaderboard that TinyASR
 # supports. A pack holds several languages, so a few languages share one file.
 LANGUAGE_PACKS = {
+    "ko": "ko",
+    "pl": "pl-cs-sk",
     "tr": "tr-az",
     "en": "en-es-it-pt",
     "es": "en-es-it-pt",

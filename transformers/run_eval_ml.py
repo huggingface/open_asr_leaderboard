@@ -28,6 +28,9 @@ MODEL_LANGUAGE_CODES = {
     "hi": "hin",
     "vi": "vie",
     "ur": "urd",
+    "ko": "kor",
+    "ne": "npi",
+    "pl": "pol",
     "tr": "tur",
 }
 
@@ -55,6 +58,8 @@ def remove_brackets(text):
 # Gemma 4 is a general multimodal LLM, not a dedicated ASR model: the task has to
 # come from an explicit instruction in the chat template.
 GEMMA4_LANGUAGE_NAMES = {
+    "ne": "Nepali",
+    "pl": "Polish",
     "tr": "Turkish",
     "de": "German",
     "en": "English",
@@ -66,6 +71,7 @@ GEMMA4_LANGUAGE_NAMES = {
     "pt": "Portuguese",
     "vi": "Vietnamese",
     "ur": "Urdu",
+    "ko": "Korean",
 }
 
 

@@ -4,7 +4,7 @@ set -Eeuo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/submit_jobs_transcribe_common.sh"
 
-SUPPORTED_LANGUAGES="de es fr hi it nl pt tr vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt tr vi zh"
 
 ML_DATASET_PATH="${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ML_CONCURRENCY="${ML_CONCURRENCY:-192}"
