@@ -29,6 +29,7 @@ MODEL_LANGUAGE_CODES = {
     "vi": "vie",
     "ur": "urd",
     "ko": "kor",
+    "ne": "npi",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -55,6 +56,7 @@ def remove_brackets(text):
 # Gemma 4 is a general multimodal LLM, not a dedicated ASR model: the task has to
 # come from an explicit instruction in the chat template.
 GEMMA4_LANGUAGE_NAMES = {
+    "ne": "Nepali",
     "de": "German",
     "en": "English",
     "es": "Spanish",

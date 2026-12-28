@@ -43,7 +43,7 @@ MODEL_IDs=(
     # "google/gemma-4-E2B-it"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi it ko nl pt vi"
+SUPPORTED_LANGUAGES="de es fr hi it ko ne nl pt vi"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
