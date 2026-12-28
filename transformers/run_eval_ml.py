@@ -32,6 +32,7 @@ MODEL_LANGUAGE_CODES = {
     "ne": "npi",
     "pl": "pol",
     "tr": "tur",
+    "tl": "tgl",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -39,6 +40,9 @@ RNNT_LANGUAGE_LOCALES = {
     "zh": "zh-CN",
     "vi": "vi-VN",
 }
+
+# Qwen3-ASR lists Filipino as "fil" and rejects "tl".
+QWEN3_ASR_LANGUAGE_CODES = {"tl": "fil"}
 
 
 def remove_brackets(text):
@@ -61,6 +65,7 @@ GEMMA4_LANGUAGE_NAMES = {
     "ne": "Nepali",
     "pl": "Polish",
     "tr": "Turkish",
+    "tl": "Filipino",
     "de": "German",
     "en": "English",
     "es": "Spanish",
@@ -348,7 +353,11 @@ def main(args):
                     sampling_rate=sampling_rate,
                     format=["wav"] * len(audios),
                 )
-            elif is_qwen3_asr or is_omniasr_alm:
+            elif is_qwen3_asr:
+                inputs = processor.apply_transcription_request(
+                    audios, language=QWEN3_ASR_LANGUAGE_CODES.get(args.language, args.language)
+                )
+            elif is_omniasr_alm:
                 inputs = processor.apply_transcription_request(audios, language=args.language)
             else:
                 inputs = processor.apply_transcription_request(audios)
