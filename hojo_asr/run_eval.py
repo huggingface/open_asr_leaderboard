@@ -14,12 +14,13 @@ wer_metric = evaluate.load("wer")
 
 def main(args):
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
-    # Load hojo model
-    model = HOJO_ASR.load_model(args.model_id, device=args.device)
+    # Only SPGISpeech uses Clean mode.
+    transcript_mode = 1 if not is_vcb and args.dataset.lower() == "spgispeech" else 0
+    print(f"Dataset {args.dataset or args.dataset_path}, transcript_mode={transcript_mode}, revision={args.revision}")
+    model = HOJO_ASR.load_model(args.model_id, device=args.device, revision=args.revision)
     print(f"Model size: {sum(p.numel() for p in model.parameters()) / 1e9:.2f}B parameters")
     if is_vcb:
-        # run_infer takes its generation limit from the model config (500 tokens by default in V1.5), which cuts off
-        # VoiceCodeBench's 35-123 s recordings, so raise it for this dataset only.
+        # Raise the model's generation limit for long VoiceCodeBench recordings.
         model.config.generate["max_new_tokens"] = args.max_new_tokens
 
     dataset = data_utils.load_data(args)
@@ -47,13 +48,14 @@ def main(args):
                 for s in range(0, max(len(a), 1), size):
                     pieces.append(a[s:s + size])
                     owners.append(i)
-            chunk_texts = [val["text"] for val in model.run_infer(pieces, batch_size=args.batch_size)]
+            chunk_results = model.run_infer(pieces, batch_size=args.batch_size, transcript_mode=transcript_mode)
+            chunk_texts = [val["text"] for val in chunk_results]
             joined = [[] for _ in audios]
             for o, t in zip(owners, chunk_texts):
                 joined[o].append(t)
             results = [{"text": " ".join(x for x in j if x)} for j in joined]
         else:
-            results = model.run_infer(audios, batch_size=args.batch_size)
+            results = model.run_infer(audios, batch_size=args.batch_size, transcript_mode=transcript_mode)
 
         # Extract text predictions
         pred_text = [val["text"] for val in results]
@@ -143,6 +145,7 @@ if __name__ == "__main__":
         required=True,
         help="Model identifier. Should be loadable with hojo_asr_fa",
     )
+    parser.add_argument("--revision", help="Model revision on the Hugging Face Hub (commit SHA or tag).")
     parser.add_argument(
         "--dataset_path",
         type=str,
