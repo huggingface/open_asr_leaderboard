@@ -340,9 +340,11 @@ def load_chunked_data(args, config_name=None):
     """
     config = _chunked_config(args.dataset_path, config_name)
     chunks_config = config_name if config["config_name"] else None
-    # args.dataset_revision pins args.dataset_path; the parent set is pinned with it only when it is the same repo.
+    # A separate parent repository can have its own revision pin.
     revision = getattr(args, "dataset_revision", None)
-    parent_revision = revision if config["parent_dataset_path"] == args.dataset_path else None
+    parent_revision = (
+        revision if config["parent_dataset_path"] == args.dataset_path else getattr(args, "parent_dataset_revision", None)
+    )
 
     parent_dataset = load_dataset(
         config["parent_dataset_path"], split=args.split, token=True, revision=parent_revision

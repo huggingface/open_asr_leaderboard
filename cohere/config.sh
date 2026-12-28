@@ -19,6 +19,8 @@ MODEL_ID_05B=CohereLabs/cohere-transcribe-2.0-nano
 MODEL_REVISION_05B=f99c59783033a47d6258fc658ed64b6e5be9c2de
 MODEL_ID_2B=CohereLabs/cohere-transcribe-2.0
 MODEL_REVISION_2B=2562dea0dd1c526a942d5e5c2b53a2af53d8b401
+MODEL_ID_THISTHAT=createpjf/ThisThat-VDM-Nano-1226
+MODEL_REVISION_THISTHAT=9513991a2d637d4a7ca26eb04a0556a3dd83a36a
 
 # Prompt language; `auto` lets the model detect it. References are always
 # normalized with the dataset's language (fourth field of the dataset entries below).
@@ -38,12 +40,14 @@ LONGFORM_CALL_SIZE=${LONGFORM_CALL_SIZE:-16}
 WARMUP_STEPS=${WARMUP_STEPS:-5}
 WARMUP_BATCH_SIZE=${WARMUP_BATCH_SIZE:-64}
 
-# Both models run in BF16 with an FP8-linear encoder that uses the activation scales
+# The two default models run in BF16 with an FP8-linear encoder that uses the activation scales
 # shipped with the checkpoint (fp8_scales.safetensors); those scales keep each
 # Conformer layer's pointwise_conv2 in BF16. USE_FP8=0 disables FP8.
 # MODELS selects a subset of labels.
 read -ra MODEL_LABELS <<< "${MODELS:-0.5b 2b}"
 model_settings() {
+    MODEL_USE_FP8=${USE_FP8:-1}
+    PROMPT_LANGUAGE=$MODEL_LANGUAGE
     case "$1" in
         0.5b)
             MODEL_ID=$MODEL_ID_05B
@@ -53,10 +57,20 @@ model_settings() {
             MODEL_ID=$MODEL_ID_2B
             MODEL_REVISION=$MODEL_REVISION_2B
             ;;
+        thisthat-1226)
+            if [[ ${USE_LOCAL_SCRIPT:-1} != 1 || ${USE_LOCAL_NORMALIZER:-1} != 1 ]]; then
+                echo "ThisThat requires the local runner and dataset loader." >&2
+                return 2
+            fi
+            MODEL_ID=$MODEL_ID_THISTHAT
+            MODEL_REVISION=$MODEL_REVISION_THISTHAT
+            # The English checkpoint has no FP8 activation scales.
+            MODEL_USE_FP8=0
+            PROMPT_LANGUAGE=en
+            ;;
         *) echo "Unknown model label: $1" >&2; return 2 ;;
     esac
     MODEL_PRECISION=bf16
-    MODEL_USE_FP8=${USE_FP8:-1}
     MODEL_FOLDER=${MODEL_ID//\//-}
 }
 
@@ -160,7 +174,7 @@ select_datasets() {
 model_args() {
     model_settings "$1"
     MODEL_ARGS=(
-        --report-name "$MODEL_ID" --language "$MODEL_LANGUAGE" --device 0
+        --report-name "$MODEL_ID" --language "$PROMPT_LANGUAGE" --device 0
         --batch-size "$ENCODER_BATCH_SIZE" --tail-batch-size "$TAIL_BATCH_SIZE"
         --decoder-batch-size "$DECODER_BATCH_SIZE" --precision "$MODEL_PRECISION"
         --min-audio-seconds 0.1 --opt-audio-seconds 10 --max-audio-seconds 35
@@ -185,5 +199,14 @@ dataset_args() {
     )
     if [[ -n $dataset_config ]]; then
         DATASET_ARGS+=(--dataset-config "$dataset_config")
+    fi
+    if [[ $MODEL_ID == "$MODEL_ID_THISTHAT" ]]; then
+        local revision
+        revision=$(dataset_revision "$dataset_path") || return 1
+        DATASET_ARGS+=(--dataset-revision "$revision")
+        if [[ $dataset_path == ArtificialAnalysis/Earnings22-Cleaned-AA-chunked ]]; then
+            revision=$(dataset_revision ArtificialAnalysis/Earnings22-Cleaned-AA) || return 1
+            DATASET_ARGS+=(--parent-dataset-revision "$revision")
+        fi
     fi
 }

@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,7 @@ from normalizer.eval_utils import CER_LANGUAGES, align_manifests, score_cer, sco
 
 SAMPLE_RATE = 16000
 FP8_SCALES_FILE = "fp8_scales.safetensors"
+THISTHAT_ID = "createpjf/ThisThat-VDM-Nano-1226"
 
 # Match transformers/run_eval.py's Cohere-specific cleanup: parenthesized
 # text is separated, not deleted by the normalizer.
@@ -82,6 +84,8 @@ def parse_args() -> Namespace:
     parser.add_argument("--report-name", required=True,
                         help="Model name recorded in the manifests.")
     parser.add_argument("--dataset-path", default="hf-audio/open-asr-leaderboard")
+    parser.add_argument("--dataset-revision", help="Hub revision of the evaluation dataset.")
+    parser.add_argument("--parent-dataset-revision", help="Revision of a separate parent transcript repo.")
     parser.add_argument("--dataset", required=True,
                         help="Stable leaderboard dataset label used for manifests.")
     parser.add_argument("--dataset-config",
@@ -140,7 +144,11 @@ def resolve_hub_snapshot(model_id: str, revision: str) -> Path:
         raise ValueError(f"No resolved commit for {model_id}")
     if resolved != revision:
         raise ValueError(f"Pinned revision mismatch for {model_id}: {resolved} != {revision}")
-    return Path(snapshot_download(repo_id=model_id, revision=revision))
+    # Only the root checkpoint is used. ThisThat also ships MLX and Core ML variants.
+    files = None
+    if model_id == THISTHAT_ID:
+        files = ["model.safetensors", "config.json", "processor_config.json", "generation_config.json", "tokenizer.json"]
+    return Path(snapshot_download(repo_id=model_id, revision=revision, allow_patterns=files))
 
 
 def resolve_model_dir(args: Namespace) -> Path:
@@ -162,18 +170,32 @@ def count_parameters(model_dir: Path) -> int:
                 total += sum(
                     math.prod(weights.get_slice(name).get_shape())
                     for name in weights.keys()  # noqa: SIM118 (safe_open is not iterable)
-                    if not name.endswith(".num_batches_tracked")
+                    if not name.endswith((".num_batches_tracked", ".running_mean", ".running_var"))
                 )
     return total
+
+
+def prepare_thisthat_checkpoint(source: Path, dest: Path) -> None:
+    """Unwrap the Transformers backbone for fast-gpu-asr, preserving unprefixed aux_ctc keys."""
+    from safetensors.torch import load_file, save_file
+
+    weights = load_file(source / "model.safetensors")
+    mapped = {key.removeprefix("model."): value for key, value in weights.items()}
+    if len(mapped) != len(weights):
+        raise ValueError("Duplicate tensor name after removing the model. prefix")
+    dest.mkdir()
+    for name in ("config.json", "processor_config.json", "generation_config.json", "tokenizer.json"):
+        shutil.copyfile(source / name, dest / name)
+    save_file(mapped, dest / "model.safetensors", metadata={"format": "pt"})
 
 
 def export_bundle(args: Namespace, model_dir: Path, gpu: dict) -> tuple[Path, dict]:
     """Build the TensorRT bundle for this GPU on first use and reuse it afterwards."""
     if args.model_id:
-        export_args = ["--model-id", args.model_id, "--revision", args.model_revision]
+        source_args = ["--model-id", args.model_id, "--revision", args.model_revision]
     else:
-        export_args = ["--model-dir", str(model_dir)]
-    export_args += [
+        source_args = ["--model-dir", str(model_dir)]
+    export_args = [
         "--batch-size", str(args.batch_size), "--precision", args.precision,
         "--min-audio-seconds", str(args.min_audio_seconds),
         "--opt-audio-seconds", str(args.opt_audio_seconds),
@@ -191,7 +213,7 @@ def export_bundle(args: Namespace, model_dir: Path, gpu: dict) -> tuple[Path, di
             raise FileNotFoundError(f"--fp8 requires the checkpoint's FP8 activation scales: {scales}")
         fp8_scales_sha256 = sha256(scales.read_bytes()).hexdigest()
         export_args.append("--fp8")
-    metadata = {"export_args": export_args, "fp8_scales_sha256": fp8_scales_sha256, "gpu": gpu}
+    metadata = {"export_args": source_args + export_args, "fp8_scales_sha256": fp8_scales_sha256, "gpu": gpu}
     key = sha256(json.dumps(metadata, sort_keys=True).encode()).hexdigest()[:20]
     args.engine_cache.mkdir(parents=True, exist_ok=True)
     bundle = args.engine_cache.resolve() / key
@@ -199,8 +221,14 @@ def export_bundle(args: Namespace, model_dir: Path, gpu: dict) -> tuple[Path, di
         if not bundle.exists():
             with tempfile.TemporaryDirectory(dir=args.engine_cache, prefix="build-") as tmp:
                 output = Path(tmp) / "bundle"
+                if args.model_id == THISTHAT_ID:
+                    # Keep the original Hub ID and revision in the engine cache key.
+                    checkpoint = Path(tmp) / "checkpoint"
+                    prepare_thisthat_checkpoint(model_dir, checkpoint)
+                    source_args = ["--model-dir", str(checkpoint)]
                 subprocess.run(
-                    [sys.executable, "-m", "fast_gpu_asr.export.export_cohere", "--output-dir", str(output), *export_args],
+                    [sys.executable, "-m", "fast_gpu_asr.export.export_cohere", "--output-dir", str(output),
+                     *source_args, *export_args],
                     check=True,
                 )
                 (output / "oasr-export.json").write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n")
@@ -280,7 +308,15 @@ def benchmark_dataset(dataset, model: CohereASR, args: Namespace, dataset_info: 
         if is_voice_code_bench:
             row_voice_code_bench = [row_voice_code_bench[i] for i in order]
         if not warmed:
-            warm_audios = audios[: min(len(audios), args.warmup_batch_size)]
+            if args.model_id == THISTHAT_ID:
+                rng = np.random.default_rng(1226)
+                lengths = (2, 5, 10, 20, 35)
+                warm_audios = [
+                    rng.normal(0, 0.01, SAMPLE_RATE * lengths[i % len(lengths)]).astype(np.float32)
+                    for i in range(args.warmup_batch_size)
+                ]
+            else:
+                warm_audios = audios[: min(len(audios), args.warmup_batch_size)]
             for _ in range(args.warmup_steps):
                 model(warm_audios, language=args.language, transcript_mode=args.transcript_mode)
                 model.stream.synchronize()
@@ -345,6 +381,8 @@ def benchmark_dataset(dataset, model: CohereASR, args: Namespace, dataset_info: 
         "model_revision": args.model_revision if args.model_id else None,
         "model_dir": None if args.model_id else str(args.model_dir.resolve()),
         "dataset_path": args.dataset_path,
+        "dataset_revision": args.dataset_revision,
+        "parent_dataset_revision": args.parent_dataset_revision,
         "dataset": args.dataset,
         "split": args.split,
         "transcript_mode": args.transcript_mode,
