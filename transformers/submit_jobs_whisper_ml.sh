@@ -45,6 +45,9 @@ MODEL_CONFIGS=(
     "BuzzASR/armenian                   64 hy"
     "BuzzASR/hindi                      64 hi"
     "BuzzASR/mandarin                   64 zh"
+    # Whisper-large-v3 fine-tunes for Turkish (https://huggingface.co/turkish-sa-asr), with Whisper's tokenizer.
+    "turkish-sa-asr/bitig-large-v1.0    64 tr"
+    "turkish-sa-asr/kashgari-large-v1.0 64 tr"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
