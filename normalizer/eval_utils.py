@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import regex
 from kaldialign import edit_distance
+from normalizer.fleurs import FLEURS_CONFIGS, manifest_key
 
 # Languages scored with voi_oiwer (Orthographically Informed WER over a
 # reference lattice) instead of plain WER. Maps language code → voi_oiwer
@@ -17,9 +18,10 @@ OIWER_LANGUAGES = {
     "hi": "hindi",
 }
 
-# Languages scored with CER instead of WER: they are written without spaces
-# between words, so every character of the normalized text is one token.
-CER_LANGUAGES = {"zh"}
+# Languages scored with CER instead of WER, so every character of the normalized
+# text is one token: Chinese is written without spaces between words, and Korean
+# word spacing varies between transcribers.
+CER_LANGUAGES = {"zh", "ko"}
 
 
 def score_oiwer(manifest: list, language_name: str):
@@ -803,6 +805,8 @@ def score_results(
         "hi": ["Monsoon"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
+        # Korean: FLEURS ko_kr (scored with CER)
+        "ko": ["fleurs"],
     }
     # Standalone single-config repos per language: (substring of the manifest name, label).
     ML_STANDALONE_DATASETS = {
@@ -823,12 +827,9 @@ def score_results(
     metric_name = "CER" if language in CER_LANGUAGES else "WER"
     for lang, datasets in ML_LANG_DATASETS.items():
         col_map = {
-            f"{dataset}_{lang}_test": (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
+            manifest_key(dataset, lang): (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
             for dataset in datasets
         }
-        # Urdu uses google/fleurs config ur_pk rather than fleurs_ur.
-        if lang == "ur":
-            col_map = {"ur_pk_test": ("FLEURS WER", None)}
         header = "model,RTFx," + ",".join(
             f"{ML_DATASET_LABELS[dataset]} {metric_name}" for dataset in datasets
         )
@@ -838,7 +839,7 @@ def score_results(
         for manifest_substr, label in ML_STANDALONE_DATASETS.get(lang, []):
             col_map[manifest_substr] = (f"{label} {metric_name}", None)
             header += f",{label} {metric_name}"
-        presence = "_ur_pk_test" if lang == "ur" else f"_{lang}_test"
+        presence = None if lang in FLEURS_CONFIGS else f"_{lang}_test"
         FAMILY_CONFIGS.append((f"ml_{lang}", presence, header, col_map))
 
     # Restrict scoring to only the datasets relevant to the requested families.
@@ -1289,7 +1290,7 @@ def score_results(
         if families is not None and family_key not in families:
             continue
         if family_key.startswith("ml_"):
-            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur"
+            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur", "ko"
         else:
             family_name = FAMILY_DISPLAY_NAMES.get(
                 family_key, family_key.capitalize()

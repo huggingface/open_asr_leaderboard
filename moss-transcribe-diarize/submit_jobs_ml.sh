@@ -16,7 +16,7 @@ ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="${MODEL_ID:-OpenMOSS-Team/MOSS-Transcribe-Diarize}"
 MODEL_REVISION="${MODEL_REVISION:-e5118b411bf5a77d7a90c4941066bec93c967312}"
 
-SUPPORTED_LANGUAGES="de es fr it nl pt zh"
+SUPPORTED_LANGUAGES="de es fr it ko nl pt zh"
 MAX_NEW_TOKENS="${MAX_NEW_TOKENS:-2048}"
 BATCH_MAX_NEW_TOKENS="${BATCH_MAX_NEW_TOKENS:-512}"
 MAX_EVAL_SAMPLES="${MAX_EVAL_SAMPLES:--1}"
@@ -61,8 +61,10 @@ fi
 pids=()
 for config in "${DATASET_CONFIGS[@]}"; do
     read -r dataset language <<< "${config}"
-    config_name="${dataset}_${language}"
-    dataset_path="${DATASET_PATH}"
+    JOB_DATASET="$DATASET_PATH"
+    set_ml_config "$dataset" "$language" || exit 1
+    config_name="$CONFIG_NAME"
+    dataset_path="$JOB_DATASET"
     if [[ "${dataset}" == "eslo-telephony" || "${dataset}" == "accueil-ubs" ]]; then
         # French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
         config_name="chunked"
@@ -130,8 +132,10 @@ RUN_RESULTS=$(python "${FETCH_RUN_RESULTS}" \
 missing=0
 for config in "${DATASET_CONFIGS[@]}"; do
     read -r dataset language <<< "${config}"
-    config_name="${dataset}_${language}"
-    dataset_path="${DATASET_PATH}"
+    JOB_DATASET="$DATASET_PATH"
+    set_ml_config "$dataset" "$language" || exit 1
+    config_name="$CONFIG_NAME"
+    dataset_path="$JOB_DATASET"
     if [[ "${dataset}" == "eslo-telephony" || "${dataset}" == "accueil-ubs" ]]; then
         # French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
         config_name="chunked"

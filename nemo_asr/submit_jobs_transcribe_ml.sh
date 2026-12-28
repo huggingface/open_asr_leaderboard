@@ -4,7 +4,7 @@ set -Eeuo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/submit_jobs_transcribe_common.sh"
 
-SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it ko nl pt vi zh"
 
 ML_DATASET_PATH="${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ML_CONCURRENCY="${ML_CONCURRENCY:-192}"
@@ -17,7 +17,9 @@ _configs=("${DATASET_CONFIGS[@]}")
 DATASET_CONFIGS=()
 for _cfg in "${_configs[@]}"; do
     read -r _dataset _language <<< "${_cfg}"
-    _path="${ML_DATASET_PATH}" _config="${_dataset}_${_language}" _profile=default
+    JOB_DATASET="$ML_DATASET_PATH"
+    set_ml_config "$_dataset" "$_language" || exit 1
+    _path="$JOB_DATASET" _config="$CONFIG_NAME" _profile=default
     case "${_dataset}" in
         fleurs) _profile=fleurs ;;
         monsoon) _path=VoiceArena/Monsoon_hi_test _config="-" _profile=monsoon_hi ;;
