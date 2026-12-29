@@ -109,5 +109,10 @@ def build_chat_completion_request(
             "skip_special_tokens": False,
             "spaces_between_special_tokens": False,
             "seed": 0,
+            "repetition_detection": {
+                "min_pattern_size": 1,
+                "max_pattern_size": 8,
+                "min_count": 20,
+            },
         },
     }

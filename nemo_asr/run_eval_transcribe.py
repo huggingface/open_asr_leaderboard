@@ -8,6 +8,7 @@ import io
 import itertools
 import json
 import os
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -18,7 +19,7 @@ os.environ.setdefault("HF_AUDIO_DECODER_BACKEND", "soundfile")
 import numpy as np
 import soundfile as sf
 from datasets import Audio, IterableDataset, load_dataset
-import httpx
+import httpx2
 from openai import OpenAI
 from tqdm import tqdm
 
@@ -492,22 +493,50 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
+class PerThreadOpenAIClient:
+    """One OpenAI + httpx2.Client per worker thread to avoid shared pool lock contention."""
+
+    def __init__(self, **client_kwargs) -> None:
+        self._client_kwargs = client_kwargs
+        self._local = threading.local()
+        self._lock = threading.Lock()
+        self._clients: list[tuple[OpenAI, httpx2.Client]] = []
+
+    def _get_client(self) -> OpenAI:
+        client = getattr(self._local, "client", None)
+        if client is None:
+            http_client = httpx2.Client(
+                limits=httpx2.Limits(max_connections=1, max_keepalive_connections=1)
+            )
+            client = OpenAI(**self._client_kwargs, http_client=http_client)
+            self._local.client = client
+            with self._lock:
+                self._clients.append((client, http_client))
+        return client
+
+    @property
+    def chat(self):
+        return self._get_client().chat
+
+    def __enter__(self) -> PerThreadOpenAIClient:
+        return self
+
+    def __exit__(self, *exc_info) -> None:
+        for client, http_client in self._clients:
+            client.close()
+            http_client.close()
+
+
 def main() -> None:
     args = parse_args()
     total_parameters = int(os.environ["MODEL_TOTAL_PARAMETERS"])
     print(f"Model size: {total_parameters / 1e9:.4f}B parameters")
-    limits = httpx.Limits(
-        max_connections=args.batch_size,
-        max_keepalive_connections=args.batch_size,
-    )
-    with httpx.Client(limits=limits) as http_client:
-        client = OpenAI(
-            base_url=args.server_url,
-            api_key="EMPTY",
-            timeout=args.request_timeout_s,
-            max_retries=args.max_retries,
-            http_client=http_client,
-        )
+    with PerThreadOpenAIClient(
+        base_url=args.server_url,
+        api_key="EMPTY",
+        timeout=args.request_timeout_s,
+        max_retries=args.max_retries,
+    ) as client:
         with ThreadPoolExecutor(max_workers=args.batch_size) as executor:
             warm_up(client, executor, args)
             evaluate(client, executor, args)
