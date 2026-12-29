@@ -242,7 +242,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--revision",
         type=str,
-        default="e6f662a6e7ff9bff835c4de2f4c59467ea0b7b27",
+        default="9943f25e0b53a349445730c89354dcca0b1c1097",
         help="Pinned model commit SHA.",
     )
     parser.add_argument(
