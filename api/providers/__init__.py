@@ -62,6 +62,7 @@ from . import (
     lokutor_provider,
     meta_provider,
     microsoft_azure_provider,
+    misa_provider,
     mistral_provider,
     modulate_provider,
     odesa_provider,

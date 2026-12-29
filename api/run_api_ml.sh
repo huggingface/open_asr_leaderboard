@@ -41,6 +41,7 @@ MODEL_CONFIGS=(
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
     # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
+    # "misa/misa-asr-2.0-nano        4"   # Vietnamese only (DATASETS="fleurs:vi mcv:vi"), no API key
 )
 
 # Select the languages supported by the chosen provider with LANGUAGES.
@@ -213,6 +214,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SPRAG_API_KEY="${SPRAG_API_KEY:-}" \
             -e SPRAG_BASE_URL="${SPRAG_BASE_URL:-}" \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
+            -e MISA_API_URL="${MISA_API_URL:-}" \
             -e META_API_KEY="${META_API_KEY:-}" \
             -e META_FILE_MODE="${META_FILE_MODE:-}" \
             -e META_STREAM_MODE="${META_STREAM_MODE:-}" \
