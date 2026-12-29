@@ -25,7 +25,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Models: "model_id revision batch_size" ──────────────────────────────────
 MODEL_CONFIGS=(
-    "nl1cs/vi-asr-2b 57d659f964ab2c2c8ea596c6f659b309120eba0f 64"
+    "nl1cs/vi-asr-2b e6f662a6e7ff9bff835c4de2f4c59467ea0b7b27 64"
 )
 
 SUPPORTED_LANGUAGES="vi"
