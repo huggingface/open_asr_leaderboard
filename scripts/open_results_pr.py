@@ -227,9 +227,9 @@ def build_targets(language=None):
         "voicearena_entity": Target(
             "voicearena_entity",
             "hf-audio/open_asr_private_data_results",
-            "voicearena_entity.csv",
+            "english_entity_latest.csv",
             PRIVATE_BUCKET,
-            passes=[(["voicearena_private_entity"], "en")],
+            passes=[],
             entity={"Entity_ASR_Private_Dataset": "Voice Arena Entity Private Accuracy"},
         ),
         # Liva-AI accented English (Arabic / West-African accents). The accent
@@ -446,9 +446,9 @@ def entity_accuracy(target, local_dir, model_id, num_workers=None):
                 report = score_manifest(read_manifest(path), dataset_maps(dataset), num_workers=num_workers)
                 if not report["complete_test_split"]:
                     raise ValueError(f"Incomplete Voice Arena Entity test split in {path}")
-                if target.name == "entity":
-                    columns["Voice Arena Entity WER"] = f"{report['wer']:.2f}"
-                    columns["Voice Arena Entity RTFx"] = "" if report["rtfx"] is None else f"{report['rtfx']:.2f}"
+                prefix = label.removesuffix(" Accuracy")
+                columns[f"{prefix} WER"] = f"{report['wer']:.2f}"
+                columns[f"{prefix} RTFx"] = "" if report["rtfx"] is None else f"{report['rtfx']:.2f}"
                 columns[label] = str(report["entity_accuracy"])
                 columns[f"{label} (relaxed)"] = str(report["entity_accuracy_relaxed"])
                 print(f"  [{dataset}] Entity Accuracy {columns[label]}, relaxed {columns[label + ' (relaxed)']}")
@@ -462,18 +462,6 @@ def fetch_csv(repo_id, filename, hf_token):
         header = next(reader)
         rows = [r for r in reader if r]
     return header, rows
-
-
-def add_entity_columns(target, header, rows, values):
-    """Extend existing result sheets only when publishing a complete entity evaluation."""
-    for label in target.entity.values():
-        if label not in values:
-            continue
-        for column in (label.removesuffix(" Accuracy") + " WER", label, f"{label} (relaxed)"):
-            if column not in header:
-                header.append(column)
-        for row in rows:
-            row.extend([""] * (len(header) - len(row)))
 
 
 def upsert(header, rows, model_id, values, metadata, sort, overwrite=False, preserve=()):
@@ -618,10 +606,8 @@ def process(target, args, api, synced):
     )
     if license_defaulted:
         metadata["License"] = API_LICENSE
-    if target.name == "voicearena_entity":
-        add_entity_columns(target, header, rows, values)
     unknown = [c for c in values if c not in header]
-    if unknown and target.name == "entity":
+    if unknown and target.entity:
         raise ValueError(f"Missing entity sheet columns: {unknown}")
     if unknown:
         print(f"WARNING: dropping columns absent from the published header: {unknown}")

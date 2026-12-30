@@ -76,3 +76,26 @@ def test_legacy_voice_code_bench_fields_survive_english_overwrite():
     old = [["m", "82", "5", "120", "7"]]
     rows, _, _, _ = upsert(header, old, "m", {}, {}, False, overwrite=True, preserve=header[1:4])
     assert rows == [["m", "82", "5", "120", ""]]
+
+
+def test_private_entity_publishes_only_aggregates(tmp_path, monkeypatch):
+    targets = build_targets()
+    target = targets["voicearena_entity"]
+    assert target.repo_id == "hf-audio/open_asr_private_data_results"
+    assert target.filename == "english_entity_latest.csv"
+    path = tmp_path / "MODEL_org-model_DATASET_hf-audio-Entity_ASR_Private_Dataset__test.jsonl"
+    path.write_text(json.dumps({"text": "synthetic reference", "pred_text": "synthetic prediction"}) + "\n")
+
+    def score(manifest, maps, num_workers=None):
+        assert maps == arena.MAPS_DIR / "private"
+        return dict(complete_test_split=True, entity_accuracy=80, entity_accuracy_relaxed=90,
+                    wer=5, rtfx=12, clips=manifest)
+
+    monkeypatch.setattr(arena, "score_manifest", score)
+    assert collect_row(target, str(tmp_path), "org/model") == {
+        "Voice Arena Entity Private Accuracy": "80",
+        "Voice Arena Entity Private Accuracy (relaxed)": "90",
+        "Voice Arena Entity Private WER": "5.00",
+        "Voice Arena Entity Private RTFx": "12.00",
+    }
+    assert collect_row(targets["entity"], str(tmp_path), "org/model") == {}
