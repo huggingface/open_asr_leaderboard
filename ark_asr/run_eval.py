@@ -17,7 +17,7 @@ import soundfile as sf
 import torch
 from datasets import Audio, load_dataset
 from kaldialign import edit_distance as kaldi_edit_distance
-from normalizer import data_utils, voice_code_bench
+from normalizer import data_utils, entity_audio, voice_code_bench
 from torch import Tensor
 from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoProcessor, AutoTokenizer
@@ -496,6 +496,7 @@ def main(args):
     print(f"Model size: {sum(p.numel() for p in inferencer.model.parameters()) / 1e9:.2f}B parameters")
 
     def benchmark(batch):
+        batch["audio"] = [entity_audio.decode(audio) for audio in batch["audio"]]
         audios = [np.asarray(audio["array"], dtype=np.float32) for audio in batch["audio"]]
         sampling_rate = batch["audio"][0]["sampling_rate"]
         audios = [pad_audio_to_min_seconds(a, sampling_rate, args.min_audio_seconds) for a in audios]

@@ -1,13 +1,12 @@
 import argparse
 
-import io
 import os
 import torch
 import evaluate
 import soundfile
 
 from tqdm import tqdm
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 import numpy as np
 
@@ -82,14 +81,7 @@ def main(args):
 
     # Prepare data FIRST - this casts audio to proper format with "array" and "sampling_rate" keys
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
-
-    # TorchCodec in the NeMo image can seek outside the buffer on these WAVs.
-    entity_audio = args.dataset_path == "VoiceArena/Entity_ASR_Dataset"
-    if entity_audio:
-        from datasets import Audio
-        from scipy.signal import resample_poly
-
-        dataset = dataset.cast_column("audio", Audio(decode=False))
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     def download_audio_files(batch):
 
@@ -118,17 +110,9 @@ def main(args):
             id = id.replace('/', '_').removesuffix('.wav')
 
             audio_path = os.path.join(CACHE_DIR, f"{id}.wav")
-            if entity_audio:
-                source = io.BytesIO(audio_sample["bytes"]) if audio_sample["bytes"] else audio_sample["path"]
-                audio_array, sample_rate = soundfile.read(source, dtype="float32")
-                if audio_array.ndim > 1:
-                    audio_array = audio_array.mean(axis=1)
-                if sample_rate != 16000:
-                    audio_array = resample_poly(audio_array, 16000, sample_rate)
-                    sample_rate = 16000
-            else:
-                audio_array = np.float32(audio_sample["array"])
-                sample_rate = audio_sample["sampling_rate"]
+            audio_sample = entity_audio.decode(audio_sample)
+            audio_array = np.float32(audio_sample["array"])
+            sample_rate = audio_sample["sampling_rate"]
 
             if not os.path.exists(audio_path):
                 os.makedirs(os.path.dirname(audio_path), exist_ok=True)

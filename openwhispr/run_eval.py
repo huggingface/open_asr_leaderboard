@@ -11,7 +11,7 @@ import torch
 from tqdm import tqdm
 
 import openwhispr_ribbon
-from normalizer import data_utils, voice_code_bench
+from normalizer import data_utils, entity_audio, voice_code_bench
 
 wer_metric = evaluate.load("wer")
 
@@ -57,6 +57,7 @@ def main(args):
         dataset = dataset.take(args.max_eval_samples)
 
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
     openwhispr_ribbon.configure_decoding(asr_model)
 
     def download_audio_files(batch):
@@ -79,6 +80,7 @@ def main(args):
             original_id = sample_id
             clean_id = sample_id.replace("/", "_").removesuffix(".wav")
             audio_path = os.path.join(cache_dir, f"{clean_id}.wav")
+            audio_sample = entity_audio.decode(audio_sample)
             audio_array = np.float32(audio_sample["array"])
             sample_rate = audio_sample["sampling_rate"]
 

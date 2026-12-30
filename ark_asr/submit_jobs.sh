@@ -67,6 +67,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             # counts windows per forward pass) and join them; smaller batch since each recording is several windows.
             EXTRA_ARGS="--chunk_length_s=30 --warmup_steps=1"
             JOB_BATCH_SIZE=16
+        elif [[ "$DATASET_PATH" == "VoiceArena/Entity_ASR_Dataset" ]]; then
+            EXTRA_ARGS="--audio_decode=soundfile"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${JOB_BATCH_SIZE} ${EXTRA_ARGS}"
 
