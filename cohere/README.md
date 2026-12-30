@@ -22,6 +22,7 @@ build time; the TensorRT engines are built on the job's GPU on first use.
 |---|---|---|---|
 | `0.5b` | `MODEL_ID_05B` @ `MODEL_REVISION_05B` | BF16 decoder, FP8-linear encoder | 0.46B |
 | `2b` | `MODEL_ID_2B` @ `MODEL_REVISION_2B` | BF16 decoder, FP8-linear encoder | 2.15B |
+| `2b-oruk` | `MODEL_ID_2B_ORUK` @ `MODEL_REVISION_2B_ORUK` | BF16 throughout | 2.15B |
 
 The repositories and revisions are set in [config.sh](config.sh); results are
 reported under the repository name. Both FP8 encoders use the activation

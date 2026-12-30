@@ -19,6 +19,8 @@ MODEL_ID_05B=CohereLabs/cohere-transcribe-2.0-nano
 MODEL_REVISION_05B=f99c59783033a47d6258fc658ed64b6e5be9c2de
 MODEL_ID_2B=CohereLabs/cohere-transcribe-2.0
 MODEL_REVISION_2B=2562dea0dd1c526a942d5e5c2b53a2af53d8b401
+MODEL_ID_2B_ORUK=oruk/oruk-fourier-2b-open
+MODEL_REVISION_2B_ORUK=576afa9c51865e6899892d712c8d4860f5cb6311
 
 # Prompt language; `auto` lets the model detect it. References are always
 # normalized with the dataset's language (fourth field of the dataset entries below).
@@ -44,6 +46,8 @@ WARMUP_BATCH_SIZE=${WARMUP_BATCH_SIZE:-64}
 # MODELS selects a subset of labels.
 read -ra MODEL_LABELS <<< "${MODELS:-0.5b 2b}"
 model_settings() {
+    MODEL_USE_FP8=${USE_FP8:-1}
+    MODEL_BATCH_SIZES=("$ENCODER_BATCH_SIZE" "$TAIL_BATCH_SIZE" "$DECODER_BATCH_SIZE")
     case "$1" in
         0.5b)
             MODEL_ID=$MODEL_ID_05B
@@ -53,10 +57,16 @@ model_settings() {
             MODEL_ID=$MODEL_ID_2B
             MODEL_REVISION=$MODEL_REVISION_2B
             ;;
+        2b-oruk)
+            MODEL_ID=$MODEL_ID_2B_ORUK
+            MODEL_REVISION=$MODEL_REVISION_2B_ORUK
+            # BF16 throughout: this repository has no FP8 scales. Batch sizes as tested on one H200.
+            MODEL_USE_FP8=0
+            MODEL_BATCH_SIZES=(128 32 512)
+            ;;
         *) echo "Unknown model label: $1" >&2; return 2 ;;
     esac
     MODEL_PRECISION=bf16
-    MODEL_USE_FP8=${USE_FP8:-1}
     MODEL_FOLDER=${MODEL_ID//\//-}
 }
 
@@ -164,8 +174,8 @@ model_args() {
     model_settings "$1"
     MODEL_ARGS=(
         --report-name "$MODEL_ID" --language "$MODEL_LANGUAGE" --device 0
-        --batch-size "$ENCODER_BATCH_SIZE" --tail-batch-size "$TAIL_BATCH_SIZE"
-        --decoder-batch-size "$DECODER_BATCH_SIZE" --precision "$MODEL_PRECISION"
+        --batch-size "${MODEL_BATCH_SIZES[0]}" --tail-batch-size "${MODEL_BATCH_SIZES[1]}"
+        --decoder-batch-size "${MODEL_BATCH_SIZES[2]}" --precision "$MODEL_PRECISION"
         --min-audio-seconds 0.1 --opt-audio-seconds 10 --max-audio-seconds 35
         --optimization-level "$OPTIMIZATION_LEVEL" --engine-cache "$ENGINE_CACHE/$1"
         --warmup-steps "$WARMUP_STEPS" --warmup-batch-size "$WARMUP_BATCH_SIZE"
