@@ -5,15 +5,13 @@ import re
 import torch
 from torch.nn.attention import sdpa_kernel, SDPBackend
 from transformers import AutoConfig, AutoModelForSpeechSeq2Seq, AutoModelForMultimodalLM, AutoModelForCTC, AutoModelForRNNT, AutoModelForTDT, AutoProcessor, GenerationConfig, MODEL_FOR_TDT_MAPPING, MODEL_FOR_MULTIMODAL_LM_MAPPING, MODEL_FOR_SPEECH_SEQ_2_SEQ_MAPPING, MODEL_FOR_CTC_MAPPING, MODEL_FOR_RNNT_MAPPING, CompileConfig
-import evaluate
 from normalizer import data_utils
-from normalizer.eval_utils import normalize_compound_pairs
+from normalizer.eval_utils import score_manifest
 from tqdm import tqdm
 from datasets import IterableDataset, load_dataset, Audio
 import random
 import numpy as np
 
-wer_metric = evaluate.load("wer")
 torch.set_float32_matmul_precision('high')
 
 MODEL_LANGUAGE_CODES = {
@@ -572,11 +570,10 @@ def main(args):
         wer, _ins, _del, _sub = score_oiwer(manifest, OIWER_LANGUAGES[norm_language])
         wer = round(100 * wer, 2)
     else:
-        norm_refs = [data_utils.ml_normalizer(r, lang=norm_language) for r in all_results["references"]]
-        norm_preds = [data_utils.ml_normalizer(p, lang=norm_language) for p in all_results["predictions"]]
-        wer_refs, wer_preds = normalize_compound_pairs(norm_refs, norm_preds)
-        wer = wer_metric.compute(references=wer_refs, predictions=wer_preds)
-        wer = round(100 * wer, 2)
+        # Use the leaderboard alignment, including compound-word matching.
+        wer = score_manifest(
+            data_utils.read_manifest(manifest_path), language=norm_language, multilingual=True, num_workers=1
+        )["wer"]
     rtfx = round(sum(all_results["audio_length_s"]) / sum(all_results["transcription_time_s"]), 2)
     print("WER:", wer, "%", "RTFx:", rtfx)
 

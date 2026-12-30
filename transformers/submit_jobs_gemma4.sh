@@ -69,6 +69,9 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
             # Split into 30 s chunks (this model takes at most ~30 s at a time) and join their transcripts.
             EXTRA_ARGS="--audio_chunk_length_s=30 --audio_chunk_batch_size=16 --attn_implementation=eager"  # the current Transformers has no SDPA for the Gemma 4 audio tower
             JOB_BATCH_SIZE=$(( (BATCH_SIZE + 3) / 4 ))  # long recordings: a quarter of the usual batch
+        elif [[ "$DATASET_PATH" == "VoiceArena/Entity_ASR_Dataset" ]]; then
+            JOB_BATCH_SIZE=8
+            EXTRA_ARGS="--attn_implementation=eager"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${JOB_BATCH_SIZE} ${EXTRA_ARGS}"
 

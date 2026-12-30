@@ -7,7 +7,7 @@ os.environ["HF_HUB_DISABLE_STRICT_FIELD_VALIDATION"] = "1"
 import torch
 import evaluate
 from datasets import IterableDataset
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 import time
 from tqdm import tqdm
@@ -32,6 +32,7 @@ def main(args):
 
     def benchmark(batch, min_new_tokens=None):
         # Load audio inputs
+        batch["audio"] = [entity_audio.decode(audio) for audio in batch["audio"]]
         audios = [torch.tensor(audio["array"], device=device).squeeze(0) for audio in batch["audio"]]
         minibatch_size = len(audios)
         batch["audio_length_s"] = [len(audio["array"]) / audio["sampling_rate"] for audio in batch["audio"]]
@@ -54,6 +55,7 @@ def main(args):
     if args.warmup_steps is not None:
         dataset = data_utils.load_data(args)
         dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+        dataset = entity_audio.prepare(dataset, args.dataset_path)
 
         num_warmup_samples = args.warmup_steps * args.batch_size
         # NOTE (ebezzam) chunked datasets are always map-style, regardless of --streaming
@@ -74,6 +76,7 @@ def main(args):
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     dataset = dataset.map(
         benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"],

@@ -39,11 +39,8 @@ export PYTHONPATH=${REPO_ROOT}:${PYTHONPATH:-}
 # Local normalizer/ package is injected into the job by default, so normalizer
 # changes take effect without rebuilding the image; USE_LOCAL_NORMALIZER=0 uses
 # the image's version instead.
-LOCAL_NORMALIZER_INJECT=
-if [[ ${USE_LOCAL_NORMALIZER:-1} == 1 ]]; then
-    NORMALIZER_B64=$(tar --exclude='__pycache__' --exclude='*.pyc' -czf - -C "${REPO_ROOT}" normalizer | base64 -w0)
-    LOCAL_NORMALIZER_INJECT="echo '${NORMALIZER_B64}' | base64 -d | tar -xzf - -C /app"
-fi
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject) || exit 1
+LOCAL_NORMALIZER_INJECT=${LOCAL_NORMALIZER_INJECT% &&}
 
 # Local runners are injected by default; USE_LOCAL_SCRIPT=0 uses the image's.
 LOCAL_SCRIPT_INJECT=
