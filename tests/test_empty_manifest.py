@@ -47,4 +47,4 @@ def test_skip_empty_manifest_but_count_empty_prediction(
     assert len(results) == 1
     score = next(iter(results.values()))
     assert score["wer"] == 100 and score["del"] == 1
-    assert empty in capsys.readouterr().err
+    assert empty.replace("\\", "/") in capsys.readouterr().err.replace("\\", "/")

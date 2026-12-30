@@ -45,15 +45,16 @@ def test_direct_routing(lang, config, column):
     ("tr", ["tr_tr"], [0, None, None]),
     ("ur", ["ur_pk"], [0, None, None]),
 ])
-def test_manifest_scoring(monkeypatch, capsys, lang, configs, expected):
-    files = [f"MODEL_org-model_DATASET_google-fleurs_{c}_test.jsonl" for c in configs]
-    files.append("MODEL_org-model_DATASET_other_fleurs_de_test.jsonl")
-    monkeypatch.setattr(eval_utils.glob, "glob", lambda *a, **kw: files)
-    monkeypatch.setattr(eval_utils, "read_manifest", lambda path: [
-        {"text": "test", "pred_text": "test", "duration": 2, "time": 1}
-    ])
+def test_manifest_scoring(tmp_path, monkeypatch, capsys, lang, configs, expected):
+    monkeypatch.chdir(tmp_path)
+    for config in configs:
+        eval_utils.write_manifest(
+            ["test"], ["test"], "org/model", "google/fleurs", config, "test",
+            audio_length=[2], transcription_time=[1],
+        )
+    eval_utils.write_manifest(["test"], ["test"], "org/model", "other", "fleurs_de", "test")
     _, results = eval_utils.score_results(
-        ".", language=lang, families=[f"ml_{lang}"], multilingual=True,
+        "./results", language=lang, families=[f"ml_{lang}"], multilingual=True,
         num_workers=1, csv_only=True, summary_format="csv",
     )
     assert len(results) == len(configs)
