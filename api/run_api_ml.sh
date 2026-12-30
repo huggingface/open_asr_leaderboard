@@ -41,6 +41,7 @@ MODEL_CONFIGS=(
     # "sophea/asr-k1                 16"   # English + German only (DATASETS="fleurs:de mcv:de")
     # "SperoAI/odesa-1-pro             8"    # 36 languages supported (all current DATASET_CONFIGS except hy): LANGUAGES="de es fr it nl pt zh hi"
     # "lokutor/conv-2.0              8"
+    # "plaud/Plaud-Transcribe-1      8"
 )
 
 # Select the languages supported by the chosen provider with LANGUAGES.
@@ -202,6 +203,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e SOPHEA_API_KEY="${SOPHEA_API_KEY:-}" -e SOPHEA_API_URL="${SOPHEA_API_URL:-}" \
             -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
+            -e PLAUD_API_KEY="${PLAUD_API_KEY:-}" -e PLAUD_API_URL="${PLAUD_API_URL:-}" \
             -e SPEECHMATICS_API_KEY="${SPEECHMATICS_API_KEY:-}" \
             -e AQUAVOICE_API_KEY="${AQUAVOICE_API_KEY:-}" \
             -e ZOOM_API_KEY="${ZOOM_API_KEY:-}" \
