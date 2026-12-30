@@ -21,6 +21,11 @@ import time
 
 import numpy as np
 
+try:
+    from normalizer import entity_audio
+except ImportError:  # The launcher injects the helper alongside the pinned runner.
+    import entity_audio
+
 MODE = "streaming"
 BATCH_POLICY = "fixed"
 MODEL_ID = "voxnexusai/VoxNexus-ASR-en-24M-v1"
@@ -38,12 +43,12 @@ CHUNK_SAMPLES = 15360
 DECODE = {"decoding_method": "modified_beam_search", "max_active_paths": 4,
           "blank_penalty": 0.0}
 
-
 # The Monsoon alias is part of the original manifest name.
 ALIASES = {
     "VoiceArena/Monsoon_en_IN_test": "VoiceArena/MonsoonASR-Open-ASR-leaderboard-en-IN"
 }
 REVISIONS = {
+    "VoiceArena/Entity_ASR_Dataset": "7f6d570ae8d1650b6d4c68839416d6ec77711841",
     "hf-audio/open-asr-leaderboard": "de79e57adf9983993bcc72586d7313460825f5eb",
     "ArtificialAnalysis/Earnings22-Cleaned-AA": "5999936ee3d8d3cde160e3c65a8cc6ff5b7c5276",
     "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked": "27f7d0056d593231974a752ce03c1e965da69b3f",
@@ -55,6 +60,7 @@ VCB = "besimple-ai/voice-code-bench"
 # Each (repository, config) maps to the raw count and a digest of the ordered
 # prepared IDs and references. No model predictions enter these checks.
 SPLITS = {
+    ("VoiceArena/Entity_ASR_Dataset", ""): (931, "67ed077d027b8fcf39cc0a3edfa5c7a69553e51eb5e3efa0d1178f86470179a1"),
     (PUBLIC, "ami_cleaned"): (7805,
         "529bc692ad778fb3698ce68b92e0e55ae8399333914bd2a090163e7c034b2f5f"),
     ("ArtificialAnalysis/Earnings22-Cleaned-AA-chunked", ""): (341,
@@ -134,6 +140,7 @@ def load_split(args, data_utils, voice_code_bench):
     if len(raw) != count:
         raise ValueError(f"Expected {count} raw rows, got {len(raw)}")
     dataset = data_utils.prepare_data(raw, sampling_rate=SAMPLE_RATE)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
     expected = []
     digest = hashlib.sha256()
     keys = ["parent_id", "chunk_index", "audio_id", "voice_code_bench_revision"]
@@ -216,6 +223,7 @@ def load_model(args):
 
 
 def waveform(audio):
+    audio = entity_audio.decode(audio)
     if hasattr(audio, "get_all_samples"):
         samples = audio.get_all_samples()
         rate, array = samples.sample_rate, samples.data.numpy()

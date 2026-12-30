@@ -141,3 +141,7 @@ results_bucket/*
 *.jsonl
 *.png
 *.json
+# Voice Arena Entity: the public entity maps are committed; the private ones are sent to the maintainers, never
+# committed (they would reveal the private sentences).
+!normalizer/voice_arena_entity_maps/*.json
+normalizer/voice_arena_entity_maps/private/

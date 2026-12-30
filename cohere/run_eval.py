@@ -60,6 +60,7 @@ def remove_brackets(text: str) -> str:
 STANDALONE_DATASET_REPOS = {
     "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked",
     "VoiceArena/Monsoon_en_IN_test",
+    "VoiceArena/Entity_ASR_Dataset",
 }
 
 

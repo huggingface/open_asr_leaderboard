@@ -50,7 +50,7 @@ KM_DATASET_CONFIGS="$dataset_configs" KM_DATASET_PINS="$dataset_pins" \
 
 # Compress both evaluators and the checkout normalizer into one launch payload.
 # Keep grader-only sources out of the ASR job, as upstream's local_normalizer_inject does.
-payload=$(tar --exclude='__pycache__' --exclude='*.pyc' \
+payload=$(tar --exclude='normalizer/voice_arena_entity_maps' --exclude='__pycache__' --exclude='*.pyc' \
     --exclude='normalizer/voice_code_bench_judge.py' --exclude='normalizer/voice_code_bench_prompt.txt' \
     -czf - -C "$script_dir" run_eval.py evaluate.py -C "$upstream_dir" normalizer | base64 | tr -d '\n')
 overlay_sha256=$(printf '%s' "$payload" | python -c \
