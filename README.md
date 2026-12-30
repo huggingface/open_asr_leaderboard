@@ -120,6 +120,16 @@ For contributors who want to test locally, the `requirements/` folder contains p
 
 Each model family has a `run_eval.py` entry point, launched on HF Jobs by a `submit_jobs*.sh` script (e.g. `transformers/submit_jobs_whisper.sh`). `run_eval.py` outputs a JSONL file with predictions and prints WER and RTFx after completion.
 
+To inspect speed by segment duration on a single saved run, use:
+
+```bash
+python scripts/rtfx_by_duration.py path/to/manifest.jsonl --bounds 5 15 30
+```
+
+The diagnostic groups the original JSONL rows by `duration` in seconds, including each upper bound. RTFx is total audio seconds divided by total recorded `time` in the group. A dash means coverage is incomplete. Rows with missing or invalid durations appear under `Unknown`. Empty groups are omitted.
+
+Some runners divide batch time evenly among clips. For those runs the table shows how audio duration relates to the allocated batch time. Use individually timed clips or separate duration-controlled runs to compare latency. This report does not change leaderboard scores.
+
 # Benchmark fitting
 
 The `benchmark_fitting` folder contains scripts to measure whether a model overfits reference transcripts in the test sets. See
