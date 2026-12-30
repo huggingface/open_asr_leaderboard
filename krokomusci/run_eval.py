@@ -600,6 +600,7 @@ def main() -> None:
 
     args = parse_args()
     is_voicecode = args.dataset_path.lower() == voice_code_data.DATASET_ID
+    chunk_recordings = is_voicecode or args.dataset_path == "VoiceArena/Entity_ASR_Dataset"
     with cp.cuda.Device(args.device):
         # Keep the adapter's recording-count, revision, and CTEM manifest checks.
         dataset = (voice_code_data.load_data(args) if is_voicecode else data_utils.load_data(args))
@@ -639,7 +640,7 @@ def main() -> None:
         ).select(indices)
 
         max_samples = round(args.max_audio_seconds * SAMPLE_RATE)
-        if is_voicecode:
+        if chunk_recordings:
             max_samples = voice_code_data.MAX_RECORDING_SECONDS * SAMPLE_RATE
         dataset = dataset.map(
             inspect_audio,
@@ -677,8 +678,11 @@ def main() -> None:
 
         workers = min(args.workers, (len(dataset) + args.batch_size - 1) // args.batch_size)
         backends = [ASR(bundle, device_id=args.device) for _ in range(workers)]
-        if is_voicecode:
-            chunk_samples = round(min(args.max_audio_seconds, voice_code_data.MAX_CHUNK_SECONDS) * SAMPLE_RATE)
+        if chunk_recordings:
+            chunk_seconds = args.max_audio_seconds
+            if is_voicecode:
+                chunk_seconds = min(chunk_seconds, voice_code_data.MAX_CHUNK_SECONDS)
+            chunk_samples = round(chunk_seconds * SAMPLE_RATE)
             backends = [ChunkedASR(backend, args.batch_size, chunk_samples) for backend in backends]
 
         results = benchmark(
@@ -727,7 +731,7 @@ def main() -> None:
                 "including text and word timestamps"
             ),
         }
-        if is_voicecode:
+        if chunk_recordings:
             metadata["recording_chunking"] = {
                 "method": "fewest equal, contiguous nonoverlapping pieces",
                 "maximum_chunk_seconds": chunk_samples / SAMPLE_RATE,

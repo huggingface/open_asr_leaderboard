@@ -28,6 +28,10 @@ MODEL_LANGUAGE_CODES = {
     "hi": "hin",
     "vi": "vie",
     "ur": "urd",
+    "ko": "kor",
+    "ne": "npi",
+    "pl": "pol",
+    "tr": "tur",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -54,6 +58,9 @@ def remove_brackets(text):
 # Gemma 4 is a general multimodal LLM, not a dedicated ASR model: the task has to
 # come from an explicit instruction in the chat template.
 GEMMA4_LANGUAGE_NAMES = {
+    "ne": "Nepali",
+    "pl": "Polish",
+    "tr": "Turkish",
     "de": "German",
     "en": "English",
     "es": "Spanish",
@@ -64,6 +71,7 @@ GEMMA4_LANGUAGE_NAMES = {
     "pt": "Portuguese",
     "vi": "Vietnamese",
     "ur": "Urdu",
+    "ko": "Korean",
 }
 
 
@@ -123,6 +131,7 @@ def main(args):
         model = cls_model.from_pretrained(
             args.model_id,
             dtype=torch_dtype,
+            revision=args.revision,
             attn_implementation={
                 "acoustic_tokenizer_encoder_config": "eager",
                 "semantic_tokenizer_encoder_config": "eager",
@@ -249,10 +258,10 @@ def main(args):
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
 
+    from normalizer.fleurs import reference_column
+    ref_column = reference_column(args.dataset, CONFIG_NAME)
+
     def benchmark(batch, min_new_tokens=None):
-        # Direct google/fleurs uses `transcription`, unlike leaderboard mirrors.
-        if "text" not in batch and "transcription" in batch:
-            batch["text"] = batch["transcription"]
         audios = [audio["array"] for audio in batch["audio"]]
         minibatch_size = len(audios)
         sampling_rate = batch["audio"][0]["sampling_rate"]
@@ -461,7 +470,8 @@ def main(args):
             # and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = batch["text"]  # raw; normalization applied at scoring time
+            column = "transcription" if ref_column == "text" and "text" not in batch else ref_column
+            batch["references"] = batch[column]  # raw; normalization applied at scoring time
 
         return batch
 

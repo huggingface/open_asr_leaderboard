@@ -6,18 +6,23 @@ from datasets import Audio, IterableDataset, load_dataset
 from huggingface_hub import snapshot_download
 from normalizer import (
     ArmenianTextNormalizer,
+    NepaliTextNormalizer,
     UrduTextNormalizer,
     BasicMultilingualTextNormalizer,
     EnglishTextNormalizer,
 )
 
 from .chinese_normalizer import ChineseTextNormalizer
+from .fleurs import reference_column
+from .korean_normalizer import KoreanTextNormalizer
 from .eval_utils import (
     merge_chunked_manifest,
     normalize_compound_pairs,
     read_manifest,
     write_manifest,
 )
+from .polish_normalizer import polish_prenormalize
+from .turkish_normalizer import turkish_prenormalize
 
 
 def is_target_text_in_range(ref):
@@ -135,6 +140,14 @@ def french_written_forms(text):
         text = re.sub(rf"(?<!\S){compound}(?!\S)", compound.replace(" ", ""), text)
     return _FRENCH_TITLES_PATTERN.sub(lambda m: FRENCH_TITLES[m.group(1)], text)
 
+# Language-specific fixes applied to the raw text before the generic path. Unlike
+# _language_normalizers, which replace the generic path, these keep num2words and
+# the filler removal.
+LANGUAGE_PRENORMALIZERS = {
+    "pl": polish_prenormalize,
+    "tr": turkish_prenormalize,
+}
+
 
 class MultilingualNormalizer(BasicMultilingualTextNormalizer):
     """BasicMultilingualTextNormalizer with optional number normalization.
@@ -148,7 +161,9 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
         super().__init__(remove_diacritics)
         self._language_normalizers = {
             "hy": ArmenianTextNormalizer(),
+            "ne": NepaliTextNormalizer(),
             "zh": ChineseTextNormalizer(),
+            "ko": KoreanTextNormalizer(),
             "ur": UrduTextNormalizer(),
         }
         # Pre-compile filler patterns. Each filler word is passed through the
@@ -242,6 +257,9 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
             s = self._normalize_vi_numbers(s)
         if lang == "fr":
             s = french_spoken_forms(s)
+        prenormalize = LANGUAGE_PRENORMALIZERS.get(lang)
+        if prenormalize is not None:
+            s = prenormalize(s)
         s = super().__call__(s)
         if lang == "vi":
             s = self._normalize_vi_tone_placement(s)
@@ -408,6 +426,8 @@ def load_data(args):
         revision=getattr(args, "dataset_revision", None),
     )
 
+    if reference_column(args.dataset_path, args.dataset) == "raw_transcription":
+        dataset = dataset.rename_column("raw_transcription", "text")
     return dataset
 
 

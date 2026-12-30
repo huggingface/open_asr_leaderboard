@@ -20,7 +20,7 @@ from run_eval import SAMPLE_RATE, benchmark, export_bundle, inspect_audio
 
 from normalizer import data_utils
 
-LANGUAGES = ("de", "fr", "it", "es", "pt", "nl")
+LANGUAGES = ("de", "fr", "it", "es", "pt", "nl", "pl")
 
 
 def parse_args() -> Namespace:
@@ -43,6 +43,7 @@ def parse_args() -> Namespace:
         )
     )
 
+    parser.add_argument("--dataset-revision", default=None)
     parser.add_argument(
         "--model-id",
         type=str,

@@ -20,7 +20,7 @@ from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoProcessor
 from transformers.generation.logits_process import LogitsProcessor
 
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 
 
@@ -374,7 +374,7 @@ def main(args: argparse.Namespace) -> int:
     model, processor, device, dtype, pad_token_id = load_model(args)
 
     def benchmark(batch):
-        waveforms = [_to_16khz(item) for item in batch["audio"]]
+        waveforms = [_to_16khz(entity_audio.decode(item)) for item in batch["audio"]]
         audio_lengths = [len(waveform) / SAMPLE_RATE for waveform in waveforms]
         minibatch_size = len(waveforms)
         try:
@@ -421,7 +421,8 @@ def main(args: argparse.Namespace) -> int:
 
     def load_prepared_dataset():
         dataset = data_utils.load_data(args)
-        return data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+        dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb and not getattr(args, "language", None))
+        return entity_audio.prepare(dataset, args.dataset_path)
 
     if args.warmup_steps:
         warmup = load_prepared_dataset()

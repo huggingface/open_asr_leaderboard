@@ -14,7 +14,7 @@ import torch
 from datasets import IterableDataset
 from tqdm import tqdm
 
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 from normalizer.eval_utils import align_manifests
 from trelis_streaming import SAMPLE_RATE, load
@@ -50,9 +50,10 @@ def main(args):
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
     dataset = data_utils.prepare_data(dataset, sampling_rate=SAMPLE_RATE, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     def benchmark(batch):
-        audios = [audio["array"] for audio in batch["audio"]]
+        audios = [entity_audio.decode(audio)["array"] for audio in batch["audio"]]
         batch["audio_length_s"] = [len(a) / SAMPLE_RATE for a in audios]
         minibatch_size = len(audios)
         batch["audio_filepath"] = data_utils.extract_audio_filepaths_from_batch(batch, minibatch_size)

@@ -13,6 +13,7 @@ import itertools
 from tqdm import tqdm
 from dotenv import load_dotenv
 from normalizer import data_utils
+from normalizer.fleurs import reference_column
 from normalizer.eval_utils import CER_LANGUAGES, OIWER_LANGUAGES, normalize_compound_pairs, print_ml_cer, score_oiwer
 import concurrent.futures
 from providers import get_provider, PermanentError
@@ -110,6 +111,7 @@ def transcribe_dataset(
     max_samples=None,
     max_workers=4,
     prompt=None,
+    dataset_revision=None,
 ):
     # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
     # carries its parent's transcript, chunk predictions are joined per parent before scoring.
@@ -127,10 +129,10 @@ def transcribe_dataset(
         # config_name is None/"" for single-config repos (e.g. HF_Hindi_Private_Set)
         if is_chunked:
             ds = data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=dataset_path, split=split), config_name
+                argparse.Namespace(dataset_path=dataset_path, split=split, dataset_revision=dataset_revision), config_name
             )
         else:
-            ds = datasets.load_dataset(dataset_path, config_name or None, split=split, streaming=False)
+            ds = datasets.load_dataset(dataset_path, config_name or None, split=split, streaming=False, revision=dataset_revision)
         ds = ds.cast_column("audio", Audio(sampling_rate=16000))
         if max_samples:
             ds = ds.select(range(min(max_samples, len(ds))))
@@ -154,7 +156,7 @@ def transcribe_dataset(
         """
         if row.get("lattice") is not None:
             return json.dumps(row["lattice"], ensure_ascii=False)
-        return row.get("text", "").strip()
+        return row[reference_column(dataset_path, config_name)].strip()
 
     def process_sample(sample):
         if use_url:
@@ -282,6 +284,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Multilingual API Transcription Script with Concurrency"
     )
+    parser.add_argument("--dataset_revision", default=None)
     parser.add_argument("--dataset_path", required=True)
     parser.add_argument(
         "--config_name",
@@ -315,6 +318,7 @@ if __name__ == "__main__":
 
     transcribe_dataset(
         dataset_path=args.dataset_path,
+        dataset_revision=args.dataset_revision,
         config_name=args.config_name,
         split=args.split,
         model_name=args.model_name,

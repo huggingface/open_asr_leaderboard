@@ -16,8 +16,8 @@ References come from the annotation dataset ANNOTATIONS_REPO_ID: one `lattice` p
 list of accepted variants, as in VoiceArena/Monsoon_hi_test. They are scored with voi_oiwer. Every clip is matched by
 the SHA-256 of its decoded audio, so a changed upstream file is an error.
 
-    python scripts/prepare_vistaar_vaani_hi.py --output_dir /tmp/hindi     # build locally
-    python scripts/prepare_vistaar_vaani_hi.py --push                      # open a PR on the Hub
+    python scripts/prepare_vistaar_vaani_hi.py --output_dir hindi
+    python scripts/prepare_vistaar_vaani_hi.py --push-private user/repo
 """
 
 import argparse
@@ -28,18 +28,19 @@ import shutil
 import zipfile
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import requests
 import soundfile as sf
 from datasets import Audio, Dataset, Features, Sequence, Value
-from huggingface_hub import hf_hub_download
+from huggingface_hub import HfApi, hf_hub_download
 
 
 ANNOTATIONS_REPO_ID = "fonada/vistaar-vaani-hindi-oiwer"
 VISTAAR_URL = "https://indicwhisper.objectstore.e2enetworks.net/vistaar_benchmarks/{source}.zip"
 VAANI_REPO_ID = "ARTPARK-IISc/Vaani-Benchmark-V1.0"
 VAANI_REVISION = "716314fa00dd92574290e050b6f0d1c5d5434f3c"
-HUB_REPO_ID = "hf-audio/open-asr-leaderboard-multilingual-datasets"
+
 
 FEATURES = Features({
     "dataset": Value("string"),
@@ -125,7 +126,12 @@ def build(name, get_audio, args):
     if len(examples) != len(rows):
         raise ValueError(f"{name}: found {len(examples)} of {len(rows)} clips")
 
-    dataset = Dataset.from_list(examples, features=FEATURES)
+    # Audio is already encoded. Build Arrow chunks without re-encoding the clips
+    # or exceeding the 2 GiB limit of a single binary array.
+    schema = FEATURES.arrow_schema
+    batches = [pa.RecordBatch.from_pylist(examples[i:i + 128], schema=schema)
+               for i in range(0, len(examples), 128)]
+    dataset = Dataset(pa.Table.from_batches(batches, schema=schema))
     return dataset.sort("audio_length_s", reverse=True)
 
 
@@ -133,27 +139,26 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--configs", nargs="+", default=["vistaar_hi", "vaani_hi"], choices=["vistaar_hi", "vaani_hi"])
     parser.add_argument("--annotations_dir", type=Path, help="local copy of the annotation files")
-    parser.add_argument("--annotations_revision", default="main")
+    parser.add_argument("--annotations_revision", default="1169d2dfc1205cd4dd6a49ff10158d84cefc38d3")
     parser.add_argument("--vistaar_dir", type=Path, help="extracted Vistaar benchmarks (<source>/hindi/wavs/...)")
     parser.add_argument("--vaani_dir", type=Path, help="local snapshot of the Vaani benchmark (data/hindi/...)")
     parser.add_argument("--cache_dir", type=Path, default=Path("vistaar_vaani_cache"))
     parser.add_argument("--output_dir", type=Path, help="write <config>/test.parquet here")
-    parser.add_argument("--push", action="store_true", help=f"push the configs to one PR on {HUB_REPO_ID}")
-    parser.add_argument("--hub_revision", help="push to this existing PR ref (refs/pr/N) instead of a new one")
+    parser.add_argument("--push-private", metavar="USER/REPO", help="create a private dataset for both configs")
     args = parser.parse_args()
-
-    revision = args.hub_revision
+    if args.push_private:
+        if set(args.configs) != {"vistaar_hi", "vaani_hi"}:
+            parser.error("--push-private requires both configs")
+        api = HfApi()
+        api.create_repo(args.push_private, repo_type="dataset", private=True)
     for name in args.configs:
         dataset = build(name, vistaar_audio if name == "vistaar_hi" else vaani_audio, args)
         print(f"{name}: {len(dataset)} clips, {sum(dataset['audio_length_s']) / 3600:.2f} h")
         if args.output_dir:
             (args.output_dir / name).mkdir(parents=True, exist_ok=True)
             dataset.to_parquet(str(args.output_dir / name / "test.parquet"))
-        if args.push:
-            info = dataset.push_to_hub(
-                HUB_REPO_ID, config_name=name, split="test", revision=revision, create_pr=revision is None,
-                commit_message=f"Add {name}",
-            )
-            if revision is None:
-                revision = info.pr_revision
-                print(f"Opened PR: {info.pr_url}")
+        if args.push_private:
+            info = dataset.push_to_hub(args.push_private, config_name=name, split="test", private=True)
+    if args.push_private:
+        print(f"export HINDI_OIWER_REPO={args.push_private}")
+        print(f"export HINDI_OIWER_REVISION={info.oid}")
