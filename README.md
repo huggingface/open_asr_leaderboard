@@ -112,9 +112,7 @@ ONLY_DATASETS=voicearena_entity bash transformers/submit_jobs_whisper.sh
 RESULTS_BUCKET="<your-bucket>" ONLY_DATASETS=voicearena_entity MODEL="gladia/solaria-3 20" bash api/run_api.sh
 ```
 
-Preserve the dataset clip ID in `audio_filepath` when adding a runner. The longest public clip is 45.24 seconds. Install `requirements/requirements_voice_arena_entity_scoring.txt` in the scoring environment and run `python -m normalizer.voice_arena_entity --manifest <manifest.jsonl>` to inspect strict and relaxed accuracy. The entity results writer requires all 931 clips.
-
-Publish entity metrics separately from short-form WER with `python scripts/open_results_pr.py --target entity --model_id ORG/MODEL --open_pr` (add `--api` for API models). This updates `english_entity_latest.csv` from the Voice Arena manifest and the complete VoiceCodeBench BF16 `.summary.json`, using whichever benchmarks are present. Default merge mode preserves scores for the other benchmark. Use the same model key as in `english_short_latest.csv`, including any `--row_name` override. API RTFx stays blank. The Space can compute the macroaverage from CTEM and strict accuracy when both are available.
+Preserve the dataset clip ID in `audio_filepath` when adding a runner. The longest public clip is 45.24 seconds. Install `requirements/requirements_voice_arena_entity_scoring.txt` in the scoring environment and run `python -m normalizer.voice_arena_entity --manifest <manifest.jsonl>` to inspect strict and relaxed accuracy.
 
 ## Local evaluation
 
