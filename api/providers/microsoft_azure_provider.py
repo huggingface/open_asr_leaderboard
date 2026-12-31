@@ -19,6 +19,7 @@ class MicrosoftAzureProvider(APIProvider):
         "en": "en-US",
         "pl": "pl-PL",
         "tr": "tr-TR",
+        "tl": "fil-PH",
         "es": "es-ES",
         "fr": "fr-FR",
         "de": "de-DE",
