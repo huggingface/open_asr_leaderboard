@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Multilingual API ASR Evaluation Script
-# Uses the shared multilingual splits, including Vistaar and Vaani when configured.
+# Uses the shared multilingual splits, including Monsoon and Vaani for Hindi.
 
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_private}"
 IMAGE_TAG="${IMAGE_TAG:-api-eval}"

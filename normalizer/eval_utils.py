@@ -837,8 +837,8 @@ def score_results(
         "tr": ["fleurs"],
         "tl": ["fleurs"],
         "vi": ["fleurs", "mcv"],
-        # Hindi: VoiceArena/Monsoon_hi_test, Vistaar and Vaani (scored with voi_oiwer, see OIWER_LANGUAGES)
-        "hi": ["Monsoon", "vistaar", "vaani"],
+        # Hindi: VoiceArena/Monsoon_hi_test and Vaani (scored with voi_oiwer, see OIWER_LANGUAGES)
+        "hi": ["Monsoon", "vaani"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
         # Korean: FLEURS ko_kr (scored with CER)
@@ -856,7 +856,6 @@ def score_results(
         "mcv": "MCV",
         "mls": "MLS",
         "Monsoon": "Monsoon",
-        "vistaar": "Vistaar",
         "vaani": "Vaani",
         "aishell1": "AISHELL-1",
     }

@@ -104,7 +104,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
         OIWER_SETUP=""
         case "$CONFIG_NAME" in
-            vistaar_hi|vaani_hi) OIWER_SETUP="pip install -q 'voi_oiwer>=0.1.5' &&" ;;
+            vaani_hi) OIWER_SETUP="pip install -q 'voi_oiwer>=0.1.5' &&" ;;
         esac
         hf jobs run \
             --flavor "$FLAVOR" \

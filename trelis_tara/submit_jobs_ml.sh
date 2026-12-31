@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for Trelis/tara evaluation.
-# Hindi uses Monsoon and Vaani, plus Vistaar when configured.
+# Hindi uses Monsoon and Vaani.
 # This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 

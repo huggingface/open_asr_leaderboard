@@ -276,16 +276,6 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "vaani hi"
 )
 
-# Vistaar uses a separately prepared Hindi dataset with a user-supplied pin.
-if [[ -n "${HINDI_OIWER_REPO:-}" || -n "${HINDI_OIWER_REVISION:-}" ]]; then
-    if [[ ! "${HINDI_OIWER_REPO:-}" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ || ! "${HINDI_OIWER_REVISION:-}" =~ ^[0-9a-f]{40}$ ]]; then
-        echo "Set HINDI_OIWER_REPO and HINDI_OIWER_REVISION to the prepared dataset and its full commit SHA." >&2
-        return 1
-    fi
-    DEFAULT_MULTILINGUAL_DATASET_PINS+=("$HINDI_OIWER_REPO $HINDI_OIWER_REVISION")
-    DEFAULT_MULTILINGUAL_DATASET_CONFIGS+=("vistaar hi")
-fi
-
 # use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES, and
 # DATASET_PATH (the repo of the config entries) defaults to the multilingual datasets repo. If SUPPORTED_LANGUAGES is not
 # set, it is the union of the two-letter language codes listed in the MODEL_CONFIGS entries ("model_id batch_size de fr ...").
@@ -308,15 +298,10 @@ use_default_multilingual_datasets() {
     DATASET_CONFIGS=(${out[@]+"${out[@]}"})
 }
 
-# Set CONFIG_NAME and override JOB_DATASET for direct FLEURS and private Vistaar configs.
+# Set CONFIG_NAME and override JOB_DATASET only for direct FLEURS configs.
 # The caller initializes JOB_DATASET to its usual multilingual dataset.
 set_ml_config() {
     local config=""
-    if [[ "$2" == hi && "$1" == vistaar ]]; then
-        JOB_DATASET="${HINDI_OIWER_REPO:?Set HINDI_OIWER_REPO for Vistaar}"
-        CONFIG_NAME="${1}_hi"
-        return 0
-    fi
     if [[ "$1" == fleurs ]]; then
         config=$(python "${SUBMIT_UTILS_REPO_ROOT}/normalizer/fleurs.py" "$2") || return 1
     fi
