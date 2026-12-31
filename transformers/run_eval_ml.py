@@ -5,15 +5,13 @@ import re
 import torch
 from torch.nn.attention import sdpa_kernel, SDPBackend
 from transformers import AutoConfig, AutoModelForSpeechSeq2Seq, AutoModelForMultimodalLM, AutoModelForCTC, AutoModelForRNNT, AutoModelForTDT, AutoProcessor, GenerationConfig, MODEL_FOR_TDT_MAPPING, MODEL_FOR_MULTIMODAL_LM_MAPPING, MODEL_FOR_SPEECH_SEQ_2_SEQ_MAPPING, MODEL_FOR_CTC_MAPPING, MODEL_FOR_RNNT_MAPPING, CompileConfig
-import evaluate
 from normalizer import data_utils
-from normalizer.eval_utils import normalize_compound_pairs
+from normalizer.eval_utils import score_manifest
 from tqdm import tqdm
 from datasets import IterableDataset, load_dataset, Audio
 import random
 import numpy as np
 
-wer_metric = evaluate.load("wer")
 torch.set_float32_matmul_precision('high')
 
 MODEL_LANGUAGE_CODES = {
@@ -28,10 +26,12 @@ MODEL_LANGUAGE_CODES = {
     "hi": "hin",
     "vi": "vie",
     "ur": "urd",
+    "zh": "cmn",
     "ko": "kor",
     "ne": "npi",
     "pl": "pol",
     "tr": "tur",
+    "tl": "tgl",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -39,6 +39,9 @@ RNNT_LANGUAGE_LOCALES = {
     "zh": "zh-CN",
     "vi": "vi-VN",
 }
+
+# Qwen3-ASR lists Filipino as "fil" and rejects "tl".
+QWEN3_ASR_LANGUAGE_CODES = {"tl": "fil"}
 
 
 def remove_brackets(text):
@@ -58,9 +61,12 @@ def remove_brackets(text):
 # Gemma 4 is a general multimodal LLM, not a dedicated ASR model: the task has to
 # come from an explicit instruction in the chat template.
 GEMMA4_LANGUAGE_NAMES = {
+    "hy": "Armenian",
+    "zh": "Chinese",
     "ne": "Nepali",
     "pl": "Polish",
     "tr": "Turkish",
+    "tl": "Filipino",
     "de": "German",
     "en": "English",
     "es": "Spanish",
@@ -348,7 +354,11 @@ def main(args):
                     sampling_rate=sampling_rate,
                     format=["wav"] * len(audios),
                 )
-            elif is_qwen3_asr or is_omniasr_alm:
+            elif is_qwen3_asr:
+                inputs = processor.apply_transcription_request(
+                    audios, language=QWEN3_ASR_LANGUAGE_CODES.get(args.language, args.language)
+                )
+            elif is_omniasr_alm:
                 inputs = processor.apply_transcription_request(audios, language=args.language)
             else:
                 inputs = processor.apply_transcription_request(audios)
@@ -563,11 +573,10 @@ def main(args):
         wer, _ins, _del, _sub = score_oiwer(manifest, OIWER_LANGUAGES[norm_language])
         wer = round(100 * wer, 2)
     else:
-        norm_refs = [data_utils.ml_normalizer(r, lang=norm_language) for r in all_results["references"]]
-        norm_preds = [data_utils.ml_normalizer(p, lang=norm_language) for p in all_results["predictions"]]
-        wer_refs, wer_preds = normalize_compound_pairs(norm_refs, norm_preds)
-        wer = wer_metric.compute(references=wer_refs, predictions=wer_preds)
-        wer = round(100 * wer, 2)
+        # Use the leaderboard alignment, including compound-word matching.
+        wer = score_manifest(
+            data_utils.read_manifest(manifest_path), language=norm_language, multilingual=True, num_workers=1
+        )["wer"]
     rtfx = round(sum(all_results["audio_length_s"]) / sum(all_results["transcription_time_s"]), 2)
     print("WER:", wer, "%", "RTFx:", rtfx)
 

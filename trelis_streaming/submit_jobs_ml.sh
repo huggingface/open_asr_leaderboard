@@ -24,7 +24,7 @@ MODEL_CONFIGS=(
     "Trelis/streaming-transcription-1 ${BATCH_SIZE:-128}"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt tr vi"
+SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt tr vi zh"
 
 # ── Datasets/languages: "dataset language" ───────────────────────────────────
 # "monsoon hi" uses the standalone VoiceArena/Monsoon_hi_test repo (no config);

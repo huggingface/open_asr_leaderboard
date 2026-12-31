@@ -12,6 +12,7 @@ from scripts.score_bucket_results import ML_TABLE_DATASETS, _language_row
     ("ko", "ko_kr", "raw_transcription"),
     ("ne", "ne_np", "raw_transcription"),
     ("pl", "pl_pl", "raw_transcription"),
+    ("tl", "fil_ph", "raw_transcription"),
     ("tr", "tr_tr", "raw_transcription"),
     ("ur", "ur_pk", "transcription"),
 ])
@@ -42,6 +43,7 @@ def test_direct_routing(lang, config, column):
     ("pl", ["pl_pl", "mls_pl"], [0, None, 0]),
     ("ko", ["ko_kr"], [0, None, None]),
     ("ne", ["ne_np"], [0, None, None]),
+    ("tl", ["fil_ph"], [0, None, None]),
     ("tr", ["tr_tr"], [0, None, None]),
     ("ur", ["ur_pk"], [0, None, None]),
 ])
@@ -85,12 +87,26 @@ def test_nepali_uses_raw_reference(monkeypatch):
     assert data_utils.get_text(data_utils.load_data(args)[0]) == raw
 
 
+def test_filipino_uses_raw_reference_and_keeps_digits(monkeypatch):
+    from datasets import Dataset
+    from types import SimpleNamespace
+    from normalizer import data_utils
+
+    raw = "Dumating sila noong 1987, alas-7 ng gabi."
+    sample = Dataset.from_dict({"raw_transcription": [raw], "transcription": ["dumating sila"]})
+    monkeypatch.setattr(data_utils, "load_dataset", lambda *a, **kw: sample)
+    args = SimpleNamespace(dataset_path="google/fleurs", dataset="fil_ph", split="test", streaming=False)
+    assert data_utils.get_text(data_utils.load_data(args)[0]) == raw
+    # num2words has no Filipino; under the code "fil" it would write Finnish numbers.
+    assert data_utils.ml_normalizer(raw, lang="tl") == "dumating sila noong 1987 alas 7 ng gabi"
+
+
 def test_default_datasets_and_pins():
     output = subprocess.check_output(
         ["bash", "-ec", """
         source scripts/submit_utils.sh
         USE_LOCAL_SCRIPT=1
-        SUPPORTED_LANGUAGES="ko ne pl tr"
+        SUPPORTED_LANGUAGES="ko ne pl tl tr"
         use_default_multilingual_datasets
         for cfg in "${DATASET_CONFIGS[@]}"; do
             read -r dataset language <<< "$cfg"
@@ -106,6 +122,7 @@ def test_default_datasets_and_pins():
         "google/fleurs ne_np --dataset_revision=70bb2e84b976b7e960aa89f1c648e09c59f894dd",
         "google/fleurs pl_pl --dataset_revision=70bb2e84b976b7e960aa89f1c648e09c59f894dd",
         "google/fleurs tr_tr --dataset_revision=70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+        "google/fleurs fil_ph --dataset_revision=70bb2e84b976b7e960aa89f1c648e09c59f894dd",
         "hf-audio/open-asr-leaderboard-multilingual-datasets mls_pl "
         "--dataset_revision=fe1a37252229ee76ae742d62657bd13be1671ad3",
     ]

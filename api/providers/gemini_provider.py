@@ -14,6 +14,7 @@ LANGUAGE_CODES = {
     "ne": "ne-NP",
     "pl": "pl-PL",
     "tr": "tr-TR",
+    "tl": "fil-PH",
     "de": "de-DE",
     "fr": "fr-FR",
     "it": "it-IT",
