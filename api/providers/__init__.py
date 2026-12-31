@@ -58,6 +58,7 @@ from . import (
     fonada_provider,
     gemini_provider,
     gabsy_provider,
+    giggy_provider,
     gladia_provider,
     lokutor_provider,
     meta_provider,
