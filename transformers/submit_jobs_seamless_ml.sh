@@ -31,11 +31,10 @@ MODEL_CONFIGS=(
     "facebook/seamless-m4t-v2-large 16"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pt ur vi zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tr ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
-
 
 filter_only_datasets_languages || exit 1
 
@@ -60,12 +59,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
             JOB_DATASET="$ESLO_TELEPHONY_DATASET_PATH"
             [[ "$DATASET" == "accueil-ubs" ]] && JOB_DATASET="$ACCUEIL_UBS_DATASET_PATH"
-            CONFIG_NAME=chunked
-            CONFIG_ARG="--config_name=chunked --language=fr"
-        elif [[ "$LANGUAGE" == "ur" ]]; then
-            JOB_DATASET=google/fleurs
-            CONFIG_NAME=ur_pk
-            CONFIG_ARG="--config_name=ur_pk --language=ur"
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         elif [[ "$DATASET" == "monsoon" ]]; then
             # Standalone single-config dataset repo — no --config_name.
             JOB_DATASET="${MONSOON_DATASET_PATH}"
@@ -74,7 +69,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"

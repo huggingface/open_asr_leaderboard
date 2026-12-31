@@ -2,13 +2,14 @@ import glob
 import hashlib
 import json
 import os
+import sys
 from collections import defaultdict
-from difflib import SequenceMatcher
-
 from concurrent.futures import ProcessPoolExecutor
+from difflib import SequenceMatcher
 
 import regex
 from kaldialign import edit_distance
+from normalizer.fleurs import FLEURS_CONFIGS, manifest_key
 
 # Languages scored with voi_oiwer (Orthographically Informed WER over a
 # reference lattice) instead of plain WER. Maps language code → voi_oiwer
@@ -17,9 +18,10 @@ OIWER_LANGUAGES = {
     "hi": "hindi",
 }
 
-# Languages scored with CER instead of WER: they are written without spaces
-# between words, so every character of the normalized text is one token.
-CER_LANGUAGES = {"zh"}
+# Languages scored with CER instead of WER, so every character of the normalized
+# text is one token: Chinese is written without spaces between words, and Korean
+# word spacing varies between transcribers.
+CER_LANGUAGES = {"zh", "ko"}
 
 
 def score_oiwer(manifest: list, language_name: str):
@@ -155,6 +157,19 @@ def read_manifest(manifest_path: str):
                 datum = json.loads(line)
                 data.append(datum)
     return data
+
+
+def read_manifest_for_wer(manifest_path: str):
+    """read_manifest, plus Voice Arena Entity's step: in its results, each correctly transcribed entity is replaced
+    by the entity as written in the reference before the WER (voice_arena_entity.map_normalize), so the WER counts
+    recognition errors, not how entities are formatted."""
+    manifest = read_manifest(manifest_path)
+    name = os.path.basename(manifest_path)
+    if "Entity_ASR_" in name:
+        from .voice_arena_entity import dataset_maps, map_normalize  # deferred: only these results need it
+
+        manifest = map_normalize(manifest, dataset_maps(name))
+    return manifest
 
 
 def write_manifest(
@@ -404,9 +419,12 @@ def score_manifests(
 
     Each score is {"wer", "ins", "del", "sub", "audio_length", "inference_time", "rtfx"};
     the last three are None when the manifest has no timing information. The
-    manifests share one process pool (see align_manifests).
+    manifests share one process pool (see align_manifests). Raises ValueError
+    if any manifest has no samples.
     """
     manifests = [merge_chunked_manifest(m) for m in manifests]
+    if any(not manifest for manifest in manifests):
+        raise ValueError("Cannot score an empty manifest")
     if language in OIWER_LANGUAGES:
         # Lattice-based, orthography-aware scoring (voi_oiwer). The package
         # applies its own indicnlp-based normalization internally.
@@ -421,8 +439,7 @@ def score_manifests(
     for manifest, (wer, total_ins, total_del, total_sub) in zip(manifests, counts):
         time = [datum["time"] for datum in manifest]
         duration = [datum["duration"] for datum in manifest]
-        # An empty manifest (e.g. every request failed) has no timing information either.
-        if time and all(time) and all(duration):
+        if all(time) and all(duration):
             audio_length = sum(duration)
             inference_time = sum(time)
             rtfx = round(audio_length / inference_time, 4)
@@ -541,9 +558,10 @@ def markdown_table(header: list, rows: list, left_columns: int = 1) -> str:
     return "\n".join([line(cells[0]), align] + [line(r) for r in cells[1:]])
 
 
-# Columns that are reported but not averaged into the short-form "avg" or its pooled RTFx (VoiceCodeBench is not part
-# of the default average). The markdown summary labels the columns without the " WER" suffix, so both spellings are listed.
-AVG_EXCLUDED_COLUMNS = {"VoiceCodeBench WER", "VoiceCodeBench"}
+# Entity benchmarks are optional for WER and pooled RTFx. Markdown omits the WER suffix.
+AVG_EXCLUDED_COLUMNS = {
+    name + suffix for name in ("VoiceCodeBench", "Voice Arena Entity") for suffix in ("", " WER")
+}
 
 
 def score_results(
@@ -562,6 +580,9 @@ def score_results(
     """
     Scores all result files in a directory and returns a composite score over all evaluated datasets.
 
+    Skips empty files with a warning before reading cached scores. Raises
+    ValueError if no non-empty manifests match the requested model and families.
+
     Args:
         directory: Path to the result directory, containing one or more jsonl files.
         model_id: Optional, model name to filter out result files based on model name.
@@ -574,7 +595,7 @@ def score_results(
                   voi_oiwer over a reference lattice instead of plain WER.
                   Languages in CER_LANGUAGES (e.g. 'zh') are scored with CER.
         families: Optional list of family keys ("appen", "dataocean", "voicearena_private", "liva",
-                  "voicearena_private_hi", "public", "extra", "longform", "ml_de", "ml_fr", "ml_it", "ml_es",
+                  "voicearena_private_hi", "voicearena_private_entity", "public", "extra", "longform", "ml_de", "ml_fr", "ml_it", "ml_es",
                   "ml_pt", "ml_nl", "ml_hy", "ml_zh", "ml_ur") restricting which CSV summary blocks are printed.
                   None prints all detected families.
         use_cache: If True, read each manifest's score from its `.score.json` file
@@ -716,6 +737,16 @@ def score_results(
             },
         ),
         (
+            # Voice Arena Entity, private set: its WER here; its entity metrics are scored separately
+            # (normalizer/voice_arena_entity.py).
+            "voicearena_private_entity",
+            "Entity_ASR_Private_Dataset",
+            "model,Voice Arena Entity Private WER",
+            {
+                "Entity_ASR_Private_Dataset__test": ("Voice Arena Entity Private WER", None),
+            },
+        ),
+        (
             "voicearena_private_hi",
             "HF_Hindi_Private_Set",
             "model,HF_Hindi_Private_Set",
@@ -728,7 +759,7 @@ def score_results(
             None,  # always printed when public datasets are present
             "model,avg,RTFx,License,Size (B),# Languages,Encoder,Decoder,Training data disclosure,"
             "AMI-Cleaned WER,Earnings22-Cleaned-AA-chunked WER,Gigaspeech-Cleaned WER,SPGISpeech WER,URGENT2024 WER,Voice Arena Monsoon WER,Voxpopuli-AA-Cleaned WER,"
-            "VoiceCodeBench WER",
+            "VoiceCodeBench WER,Voice Arena Entity WER",
             # Keys of hf-audio/open-asr-leaderboard configs carry the repo slug, so
             # that a same-named set from another repo (e.g. the long-form
             # asr-leaderboard-longform_earnings22_test) is not picked up as well.
@@ -753,6 +784,9 @@ def score_results(
                 # VoiceCodeBench: its WER is reported but not averaged (AVG_EXCLUDED_COLUMNS). Its entity metric, CTEM, is scored
                 # separately (voice_code_bench.md) and is never averaged with WERs.
                 "besimple-ai-voice-code-bench_default_test": ("VoiceCodeBench WER", None),
+                # Voice Arena Entity: its WER is excluded from the default average. Its entity metrics are scored separately
+                # (normalizer/voice_arena_entity.py).
+                "Entity_ASR_Dataset__test": ("Voice Arena Entity WER", None),
             },
         ),
         (
@@ -798,11 +832,16 @@ def score_results(
         "nl": ["fleurs", "mcv", "mls"],
         "hy": ["fleurs", "mcv"],
         "ur": ["fleurs"],
+        "ne": ["fleurs"],
+        "pl": ["fleurs", "mls"],
+        "tr": ["fleurs"],
         "vi": ["fleurs", "mcv"],
         # Hindi: VoiceArena/Monsoon_hi_test (scored with voi_oiwer, see OIWER_LANGUAGES)
         "hi": ["Monsoon"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],
+        # Korean: FLEURS ko_kr (scored with CER)
+        "ko": ["fleurs"],
     }
     # Standalone single-config repos per language: (substring of the manifest name, label).
     ML_STANDALONE_DATASETS = {
@@ -823,12 +862,9 @@ def score_results(
     metric_name = "CER" if language in CER_LANGUAGES else "WER"
     for lang, datasets in ML_LANG_DATASETS.items():
         col_map = {
-            f"{dataset}_{lang}_test": (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
+            manifest_key(dataset, lang): (f"{ML_DATASET_LABELS[dataset]} {metric_name}", None)
             for dataset in datasets
         }
-        # Urdu uses google/fleurs config ur_pk rather than fleurs_ur.
-        if lang == "ur":
-            col_map = {"ur_pk_test": ("FLEURS WER", None)}
         header = "model,RTFx," + ",".join(
             f"{ML_DATASET_LABELS[dataset]} {metric_name}" for dataset in datasets
         )
@@ -838,7 +874,7 @@ def score_results(
         for manifest_substr, label in ML_STANDALONE_DATASETS.get(lang, []):
             col_map[manifest_substr] = (f"{label} {metric_name}", None)
             header += f",{label} {metric_name}"
-        presence = "_ur_pk_test" if lang == "ur" else f"_{lang}_test"
+        presence = None if lang in FLEURS_CONFIGS else f"_{lang}_test"
         FAMILY_CONFIGS.append((f"ml_{lang}", presence, header, col_map))
 
     # Restrict scoring to only the datasets relevant to the requested families.
@@ -865,6 +901,17 @@ def score_results(
                 f"No result files found in {directory} matching families {families}"
             )
 
+    # An empty manifest (e.g. every request failed) may already have a cached 0% WER.
+    nonempty = []
+    for fp in result_files:
+        if os.path.getsize(fp):
+            nonempty.append(fp)
+        else:
+            print(f"WARNING: skipping empty manifest: {fp}", file=sys.stderr)
+    if not nonempty:
+        raise ValueError(f"No non-empty result files found in {directory}")
+    result_files = nonempty
+
     # Compute WER results per dataset, and RTFx over all datasets
     results = {}
 
@@ -879,7 +926,7 @@ def score_results(
     to_score = [fp for fp in result_files if fp not in scores]
     if to_score:
         fresh = score_manifests(
-            [read_manifest(fp) for fp in to_score], language, multilingual, num_workers
+            [read_manifest_for_wer(fp) for fp in to_score], language, multilingual, num_workers
         )
         for result_file, score in zip(to_score, fresh):
             scores[result_file] = score
@@ -1132,6 +1179,7 @@ def score_results(
         "liva": "Liva-AI",
         "voicearena_private": "Voice Arena private (English)",
         "voicearena_private_hi": "Voice Arena private (Hindi)",
+        "voicearena_private_entity": "Voice Arena private (Entity)",
         "appen": "Appen",
         "dataocean": "DataOcean",
     }
@@ -1289,7 +1337,7 @@ def score_results(
         if families is not None and family_key not in families:
             continue
         if family_key.startswith("ml_"):
-            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur"
+            family_name = family_key[len("ml_") :]  # "de", "fr", "it", "es", "pt", "nl", "hy", "zh", "ur", "ko"
         else:
             family_name = FAMILY_DISPLAY_NAMES.get(
                 family_key, family_key.capitalize()

@@ -75,7 +75,7 @@ english_entries() {
             echo "${DEFAULT_DATASET_PATH}|${name}|${split}|en"
         elif [[ "$dataset_path" == "$VCB_DATASET_PATH" ]]; then
             echo "${dataset_path}|default|${split}|en|default"
-        elif [[ "$name" == monsoon_en_in ]]; then
+        elif [[ "$name" == monsoon_en_in || "$name" == voicearena_entity ]]; then
             echo "${dataset_path}|${name}|${split}|en|default"
         else
             echo "${dataset_path}|${name}|${split}|en"
@@ -83,14 +83,14 @@ english_entries() {
     done
 }
 
-# Public family (seven-set mean) plus VoiceCodeBench.
+# Public family (seven-set mean) plus both entity benchmarks.
 _cfgs=()
 for _cfg in "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}"; do
     [[ "${_cfg%% *}" == urgent2024_clean ]] || _cfgs+=("$_cfg")
 done
 mapfile -t PUBLIC_DATASETS < <(english_entries "${_cfgs[@]}")
 
-# English short-form: the ten splits of soundsgoodai/config.sh plus VoiceCodeBench.
+# English short-form: the ten splits of soundsgoodai/config.sh plus both entity benchmarks.
 mapfile -t SHORT_DATASETS < <(english_entries "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}" "librispeech test.clean" "librispeech test.other")
 unset _cfgs _cfg
 
@@ -99,14 +99,17 @@ unset _cfgs _cfg
 # standalone repos, chunks <= 30 s, scored per call).
 multilingual_entries() {
     local DATASET_CONFIGS cfg dataset language
-    local SUPPORTED_LANGUAGES="de es fr it nl pt zh"
+    local SUPPORTED_LANGUAGES="de es fr it ko nl pl pt zh"
     use_default_multilingual_datasets
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r dataset language <<< "$cfg"
         case $dataset in
             eslo-telephony) echo "${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}|chunked|test|fr" ;;
             accueil-ubs) echo "${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}|chunked|test|fr" ;;
-            *) echo "hf-audio/open-asr-leaderboard-multilingual-datasets|${dataset}_${language}|test|${language}" ;;
+            *)
+                local JOB_DATASET="$DATASET_PATH" CONFIG_NAME
+                set_ml_config "$dataset" "$language" || return 1
+                echo "${JOB_DATASET}|${CONFIG_NAME}|test|${language}" ;;
         esac
     done
 }
@@ -183,6 +186,11 @@ dataset_args() {
         --dataset-language "$language" --transcript-mode "${TRANSCRIPT_MODE[$dataset]:-verbatim}"
         --call-size "$call_size"
     )
+    if [[ "$dataset_path" == google/fleurs || "$dataset_path" == hf-audio/open-asr-leaderboard-multilingual-datasets ]]; then
+        local revision
+        revision=$(dataset_revision "$dataset_path") || return 1
+        DATASET_ARGS+=(--dataset-revision "$revision")
+    fi
     if [[ -n $dataset_config ]]; then
         DATASET_ARGS+=(--dataset-config "$dataset_config")
     fi
