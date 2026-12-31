@@ -17,7 +17,8 @@ list of accepted variants, as in VoiceArena/Monsoon_hi_test. They are scored wit
 the SHA-256 of its decoded audio, so a changed upstream file is an error.
 
     python scripts/prepare_vistaar_vaani_hi.py --output_dir hindi
-    python scripts/prepare_vistaar_vaani_hi.py --push-private user/repo
+    python scripts/prepare_vistaar_vaani_hi.py --configs vistaar_hi --push-private user/repo
+    python scripts/prepare_vistaar_vaani_hi.py --configs vaani_hi --output_dir hindi
 """
 
 import argparse
@@ -144,11 +145,9 @@ if __name__ == "__main__":
     parser.add_argument("--vaani_dir", type=Path, help="local snapshot of the Vaani benchmark (data/hindi/...)")
     parser.add_argument("--cache_dir", type=Path, default=Path("vistaar_vaani_cache"))
     parser.add_argument("--output_dir", type=Path, help="write <config>/test.parquet here")
-    parser.add_argument("--push-private", metavar="USER/REPO", help="create a private dataset for both configs")
+    parser.add_argument("--push-private", metavar="USER/REPO", help="create a private dataset for the selected configs")
     args = parser.parse_args()
     if args.push_private:
-        if set(args.configs) != {"vistaar_hi", "vaani_hi"}:
-            parser.error("--push-private requires both configs")
         api = HfApi()
         api.create_repo(args.push_private, repo_type="dataset", private=True)
     for name in args.configs:
@@ -159,6 +158,6 @@ if __name__ == "__main__":
             dataset.to_parquet(str(args.output_dir / name / "test.parquet"))
         if args.push_private:
             info = dataset.push_to_hub(args.push_private, config_name=name, split="test", private=True)
-    if args.push_private:
+    if args.push_private and "vistaar_hi" in args.configs:
         print(f"export HINDI_OIWER_REPO={args.push_private}")
         print(f"export HINDI_OIWER_REVISION={info.oid}")

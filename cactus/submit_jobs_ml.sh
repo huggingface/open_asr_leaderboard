@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for models that run in the Cactus engine (udgamlabs/Shruti).
-# Hindi uses Monsoon and, when configured, Vistaar and Vaani.
+# Hindi uses Monsoon and Vaani, plus Vistaar when configured.
 # This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 

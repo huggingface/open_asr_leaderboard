@@ -102,7 +102,7 @@ DEFAULT_ENGLISH_DATASET_PINS=(
 # Same for the repos of the default multilingual entries (the Armenian, Monsoon Hindi and French telephony repos
 # included) and of the long-form entries.
 DEFAULT_MULTILINGUAL_DATASET_PINS=(
-    "hf-audio/open-asr-leaderboard-multilingual-datasets fe1a37252229ee76ae742d62657bd13be1671ad3"
+    "hf-audio/open-asr-leaderboard-multilingual-datasets 01828e5f724e2e5d0135d3654e7dd485db2b2ce7"
     "Metric-AI/open-asr-leaderboard-multilingual-datasets 3b8e656538d6058d89a92be45572c5939d1251ef"
     "VoiceArena/Monsoon_hi_test a4b7375e9adea16c16100295976cdb0aabd9fb6d"
     "BrunoHays/eslo-telephony-fr 15cc27dbc4f1860ccd11eff8ed62954e2233aad3"
@@ -273,17 +273,17 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "eslo-telephony fr"
     "accueil-ubs fr"
     "monsoon hi"
+    "vaani hi"
 )
 
-# The additional Hindi sets are prepared separately from the upstream audio.
-# Leave the public matrix unchanged unless a prepared dataset and its pin are supplied.
+# Vistaar uses a separately prepared Hindi dataset with a user-supplied pin.
 if [[ -n "${HINDI_OIWER_REPO:-}" || -n "${HINDI_OIWER_REVISION:-}" ]]; then
     if [[ ! "${HINDI_OIWER_REPO:-}" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ || ! "${HINDI_OIWER_REVISION:-}" =~ ^[0-9a-f]{40}$ ]]; then
         echo "Set HINDI_OIWER_REPO and HINDI_OIWER_REVISION to the prepared dataset and its full commit SHA." >&2
         return 1
     fi
     DEFAULT_MULTILINGUAL_DATASET_PINS+=("$HINDI_OIWER_REPO $HINDI_OIWER_REVISION")
-    DEFAULT_MULTILINGUAL_DATASET_CONFIGS+=("vistaar hi" "vaani hi")
+    DEFAULT_MULTILINGUAL_DATASET_CONFIGS+=("vistaar hi")
 fi
 
 # use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES, and
@@ -308,12 +308,12 @@ use_default_multilingual_datasets() {
     DATASET_CONFIGS=(${out[@]+"${out[@]}"})
 }
 
-# Set CONFIG_NAME and override JOB_DATASET for direct FLEURS and prepared Hindi configs.
+# Set CONFIG_NAME and override JOB_DATASET for direct FLEURS and private Vistaar configs.
 # The caller initializes JOB_DATASET to its usual multilingual dataset.
 set_ml_config() {
     local config=""
-    if [[ "$2" == hi && ( "$1" == vistaar || "$1" == vaani ) ]]; then
-        JOB_DATASET="${HINDI_OIWER_REPO:?Set HINDI_OIWER_REPO for Vistaar and Vaani}"
+    if [[ "$2" == hi && "$1" == vistaar ]]; then
+        JOB_DATASET="${HINDI_OIWER_REPO:?Set HINDI_OIWER_REPO for Vistaar}"
         CONFIG_NAME="${1}_hi"
         return 0
     fi

@@ -23,11 +23,11 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
 * **Multilingual Benchmark:**
   The [**ASR Multilingual benchmark**](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets) dataset includes FLEURS, MCV and MLS. For Hindi, data from [Voice Arena](https://huggingface.co/blog/open-asr-leaderboard-global-south) is used, together with [Vistaar](https://github.com/AI4Bharat/vistaar) and the [Vaani benchmark](https://huggingface.co/datasets/ARTPARK-IISc/Vaani-Benchmark-V1.0). All three are scored with OI-WER over [reference lattices](https://huggingface.co/datasets/fonada/vistaar-vaani-hindi-oiwer). The Armenian FLEURS and MCV test sets are hosted under [Metric-AI/open-asr-leaderboard-multilingual-datasets](https://huggingface.co/datasets/Metric-AI/open-asr-leaderboard-multilingual-datasets). Chinese (Mandarin) is evaluated on FLEURS and [AISHELL-1](https://www.openslr.org/33/) and scored with CER instead of WER. Filipino (`fil_ph`, language code `tl`), Korean (`ko_kr`), Nepali (`ne_np`), Polish (`pl_pl`), Turkish (`tr_tr`), and Urdu (`ur_pk`) use the original [FLEURS](https://huggingface.co/datasets/google/fleurs) test splits. Filipino, Korean, Nepali, Polish, and Turkish use `raw_transcription`, while Urdu uses `transcription`. We score Korean with CER and the other five languages with WER. Polish also uses [Multilingual LibriSpeech](https://www.openslr.org/94/) (`mls_pl`).
 
-  **Optional Hindi evaluations.** Monsoon remains available by default. Vistaar and Vaani require the original audio. Check the [source licenses](https://huggingface.co/datasets/fonada/vistaar-vaani-hindi-oiwer/blob/main/LICENSE.md) and obtain access to Vaani first. The preparation script verifies each clip against the pinned annotations and creates a private dataset under your account. Allow about 15 GB for the Vistaar archives, plus space for Vaani and the prepared data.
+  **Hindi evaluations.** Monsoon and [Vaani](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets/viewer/vaani_hi/test) run by default. To include Vistaar, check the [source licenses](https://huggingface.co/datasets/fonada/vistaar-vaani-hindi-oiwer/blob/main/LICENSE.md) and allow about 15 GB for the archives. The script checks the audio against the pinned annotations and creates a private dataset under your account.
 
   ```bash
-  uv run scripts/prepare_vistaar_vaani_hi.py --push-private YOUR_USERNAME/hindi-oiwer
-  # Run the two export commands printed by the script to select the repo and immutable revision.
+  uv run scripts/prepare_vistaar_vaani_hi.py --configs vistaar_hi --push-private YOUR_USERNAME/hindi-oiwer
+  # Run the two export commands printed by the script before submitting jobs.
   ONLY_LANGUAGES=hi ONLY_DATASETS="vistaar vaani" bash transformers/submit_jobs_whisper_ml.sh
   ```
 

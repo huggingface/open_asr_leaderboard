@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for ARTPARK-IISc SraVaani-1.0 evaluation.
-# Hindi uses Monsoon and, when configured, Vistaar and Vaani.
+# Hindi uses Monsoon and Vaani, plus Vistaar when configured.
 # NOTE: the model repo is gated — HF_TOKEN must belong to an account that has
 # accepted https://huggingface.co/ARTPARK-IISc/SraVaani-1.0 terms.
 # This script runs on your local machine.
