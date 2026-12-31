@@ -17,6 +17,7 @@ fi
 # Fewer workers than in run_api.sh: each request uploads up to an hour of audio, and
 # requests rejected near the API's concurrency limit end up as empty transcripts.
 MODEL_CONFIGS=(
+    # "yoob/yoob-asr-pro-v2          2"
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-5-pro    4"
     # "assembly/assemblyai-stt-3-7   4"
@@ -77,6 +78,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e RESON8_API_KEY="${RESON8_API_KEY:-}" \
             -e AZURE_API_KEY="${AZURE_API_KEY:-}" \
             -e SONIOX_API_KEY="${SONIOX_API_KEY:-}" \
+            -e YOOB_API_KEY="${YOOB_API_KEY:-}" -e YOOB_API_URL="${YOOB_API_URL:-}" \
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e OTTERAI_API_KEY -e OTTERAI_API_URL -e OTTERAI_LONG_FORM=1 \
             -v "${RUNDIR}/results:/app/results" \
