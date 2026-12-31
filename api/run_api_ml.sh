@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Multilingual API ASR Evaluation Script
-# Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech)
+# Uses the shared multilingual splits, including Vistaar and Vaani when configured.
 
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_private}"
 IMAGE_TAG="${IMAGE_TAG:-api-eval}"

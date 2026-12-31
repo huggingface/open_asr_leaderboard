@@ -1,7 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for Trelis/tara evaluation.
-# Tara covers Hindi and Hindi-English code-switched speech; of the leaderboard's
-# multilingual sets only Hindi overlaps, via VoiceArena/Monsoon_hi_test.
+# Hindi uses Monsoon and, when configured, Vistaar and Vaani.
 # This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 
@@ -61,7 +60,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             CONFIG_NAME="(none)"
         else
             JOB_DATASET="${DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
