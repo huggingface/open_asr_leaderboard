@@ -13,6 +13,7 @@ fi
 
 # ── Models: "model_id max_workers" ───────────────────────────────────────────
 MODEL_CONFIGS=(
+    # "yoob/yoob-asr-pro-v2          16"
     # "Sonaflow/bessel-consensus3-r1 10"
     # "fonada/kapture-v3             16"
     # "omi-health/omi-medical-2 4"

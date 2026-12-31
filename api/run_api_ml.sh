@@ -16,6 +16,7 @@ fi
 
 # ── Models: "model_id max_workers" ───────────────────────────────────────────
 MODEL_CONFIGS=(
+    # "yoob/yoob-asr-pro-v2          16"   # LANGUAGES="de es fr hi hy it ko nl pl pt tr ur vi zh"
     # "fonada/kapture-v3             16"
     # "yoob/yoob-asr-pro-v1          16"   # 47 languages supported (all current DATASET_CONFIGS): LANGUAGES="de es fr it nl pt zh hi hy"
     # "openai/gpt-transcribe 16"
@@ -45,7 +46,7 @@ MODEL_CONFIGS=(
 
 # Select the languages supported by the chosen provider with LANGUAGES.
 # Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
-SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tr zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tr ur vi zh"
 
 
 # ── Datasets/languages ───────────────────────────────────────────────────────
