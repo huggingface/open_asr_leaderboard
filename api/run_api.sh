@@ -15,6 +15,7 @@ fi
 MODEL_CONFIGS=(
     # "Sonaflow/bessel-consensus3-r1 10"
     # "fonada/kapture-v3             16"
+    # "fonada/komet-v4                8"
     # "omi-health/omi-medical-2 4"
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
