@@ -801,6 +801,10 @@ class EnglishTextNormalizer:
             s = re.sub(pattern, replacement, s)
 
         s = re.sub(r"(\d),(\d)", r"\1\2", s)  # remove commas between digits
+        # Remove ellipses first ("well..." / "well…"): the rules for single periods below
+        # handle a run of them in pairs and can leave a "." behind, scored as a word.
+        # Two periods before a digit are left alone ("2..5" is a decimal point).
+        s = re.sub(r"\.{3,}|\.\.(?![0-9])|…", " ", s)
         s = re.sub(r"\.([^0-9]|$)", r" \1", s)  # remove periods not followed by numbers
         s = remove_symbols_and_diacritics(s, keep=".%$¢€£")  # keep some symbols for numerics
 
