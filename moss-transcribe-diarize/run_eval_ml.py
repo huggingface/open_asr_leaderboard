@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 
+from normalizer.fleurs import FLEURS_CONFIGS
 from run_eval import main as run_eval_main
 
 
@@ -15,6 +16,10 @@ def main(args: argparse.Namespace) -> int:
     """Adapt multilingual dataset arguments to the shared evaluator."""
     # Chunked sets (config "chunked") carry no language suffix: trust --language.
     config_language = args.config_name.rsplit("_", 1)[-1] if "_" in args.config_name else args.language
+    if args.dataset == "google/fleurs":
+        config_language = {config: lang for lang, config in FLEURS_CONFIGS.items()}.get(
+            args.config_name, config_language
+        )
     if args.language is not None and args.language != config_language:
         raise ValueError(
             f"Language {args.language!r} does not match config {args.config_name!r}"
@@ -32,7 +37,8 @@ if __name__ == "__main__":
         "--model_revision",
         default="e5118b411bf5a77d7a90c4941066bec93c967312",
     )
-    parser.add_argument("--dataset", required=True)
+    parser.add_argument("--dataset", default="hf-audio/open-asr-leaderboard-multilingual-datasets")
+    parser.add_argument("--dataset_revision", default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", required=True)
     parser.add_argument("--language", default=None)
     parser.add_argument("--split", default="test")

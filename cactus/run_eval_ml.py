@@ -31,7 +31,7 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import evaluate
 import numpy as np
-from datasets import Audio, load_dataset
+from datasets import Audio
 from huggingface_hub import hf_hub_download
 from tqdm import tqdm
 
@@ -84,7 +84,6 @@ def _transcribe(audio):
 
 def main(args):
     CONFIG_NAME = args.config_name
-    SPLIT_NAME = args.split
 
     if args.language:
         LANGUAGE = args.language
@@ -104,7 +103,7 @@ def main(args):
     print(f"{workers} worker processes, one engine each, on CPU")
 
     def load_eval_dataset():
-        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming, token=True)
+        dataset = data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
         dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
         if args.max_eval_samples is not None and args.max_eval_samples > 0:
             if args.streaming:
@@ -144,6 +143,9 @@ def main(args):
             list(pool.map(_transcribe, fake))
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
+    if data_utils.is_davidai_config(args.config_name):
+        pool.shutdown()
+        return data_utils.finish_davidai_evaluation(dataset, args, LANGUAGE)
 
     all_results = {k: [] for k in ("audio_length_s", "transcription_time_s", "predictions", "references",
                                    "audio_filepath")}
@@ -189,7 +191,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model_id", type=str, default="udgamlabs/Shruti", help="One of MODELS.")
     parser.add_argument("--revision", type=str, default="11f26f7ccdc0324d623937601fe497efceca6e6e", help="Model repo revision (commit or tag).")
-    parser.add_argument("--dataset", type=str, required=True, help="E.g. 'VoiceArena/Monsoon_hi_test'.")
+    parser.add_argument("--dataset", type=str, default="hf-audio/open-asr-leaderboard-multilingual-datasets", help="E.g. 'VoiceArena/Monsoon_hi_test'.")
+    parser.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", type=str, default=None, help="Omit for single-config dataset repos.")
     parser.add_argument("--language", type=str, default=None, help="Selects the normalizer/scorer only.")
     parser.add_argument("--force_language", type=str, default=None,

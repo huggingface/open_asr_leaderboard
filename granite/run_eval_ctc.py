@@ -40,7 +40,7 @@ import evaluate
 
 from datasets import IterableDataset
 from huggingface_hub import snapshot_download
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 from transformers import AutoModel, AutoProcessor
 
@@ -193,6 +193,7 @@ def main(args):
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     # Chunked datasets give every chunk of a session the *session* transcript as
     # its reference, so per-chunk scoring is meaningless: the chunk ids are kept
@@ -206,7 +207,7 @@ def main(args):
     audios, durations, references = [], [], []
     chunk_metadata = {key: [] for key in metadata_keys}
     for sample in tqdm(iter(dataset), desc="Loading samples..."):
-        arr = sample["audio"]["array"]
+        arr = entity_audio.decode(sample["audio"])["array"]
         audios.append(arr)
         durations.append(len(arr) / 16000.0)
         references.append(sample["original_text"])  # raw; normalization applied at scoring time

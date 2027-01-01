@@ -103,7 +103,7 @@ def parse_args() -> Namespace:
         help="Checkpoint filename within the Hub repository, such as model.pt or model.nemo.",
     )
     parser.add_argument(
-        "--dataset-path",
+        "--dataset-path", "--dataset_path",
         type=str,
         default="hf-audio/open-asr-leaderboard",
         help="Hugging Face dataset repository or local dataset path.",
@@ -589,6 +589,13 @@ def main() -> None:
     """
 
     args = parse_args()
+    if args.dataset_path == "VoiceArena/Entity_ASR_Dataset":
+        # Export a profile covering the longest clips. The larger Parakeet
+        # and TranscribePsy2 engines need smaller batches to fit on one H200.
+        args.max_audio_seconds = max(args.max_audio_seconds, 48.0)
+        if args.model_id.startswith(("nvidia/", "qvac/")):
+            args.batch_size = min(args.batch_size, 64)
+            args.workers = 1
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     with cp.cuda.Device(args.device):
         dataset = data_utils.load_data(args).cast_column("audio", Audio(decode=False))

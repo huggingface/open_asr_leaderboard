@@ -10,7 +10,7 @@ import evaluate
 import soundfile
 import numpy as np
 from tqdm import tqdm
-from datasets import load_dataset, Audio
+from datasets import Audio
 from normalizer import data_utils
 from normalizer.eval_utils import normalize_compound_pairs
 from nemo.collections.asr.models import ASRModel
@@ -71,12 +71,11 @@ def main(args):
     # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
     # carries its parent's transcript, chunk predictions are joined per parent before scoring.
     is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
-    if is_chunked:
-        dataset = data_utils.load_chunked_data(
-            argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME), CONFIG_NAME
-        )
-    else:
-        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming)
+    dataset = data_utils.load_multilingual_dataset(args, CONFIG_NAME)
+    if args.dataset == "google/fleurs":
+        from normalizer.fleurs import reference_column
+        dataset = dataset.rename_column(reference_column(args.dataset, CONFIG_NAME), "text")
+        dataset = dataset.rename_column("path", "file_name")
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
 
     # Re-sample and cast audio to a consistent dict format ({"array", "sampling_rate"}),
@@ -113,7 +112,7 @@ def main(args):
         # Chunked sets name their rows by `id` (no `file_name` column).
         file_names = batch["file_name"] if "file_name" in batch else batch["id"]
         for i, (file_name, sample, duration, text) in enumerate(zip(
-            file_names, batch["audio"], batch["duration"], batch["text"]
+            file_names, batch["audio"], batch.get("duration", [None] * len(file_names)), batch["text"]
         )):
             # Create unique filename using index to avoid conflicts
             unique_id = f"{CONFIG_NAME}_{i}_{os.path.basename(file_name).replace('.wav', '')}"
@@ -239,6 +238,8 @@ def main(args):
 
     print("Results saved at path:", os.path.abspath(manifest_path))
 
+    if data_utils.is_davidai_config(CONFIG_NAME):
+        return data_utils.report_davidai_score(manifest_path, LANGUAGE)
     if is_chunked:
         # Score whole calls: chunk predictions joined against the call transcript.
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
@@ -282,6 +283,12 @@ if __name__ == "__main__":
         type=str,
         default="hf-audio/open-asr-leaderboard-multilingual-datasets",
         help="Dataset name. Default is 'hf-audio/open-asr-leaderboard-multilingual-datasets'"
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",
