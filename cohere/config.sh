@@ -19,6 +19,8 @@ MODEL_ID_05B=CohereLabs/cohere-transcribe-2.0-nano
 MODEL_REVISION_05B=f99c59783033a47d6258fc658ed64b6e5be9c2de
 MODEL_ID_2B=CohereLabs/cohere-transcribe-2.0
 MODEL_REVISION_2B=2562dea0dd1c526a942d5e5c2b53a2af53d8b401
+MODEL_ID_2B_NORDIC=mortenfc/cohere-transcribe-2-nordic
+MODEL_REVISION_2B_NORDIC=67ca07f399e8734528795538fdce814a9088f018
 
 # Prompt language; `auto` lets the model detect it. References are always
 # normalized with the dataset's language (fourth field of the dataset entries below).
@@ -44,6 +46,7 @@ WARMUP_BATCH_SIZE=${WARMUP_BATCH_SIZE:-64}
 # MODELS selects a subset of labels.
 read -ra MODEL_LABELS <<< "${MODELS:-0.5b 2b}"
 model_settings() {
+    MODEL_USE_FP8=${USE_FP8:-1}
     case "$1" in
         0.5b)
             MODEL_ID=$MODEL_ID_05B
@@ -53,10 +56,15 @@ model_settings() {
             MODEL_ID=$MODEL_ID_2B
             MODEL_REVISION=$MODEL_REVISION_2B
             ;;
+        2b-nordic)
+            MODEL_ID=$MODEL_ID_2B_NORDIC
+            MODEL_REVISION=$MODEL_REVISION_2B_NORDIC
+            # Root checkpoint ships BF16 weights only (no fp8_scales.safetensors).
+            MODEL_USE_FP8=${USE_FP8:-0}
+            ;;
         *) echo "Unknown model label: $1" >&2; return 2 ;;
     esac
     MODEL_PRECISION=bf16
-    MODEL_USE_FP8=${USE_FP8:-1}
     MODEL_FOLDER=${MODEL_ID//\//-}
 }
 
@@ -83,16 +91,9 @@ english_entries() {
     done
 }
 
-# Public family (seven-set mean) plus both entity benchmarks.
-_cfgs=()
-for _cfg in "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}"; do
-    [[ "${_cfg%% *}" == urgent2024_clean ]] || _cfgs+=("$_cfg")
-done
-mapfile -t PUBLIC_DATASETS < <(english_entries "${_cfgs[@]}")
-
-# English short-form: the ten splits of soundsgoodai/config.sh plus both entity benchmarks.
+# Run every shared English split by default. LibriSpeech is opt-in via SUITES=short.
+mapfile -t PUBLIC_DATASETS < <(english_entries "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 mapfile -t SHORT_DATASETS < <(english_entries "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}" "librispeech test.clean" "librispeech test.other")
-unset _cfgs _cfg
 
 # The multilingual sets of transformers/submit_jobs_cohere_ml.sh: FLEURS / MCV / MLS in de, fr, it, es, pt and nl,
 # plus FLEURS and AISHELL-1 in zh (scored with CER) and the French telephony calls ("chunked" config of the
@@ -186,7 +187,7 @@ dataset_args() {
         --dataset-language "$language" --transcript-mode "${TRANSCRIPT_MODE[$dataset]:-verbatim}"
         --call-size "$call_size"
     )
-    if [[ "$dataset_path" == google/fleurs || "$dataset_path" == hf-audio/open-asr-leaderboard-multilingual-datasets ]]; then
+    if [[ ${USE_LOCAL_SCRIPT:-1} == 1 ]]; then
         local revision
         revision=$(dataset_revision "$dataset_path") || return 1
         DATASET_ARGS+=(--dataset-revision "$revision")
