@@ -11,27 +11,21 @@ PARALLEL_DATASETS=${PARALLEL_DATASETS:-1}
 # workers, and an optional suffix appended to the reported model name (no spaces).
 MODEL_CONFIGS=(
     "soundsgoodai/Zipformer-cr-ctc-transducer-XL-290M zipformer model.pt                  transducer_modified_beam_search 10 256 3 (fast-gpu-asr, transducer_modified_beam_search)"
-    "soundsgoodai/Zipformer-cr-ctc-transducer-XL-290M zipformer model.pt                  ctc_greedy_search               1  256 3 (fast-gpu-asr, ctc_greedy_search)"
+    # "soundsgoodai/Zipformer-cr-ctc-transducer-XL-290M zipformer model.pt                  ctc_greedy_search               1  256 3 (fast-gpu-asr, ctc_greedy_search)"
     "nvidia/parakeet-tdt-0.6b-v3                      parakeet  parakeet-tdt-0.6b-v3.nemo transducer_modified_beam_search 6  256 3 (fast-gpu-asr)"
     "nvidia/parakeet-tdt-0.6b-v2                      parakeet  parakeet-tdt-0.6b-v2.nemo transducer_modified_beam_search 6  256 3 (fast-gpu-asr)"
+    # TranscribePsy2: verbatim on every dataset, SPGISpeech included (the export takes the standard weights only, not
+    # the 0.6B's clean mode).
+    "qvac/TranscribePsy2-0.6B                         parakeet  TranscribePsy2-0.6B.nemo  transducer_modified_beam_search 4  256 3 (fast-gpu-asr)"
+    "qvac/TranscribePsy2-250M-EU-sub                  parakeet  TranscribePsy2-250M-EU-sub.nemo transducer_modified_beam_search 6 256 3 (fast-gpu-asr)"
     # "nvidia/parakeet-ctc-0.6b                         parakeet  parakeet-ctc-0.6b.nemo    ctc_greedy_search               1  256 3 (fast-gpu-asr)"
     # "nvidia/parakeet-ctc-1.1b                         parakeet  parakeet-ctc-1.1b.nemo    ctc_greedy_search               1  256 2 (fast-gpu-asr)"
 )
 
-# Dataset label, split, optional repository (which uses its default config).
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "librispeech test.clean"
-    "librispeech test.other"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-)
+# Dataset label, split, optional repository (which uses its default config): the shared English list of
+# scripts/submit_utils.sh plus the two LibriSpeech splits.
+[[ -n "${DEFAULT_ENGLISH_DATASET_CONFIGS+x}" ]] || source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}" "librispeech test.clean" "librispeech test.other")
 
 COMMON_ARGS=(
     --precision=fp16

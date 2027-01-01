@@ -11,7 +11,7 @@ import time
 
 import evaluate
 import numpy as np
-from datasets import Audio, load_dataset
+from datasets import Audio
 from tqdm import tqdm
 
 from normalizer import data_utils
@@ -42,7 +42,7 @@ def main(args):
     warmup(asr)
 
     print(f"Loading dataset: {args.dataset} with config: {config_name}")
-    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, token=True)
+    dataset = data_utils.load_multilingual_dataset(args, config_name, token=True)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.take(args.max_eval_samples) if args.streaming \
@@ -90,6 +90,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--model_id", type=str, default="d3xvn/stapes-nl")
     parser.add_argument("--revision", type=str, default=DEFAULT_REVISION, help="Revision of the d3xvn/stapes-nl Hub repo.")
+    parser.add_argument("--dataset_revision", default=None, help="Hub commit of the evaluation dataset.")
     parser.add_argument("--dataset", type=str, default="hf-audio/open-asr-leaderboard-multilingual-datasets")
     parser.add_argument("--config_name", type=str, default="", help="<dataset>_nl: fleurs_nl, mcv_nl or mls_nl.")
     parser.add_argument("--language", type=str, default="nl")

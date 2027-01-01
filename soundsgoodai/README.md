@@ -94,8 +94,8 @@ Truncated chunked datasets are rejected because scoring needs complete parents.
 ## HF Jobs
 
 **[HF Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs) are paid.**
-Update the [Space](https://huggingface.co/spaces/hf-audio/fast-gpu-asr-eval)
-with the runner, normalizer, and dependencies, wait for its build to succeed, and
+Rebuild the [container image](https://huggingface.co/containers/hf-audio/fast-gpu-asr-eval)
+if its dependencies changed (the runner and normalizer are injected from the checkout), and
 review `config.sh` before submitting:
 
 ```bash
@@ -113,7 +113,7 @@ engines; each model is scored before the next is submitted.
 - `SPACE` selects the image; `RESULTS_BUCKET` must name a bucket you can write to.
 - `ONLY_DATASETS="librispeech spgispeech"` selects clean, other, and SPGISpeech.
 - Local runners and `normalizer/` are injected into each job by default, so
-  runner and normalizer changes take effect without updating the Space. Set
+  runner and normalizer changes take effect without rebuilding the image. Set
   `USE_LOCAL_SCRIPT=0` or `USE_LOCAL_NORMALIZER=0` to use the image's versions.
   Dependency changes still require an image rebuild.
 

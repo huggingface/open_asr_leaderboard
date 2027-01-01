@@ -33,11 +33,9 @@ class GladiaProvider(APIProvider):
             raise ValueError(
                 "GLADIA_API_KEY is not set. Export it or add it to a .env file."
             )
-        kwargs = {"api_key": api_key}
         region = os.environ.get("GLADIA_REGION")
-        if region:
-            kwargs["region"] = region
-        self.client = GladiaClient(**kwargs)
+        options = {"region": region} if region else {"api_url": "https://eu.api.gladia.io"}
+        self.client = GladiaClient(api_key=api_key, **options).prerecorded()
 
     def transcribe(
         self,
@@ -51,13 +49,10 @@ class GladiaProvider(APIProvider):
             raise NotImplementedError("Gladia provider does not support --use_url")
 
         gladia_model = resolve_gladia_model(model_variant)
-        response = self.client.prerecorded().transcribe(
-            audio_file_path,
-            {
-                "model": gladia_model,
-                "language_config": {"languages": [language]},
-            },
-        )
+        config = {"model": gladia_model}
+        if language and language != "en":
+            config["language_config"] = {"languages": [language]}
+        response = self.client.transcribe(audio_file_path, config)
         if response.status != "done":
             raise RuntimeError(
                 f"Gladia transcription failed with status={response.status!r}"

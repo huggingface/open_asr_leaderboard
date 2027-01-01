@@ -25,6 +25,9 @@ FRAME_S = 0.1
 # yoob-asr-pro-v1 is the current name of the model first submitted as yoob-asr-2 (the old id still works as an alias).
 VARIANT_MODELS = {"yoob-asr-pro-v1": "yoob-asr-pro-v1", "yoob-asr-2": "yoob-asr-pro-v1"}
 
+# Yoob lists Filipino as "fil", not "tl".
+LANGUAGE_CODES = {"tl": "fil"}
+
 
 def _chunk_bounds(audio):
     frame = int(FRAME_S * SR)
@@ -48,7 +51,7 @@ class YoobProvider(APIProvider):
         sf.write(buf, audio, SR, format="FLAC")
         resp = requests.post(
             ENDPOINT,
-            params={"model": model, "response_format": "text", "language": language or "en"},
+            params={"model": model, "response_format": "text", "language": LANGUAGE_CODES.get(language, language) or "en"},
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "audio/flac"},
             data=buf.getvalue(),
             timeout=300,

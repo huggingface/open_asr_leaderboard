@@ -77,7 +77,7 @@ def _dataset_config(args: argparse.Namespace) -> str | None:
 
 
 def load_eval_dataset(args: argparse.Namespace):
-    if args.language == "hi":
+    if args.language == "hi" and not data_utils.is_davidai_config(args.dataset):
         dataset = load_dataset(
             args.dataset_path,
             _dataset_config(args),
@@ -430,6 +430,8 @@ def evaluate(
     audio_duration = sum(result.duration_s for result in all_results)
     rtfx = audio_duration / inference_time if inference_time else float("inf")
     print(f"Results saved at path: {os.path.abspath(manifest_path)}")
+    if data_utils.is_davidai_config(args.dataset):
+        data_utils.report_davidai_score(manifest_path, args.language)
     print(f"Samples: {len(all_results)}")
     print(f"Timed inference: {inference_time:.3f} s")
     print(f"RTFx: {rtfx:.2f}")
@@ -442,7 +444,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model_revision", default=None)
     parser.add_argument("--served_model_name", default=None)
     parser.add_argument("--server_url", default="http://127.0.0.1:8000/v1")
-    parser.add_argument("--dataset_path", required=True)
+    parser.add_argument("--dataset_path", default="hf-audio/open-asr-leaderboard")
     parser.add_argument("--dataset", default="")
     parser.add_argument("--dataset_revision", default=None)
     parser.add_argument("--split", default="test")

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Local script to submit HF Jobs for Qwen ASR evaluation.
+# Local script to submit HF Jobs for TranscribePsy2 evaluation. Runs on the leaderboard's NeMo image
+# (hf-audio/open-asr-leaderboard-nemo) with this folder's run_eval.py and transcribepsy2.py injected into /app.
 # Usage: HF_TOKEN=hf_... bash submit_jobs.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -7,55 +8,49 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-qwen}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-nemo:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-nemo); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
-FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
-MAX_NEW_TOKENS=512  # matches the official qwen-asr package default
+FLAVOR="${FLAVOR:-h200}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-# Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
-LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
+# Injects this folder's run_eval.py and transcribepsy2.py (USE_LOCAL_SCRIPT=1, the default). Keep it on: the NeMo
+# image's own run_eval.py neither loads TranscribePsy2-0.6B nor runs beam search.
+LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py transcribepsy2.py) || exit 1
 
-# Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# Injects your local normalizer/ package into the job (the default; keep it on: the NeMo image's copy predates the
+# VoiceCodeBench and chunked-dataset loading that run_eval.py uses).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
-# ── Models ────────────────────────────────────────────────────────────────────
+# ── Models: "model_id revision batch_size beam_size clean_mode_datasets" ─────
+# revision: the pinned commit of the model repo. beam_size: beams of the batched beam search, the same for every dataset
+# of the model. clean_mode_datasets (comma-separated, "-" for none): the transcription
+# mode, the checklist's one per-dataset exception. Clean mode removes repeated words and filler words, the convention
+# of SPGISpeech's references; every other dataset runs verbatim, with the same model and decoding.
 MODEL_CONFIGS=(
-    # "Qwen/Qwen3-ASR-0.6B"
-    # "Qwen/Qwen3-ASR-1.7B"
-    # "netease-youdao/Confucius4-R2T2"
-    # "netease-youdao/Confucius4-T3PO"
+    "qvac/TranscribePsy2-0.6B        262713ce81f8284619a16847a53c98554b07ee4c 128 4 spgispeech"
+    "qvac/TranscribePsy2-250M-EU-sub c3f5ba66eac916473f9ca74b22cacfc292382200 128 6 -"
 )
 
-# ── Datasets: "name split batch_size [dataset_path]" ──────────────────────────
+# ── Datasets: "name split [dataset_path]" ─────────────────────────────────────
 # dataset_path defaults to $DEFAULT_DATASET_PATH when omitted.
 # An entry that names its own repo (e.g. VoiceArena/Monsoon_en_IN_test) passes no
 # config name: the first field is only a label for selection and result files.
-DATASET_CONFIGS=(
-    "ami_cleaned test 128"
-    "gigaspeech_cleaned test 128"
-    "voxpopuli_cleaned_aa test 128"
-    "earnings22_cleaned_aa_chunked test 128 ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test 128"
-    "urgent2024 test 128"
-    "urgent2024_clean test 128"
-    "monsoon_en_in test 128 VoiceArena/Monsoon_en_IN_test"
-)
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 # Optional: restrict this run to specific datasets, matched against the first
 # field of each DATASET_CONFIGS entry, e.g.:
 #   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+#   ONLY_DATASETS="librispeech spgispeech" bash <this script>
 filter_only_datasets || exit 1
+vcb_init
 
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
-for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
+for model_cfg in "${MODEL_CONFIGS[@]}"; do
+    read -r MODEL_ID MODEL_REVISION BATCH_SIZE BEAM_SIZE CLEAN_MODE_DATASETS <<< "$model_cfg"
+    [[ "${MODEL_REVISION}" =~ ^[0-9a-f]{40}$ ]] || { echo "Pin ${MODEL_ID} to a 40-character commit sha" >&2; exit 1; }
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "████████████████████████████████████████████████████████████████████████████████"
@@ -63,7 +58,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
     echo "████████████████████████████████████████████████████████████████████████████████"
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
-        read -r DATASET SPLIT BATCH_SIZE DATASET_PATH <<< "$cfg"
+        read -r DATASET SPLIT DATASET_PATH <<< "$cfg"
         if [[ -n "$DATASET_PATH" ]]; then
             # Entry names its own repo: pass no config. Such repos hold a single
             # (default) config, and the name here is just a label.
@@ -72,8 +67,16 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             DATASET_PATH="$DEFAULT_DATASET_PATH"
             DATASET_CONFIG="$DATASET"
         fi
+        vcb_dataset_config
+        JOB_BATCH_SIZE="$BATCH_SIZE"
+        # Every VoiceCodeBench recording is 35-123 s long, much longer than the short-form clips: the FastConformer
+        # encoder takes the whole recording at once (no 30 s window), so only the batch is made smaller.
+        [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]] && JOB_BATCH_SIZE=32
 
-        echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${BATCH_SIZE}"
+        MODE_ARG=""
+        [[ ",${CLEAN_MODE_DATASETS}," == *",${DATASET},"* ]] && MODE_ARG="--clean_mode"
+
+        echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${JOB_BATCH_SIZE} beam_size=${BEAM_SIZE} ${MODE_ARG}"
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -81,23 +84,23 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
-            --env HF_AUDIO_DECODER_BACKEND="soundfile" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval.py \
                     --model_id=${MODEL_ID} \
+                    --model_revision=${MODEL_REVISION} \
                     --dataset_path=${DATASET_PATH} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
                     --device=0 \
-                    --batch_size=${BATCH_SIZE} \
-                    --max_eval_samples=-1 \
-                    --max_new_tokens=${MAX_NEW_TOKENS} &&
+                    --batch_size=${JOB_BATCH_SIZE} \
+                    --beam_size=${BEAM_SIZE} \
+                    --max_eval_samples=-1 ${MODE_ARG} &&
                 mkdir -p /results/${MODEL_FOLDER} &&
                 cp results/*.jsonl /results/${MODEL_FOLDER}/
             " > /dev/null 2>&1 &
@@ -123,4 +126,8 @@ from normalizer.eval_utils import score_results
 score_results('${RUN_RESULTS}', '${MODEL_ID}')
 "
 
+    vcb_track_model "$MODEL_ID" "$MODEL_FOLDER"
 done
+
+# VoiceCodeBench CTEM, if it was evaluated: one grading job per model, then CTEM and WER are printed.
+vcb_grade

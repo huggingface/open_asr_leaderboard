@@ -7,11 +7,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-granite-nar}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-granite-nar:20261222.1}"    # pinned container image (hf-audio/open-asr-leaderboard-granite-nar); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
-ESLO_TELEPHONY_DATASET_PATH="${ESLO_TELEPHONY_DATASET_PATH:-BrunoHays/eslo-telephony-fr}"
-ACCUEIL_UBS_DATASET_PATH="${ACCUEIL_UBS_DATASET_PATH:-BrunoHays/accueil-ubs-fr}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 REVISION="99a4df9007ac5682f9daa093fb7008ff606e9a5d"
@@ -22,33 +19,21 @@ MODEL_CONFIGS=(
     "ibm-granite/granite-speech-4.1-2b-nar"
 )
 
+# Granite NAR supports French, German, Spanish, Portuguese (no Italian).
+SUPPORTED_LANGUAGES="de es fr pt"
+
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval_nar_ml.py instead of the
-# version committed to the Space (useful for iterating without pushing to the Space).
+# version baked into the image (useful for iterating without rebuilding the image).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_nar_ml.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 (the default) to inject your local normalizer/ package into the
-# job, so the chunked-dataset support takes effect without updating the HF Space.
+# job, so the chunked-dataset support takes effect without rebuilding the image.
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
-# ── Datasets/languages: "dataset language" (comment / uncomment to select) ──
-# Granite NAR supports French, German, Spanish, Portuguese (no Italian).
-DATASET_CONFIGS=(
-    "fleurs de"
-    "fleurs fr"
-    "fleurs es"
-    "fleurs pt"
-    "mcv de"
-    "mcv es"
-    "mcv fr"
-    "mls es"
-    "mls fr"
-    "mls pt"
-    "eslo-telephony fr"
-    "accueil-ubs fr"
-)
+# ── Datasets ─────────────────────────────────────────────────────────────────
+use_default_multilingual_datasets
 
-# Optional: ONLY_DATASETS / ONLY_LANGUAGES restrict the run (see scripts/submit_utils.sh).
 filter_only_datasets_languages || exit 1
 
 # ── Submit one job per model/dataset/language combination ───────────────────
@@ -80,23 +65,24 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             --env HF_AUDIO_DECODER_BACKEND="soundfile" \
             --env PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True" \
             --env PYTORCH_ALLOC_CONF="expandable_segments:True" \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval_nar_ml.py \
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
-                    --dataset=${JOB_DATASET} \
+                    --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     --config_name=${CONFIG_NAME} \
                     --language=${LANGUAGE} \
                     --split=test \

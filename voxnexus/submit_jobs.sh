@@ -4,7 +4,7 @@
 # Use Python 3.12+ on the host. Install dependencies with the following command.
 # python -m pip install 'huggingface_hub>=1.27,<2' requests datasets==4.3.0 num2words==0.5.14 kaldialign==0.12.0 regex tqdm jsonschema
 # Accept the model license, then use hf auth login or set HF_TOKEN. The bucket must exist.
-# Paid: RESULTS_BUCKET=owner/bucket ORG_NAME=owner bash voxnexus/submit_jobs.sh
+# Paid: ORG_NAME=owner bash voxnexus/submit_jobs.sh
 # Default: one H200 Job for nine splits, then one BF16 H200 grading Job.
 # ONLY_DATASETS="ami_cleaned spgispeech" selects splits. VCB_SCORING=0 skips grading.
 # Reuse VOXNEXUS_RUN_DIR for the same run. Use a fresh directory for a new run.
@@ -15,25 +15,15 @@ source "$ROOT/scripts/submit_utils.sh"
 
 MODEL_ID=voxnexusai/VoxNexus-ASR-en-24M-v1
 REVISION=3cba5130733e322232590b03c31762eb635064a8
-# https://huggingface.co/spaces/voxnexusai/open-asr-leaderboard-voxnexus-en-eval
-IMAGE=registry.hf.space/voxnexusai-open-asr-leaderboard-voxnexus-en-eval@sha256:01eef37bab6d0ba33ec1f9b7341b2a081517d53bf963889cb70dce0a313034b4
-DATASET_CONFIGS=(
-    "ami_cleaned test hf-audio/open-asr-leaderboard"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "gigaspeech_cleaned test hf-audio/open-asr-leaderboard"
-    "spgispeech test hf-audio/open-asr-leaderboard"
-    "urgent2024 test hf-audio/open-asr-leaderboard"
-    "urgent2024_clean test hf-audio/open-asr-leaderboard"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-    "voxpopuli_cleaned_aa test hf-audio/open-asr-leaderboard"
-)
+# Container image built from the voxnexusai/open-asr-leaderboard-voxnexus-en-eval Space (hf-audio/open-asr-leaderboard-voxnexus).
+IMAGE=cr.hf.co/hf-audio/open-asr-leaderboard-voxnexus@sha256:e1d79caa26f6e6e6b284e9874357c837e0f6236a0ec82e15ce67e1dab5666397
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 die() { echo "$*" >&2; exit 2; }
 if (( $# > 1 )) || [[ $# == 1 && $1 != --dry-run ]]; then
     die "Usage: bash voxnexus/submit_jobs.sh [--dry-run]"
 fi
 [[ ${USE_LOCAL_SCRIPT:-1} == 1 ]] || die "This evaluation requires the PR's run_eval.py"
-[[ ${VOXNEXUS_IMAGE:-$IMAGE} == "$IMAGE" ]] || die "Use the pinned Space image"
+[[ ${VOXNEXUS_IMAGE:-$IMAGE} == "$IMAGE" ]] || die "Use the pinned container image"
 [[ ${VCB_JUDGE:-bf16} == bf16 && ${VERIFIER_MODE:-live-fill} == live-fill && ${ALLOW_PARTIAL:-0} == 0 ]] || die "Use full BF16 grading"
 [[ ${SCORING_FLAVOR:-h200} == h200 && ${SCORING_IMAGE:-vllm/vllm-openai:v0.28.0-cu129} == vllm/vllm-openai:v0.28.0-cu129 ]] || die "Use the official H200 judge image"
 [[ $VCB_SCORING == 0 || $VCB_SCORING == 1 ]] || die "VCB_SCORING must be 0 or 1"
@@ -48,15 +38,18 @@ done
 filter_only_datasets || exit 2
 (( ${#requested[@]} == 0 || ${#requested[@]} == ${#DATASET_CONFIGS[@]} )) || die "Unknown dataset in ONLY_DATASETS"
 vcb_init
-inject=$(local_script_inject "$HERE" run_eval.py)
+inject=$(local_script_inject "$HERE" run_eval.py ../normalizer/entity_audio.py:entity_audio.py)
 [[ -n $inject ]] || die "Missing runner"
-# The image contains the evaluated normalizer at cea6c491. Only inject the reviewed runner.
+# Keep the pinned normalizer. The entity WAV decoder needs SoundFile.
+if [[ " ${DATASET_CONFIGS[*]} " == *" voicearena_entity "* ]]; then
+    inject+=" python3 -m pip install soundfile scipy &&"
+fi
 job="$inject cd \"\$(mktemp -d)\" || exit 1"
 echo "offline | $MODEL_ID@$REVISION | batch 256 (length_safe) | $IMAGE"
 for cfg in "${DATASET_CONFIGS[@]}"; do
     read -r name split DATASET_PATH <<< "$cfg"
     DATASET_CONFIG=""
-    if [[ $DATASET_PATH == hf-audio/open-asr-leaderboard ]]; then DATASET_CONFIG=$name; fi
+    if [[ -z $DATASET_PATH ]]; then DATASET_PATH=$DEFAULT_DATASET_PATH DATASET_CONFIG=$name; fi
     vcb_dataset_config
     printf -v command '%q ' python3 /app/run_eval.py --model_id "$MODEL_ID" --revision "$REVISION" \
         --dataset_path "$DATASET_PATH" --dataset "$DATASET_CONFIG" --split "$split" \
@@ -67,8 +60,8 @@ done
 job+=$'\n'"expected=${#DATASET_CONFIGS[@]}"
 job+=$'\n''set -- results/*.jsonl
 [[ $# == "$expected" && -f "$1" ]]
-if [[ $expected == 9 ]]; then
-    [[ $(cat "$@" | wc -l) == 71184 ]]
+if [[ $expected == 10 ]]; then
+    [[ $(cat "$@" | wc -l) == 72115 ]]
     python3 -c "from normalizer.eval_utils import score_results; score_results(\"results\", families=[\"public\", \"extra\"], num_workers=1)" | tee results/summary.md
     cp results/summary.md "/results/$PREFIX/"
 fi'
@@ -80,7 +73,7 @@ if [[ ${1:-} == --dry-run ]]; then
     exit 0
 fi
 
-: "${RESULTS_BUCKET:?Set RESULTS_BUCKET to an existing writable owner/bucket}"
+RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 [[ $RESULTS_BUCKET =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*/[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || die "Expected owner/bucket"
 work=${VOXNEXUS_RUN_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/open-asr/voxnexus}
 mkdir -p "$work"

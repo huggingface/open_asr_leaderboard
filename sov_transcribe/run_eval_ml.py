@@ -4,7 +4,7 @@ import re
 import time
 
 import evaluate
-from datasets import load_dataset, Audio
+from datasets import Audio
 from huggingface_hub import get_safetensors_metadata
 from tqdm import tqdm
 from vllm import LLM, SamplingParams
@@ -28,7 +28,6 @@ SUPPORTED_LANGUAGES = {"de", "es", "fr", "it", "nl", "pt"}
 
 def main(args):
     CONFIG_NAME = args.config_name
-    SPLIT_NAME = args.split
 
     # Determine language for normalization: use --language if provided, otherwise
     # extract from config_name (e.g. "fleurs_fr") or, for single-config repos, the repo name
@@ -42,7 +41,7 @@ def main(args):
         raise ValueError(f"SOV-Transcribe-1 does not support '{LANGUAGE}' (supported: {sorted(SUPPORTED_LANGUAGES)}).")
     print(f"Language: {LANGUAGE}, prompt: {PROMPT!r}")
 
-    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the Space's
+    # The model is served by the vLLM plugin shipped in the model repo (vllm_plugin/, installed in the image's
     # Dockerfile), registered through the `vllm.general_plugins` entry point.
     llm = LLM(
         model=args.model_id,
@@ -80,18 +79,7 @@ def main(args):
     is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
     def load(max_samples):
-        if is_chunked:
-            dataset = data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME), CONFIG_NAME
-            )
-        else:
-            dataset = load_dataset(
-                args.dataset,
-                CONFIG_NAME,
-                split=SPLIT_NAME,
-                streaming=args.streaming,
-                token=True,
-            )
+        dataset = data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
         # Resample to 16kHz
         dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
         if max_samples is not None and max_samples > 0:
@@ -182,6 +170,8 @@ def main(args):
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
 
+    if data_utils.is_davidai_config(CONFIG_NAME):
+        return data_utils.report_davidai_score(manifest_path, LANGUAGE)
     if is_chunked:
         # Score whole calls: chunk predictions joined against the call transcript.
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
@@ -215,8 +205,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=str,
-        required=True,
+        default="hf-audio/open-asr-leaderboard-multilingual-datasets",
         help="Dataset name. *E.g.* `'hf-audio/open-asr-leaderboard-multilingual-datasets'`",
+    )
+    parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
     )
     parser.add_argument(
         "--config_name",

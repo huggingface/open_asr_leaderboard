@@ -21,6 +21,11 @@ import time
 
 import numpy as np
 
+try:
+    from normalizer import entity_audio
+except ImportError:  # The launcher injects the helper alongside the pinned runner.
+    import entity_audio
+
 MODE = "streaming"
 BATCH_POLICY = "fixed"
 MODEL_ID = "voxnexusai/VoxNexus-ASR-en-24M-v1"
@@ -38,12 +43,12 @@ CHUNK_SAMPLES = 15360
 DECODE = {"decoding_method": "modified_beam_search", "max_active_paths": 4,
           "blank_penalty": 0.0}
 
-
 # The Monsoon alias is part of the original manifest name.
 ALIASES = {
     "VoiceArena/Monsoon_en_IN_test": "VoiceArena/MonsoonASR-Open-ASR-leaderboard-en-IN"
 }
 REVISIONS = {
+    "VoiceArena/Entity_ASR_Dataset": "7f6d570ae8d1650b6d4c68839416d6ec77711841",
     "hf-audio/open-asr-leaderboard": "de79e57adf9983993bcc72586d7313460825f5eb",
     "ArtificialAnalysis/Earnings22-Cleaned-AA": "5999936ee3d8d3cde160e3c65a8cc6ff5b7c5276",
     "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked": "27f7d0056d593231974a752ce03c1e965da69b3f",
@@ -55,6 +60,7 @@ VCB = "besimple-ai/voice-code-bench"
 # Each (repository, config) maps to the raw count and a digest of the ordered
 # prepared IDs and references. No model predictions enter these checks.
 SPLITS = {
+    ("VoiceArena/Entity_ASR_Dataset", ""): (931, "67ed077d027b8fcf39cc0a3edfa5c7a69553e51eb5e3efa0d1178f86470179a1"),
     (PUBLIC, "ami_cleaned"): (7805,
         "529bc692ad778fb3698ce68b92e0e55ae8399333914bd2a090163e7c034b2f5f"),
     ("ArtificialAnalysis/Earnings22-Cleaned-AA-chunked", ""): (341,
@@ -76,12 +82,16 @@ SPLITS = {
 }
 
 
+# Same prepared IDs, parent transcripts and chunk order for any private copy.
+DAVIDAI_EN = (436, "955444e7923c48c51cc3cd798243d9eeb58d7f8f070e4a51f2c4270e7fdb02eb")
+
+
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument("--model_id", default=MODEL_ID, choices=[MODEL_ID])
     p.add_argument("--revision", default=MODEL_REVISION, choices=[MODEL_REVISION])
     p.add_argument("--mode", default=MODE, choices=[MODE])
-    p.add_argument("--dataset_path", required=True)
+    p.add_argument("--dataset_path")
     p.add_argument("--dataset", default="")
     p.add_argument("--dataset_revision")
     p.add_argument("--output_dir", type=Path, help="Also copy each checked raw manifest here")
@@ -90,6 +100,11 @@ def parse_args(argv=None):
     p.add_argument("--batch_policy", default=BATCH_POLICY, choices=[BATCH_POLICY])
     p.set_defaults(num_threads=1, warmup_batches=1, provider="cuda", streaming=False)
     args = p.parse_args(argv)
+    if args.dataset == "davidai_en":
+        from normalizer import data_utils
+
+        args.dataset_path = data_utils.resolve_dataset_path(args.dataset_path, args.dataset)
+        return args
     for alias, repo in ALIASES.items():
         if args.dataset_path == repo:
             args.dataset_path = alias
@@ -125,15 +140,26 @@ def load_split(args, data_utils, voice_code_bench):
 
     if args.dataset_path == VCB and voice_code_bench.DATASET_REVISION != REVISIONS[VCB]:
         raise RuntimeError("Unexpected VoiceCodeBench revision")
-    data_utils.load_dataset, data_utils.snapshot_download = pinned_load, pinned_snapshot
-    try:
+    if args.dataset == "davidai_en":
+        # The shared loader pins the encrypted cache or resolves a private copy to a SHA.
         raw = data_utils.load_data(args)
-    finally:
-        data_utils.load_dataset, data_utils.snapshot_download = load, snapshot
-    count, expected_digest = SPLITS[args.dataset_path, args.dataset]
+        count, expected_digest = DAVIDAI_EN
+    else:
+        data_utils.load_dataset, data_utils.snapshot_download = pinned_load, pinned_snapshot
+        try:
+            raw = data_utils.load_data(args)
+        finally:
+            data_utils.load_dataset, data_utils.snapshot_download = load, snapshot
+        count, expected_digest = SPLITS[args.dataset_path, args.dataset]
     if len(raw) != count:
         raise ValueError(f"Expected {count} raw rows, got {len(raw)}")
     dataset = data_utils.prepare_data(raw, sampling_rate=SAMPLE_RATE)
+    if args.dataset == "davidai_en":
+        from datasets import Audio
+
+        dataset = dataset.cast_column("audio", Audio(decode=False))
+    else:
+        dataset = entity_audio.prepare(dataset, args.dataset_path)
     expected = []
     digest = hashlib.sha256()
     keys = ["parent_id", "chunk_index", "audio_id", "voice_code_bench_revision"]
@@ -216,6 +242,7 @@ def load_model(args):
 
 
 def waveform(audio):
+    audio = entity_audio.decode(audio)
     if hasattr(audio, "get_all_samples"):
         samples = audio.get_all_samples()
         rate, array = samples.sample_rate, samples.data.numpy()
@@ -263,7 +290,7 @@ def evaluate(args, recognizer, dataset, tail_seconds, data_utils, expected):
 
     references, predictions, durations, times, filenames = [], [], [], [], []
     extra_keys = []
-    chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     if chunked:
         extra_keys += data_utils.CHUNK_METADATA_KEYS
     if voice_code_bench.is_voice_code_bench(args.dataset_path):
@@ -320,7 +347,7 @@ def main():
     args = parse_args()
     if os.environ.get("NVIDIA_TF32_OVERRIDE"):
         raise RuntimeError("Use the evaluated CUDA math settings")
-    if Path("/app/normalizer-commit.txt").read_text().strip() != LEADERBOARD_REVISION:
+    if args.dataset != "davidai_en" and Path("/app/normalizer-commit.txt").read_text().strip() != LEADERBOARD_REVISION:
         raise RuntimeError("Use the pinned image from submit_jobs.sh")
     from normalizer import data_utils, voice_code_bench
 

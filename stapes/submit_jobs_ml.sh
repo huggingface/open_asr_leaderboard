@@ -7,8 +7,9 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ───────────────────────────────────────────────────────────
-# A Docker Space built from the Dockerfile in this folder, with run_eval_ml.py and stapes_runtime.py.
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-stapes}"
+# The Stapes image extends the Transformers image with KenLM and pyctcdecode.
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-stapes:20270101}"
+USE_LOCAL_SCRIPT=1  # The evaluation code is injected from this checkout.
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 DATASET_PATH="${DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 FLAVOR="${FLAVOR:-h200}"
@@ -17,7 +18,7 @@ ORG_NAME="${ORG_NAME:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval_ml.py stapes_runtime.py) || exit 1
-LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner)
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 
 # ── Model (pinned revision of the d3xvn/stapes-nl Hub repo) ──────────────────
 # Greedy CTC is not evaluated: the model is released with its KenLM 3-gram, decoded with the beam width,
@@ -29,11 +30,8 @@ BATCH_SIZE="${BATCH_SIZE:-256}"    # clips per timed batch
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
 
 # ── Datasets: "dataset language" ─────────────────────────────────────────────
-DATASET_CONFIGS=(
-    "fleurs nl"
-    "mcv nl"
-    "mls nl"
-)
+SUPPORTED_LANGUAGES="nl"
+use_default_multilingual_datasets
 
 # Optional: restrict this run to specific datasets, e.g.:
 #   ONLY_DATASETS="fleurs mcv" bash <this script>
@@ -50,8 +48,10 @@ echo "==========================================================================
 
 for cfg in "${DATASET_CONFIGS[@]}"; do
     read -r DATASET LANGUAGE <<< "$cfg"
-    CONFIG_NAME="${DATASET}_${LANGUAGE}"
-    echo "Submitting job: model=${MODEL_ID} dataset=${DATASET_PATH} config=${CONFIG_NAME} language=${LANGUAGE} batch_size=${BATCH_SIZE}"
+    JOB_DATASET="$DATASET_PATH"
+    set_ml_config "$DATASET" "$LANGUAGE" || exit 1
+    DATASET_REVISION_ARG=$(dataset_revision_arg "$JOB_DATASET") || exit 1
+    echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} language=${LANGUAGE} batch_size=${BATCH_SIZE}"
 
     NAMESPACE_ARG=""
     [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
@@ -62,14 +62,14 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
         --secrets HF_TOKEN \
         ${NAMESPACE_ARG} \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        "hf.co/spaces/${SPACE}" \
+        "$IMAGE" \
         bash -c "
             ${LOCAL_NORMALIZER_INJECT}
             ${LOCAL_SCRIPT_INJECT}
             PYTHONPATH=/app python run_eval_ml.py \
                 --model_id=${MODEL_ID} \
                 --revision=${REVISION} \
-                --dataset=${DATASET_PATH} \
+                --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                 --config_name=${CONFIG_NAME} \
                 --language=${LANGUAGE} \
                 --split=test \

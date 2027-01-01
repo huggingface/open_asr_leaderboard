@@ -60,6 +60,7 @@ def remove_brackets(text: str) -> str:
 STANDALONE_DATASET_REPOS = {
     "ArtificialAnalysis/Earnings22-Cleaned-AA-chunked",
     "VoiceArena/Monsoon_en_IN_test",
+    "VoiceArena/Entity_ASR_Dataset",
 }
 
 
@@ -81,7 +82,8 @@ def parse_args() -> Namespace:
     parser.add_argument("--model-revision", help="Immutable Hugging Face revision; required with --model-id.")
     parser.add_argument("--report-name", required=True,
                         help="Model name recorded in the manifests.")
-    parser.add_argument("--dataset-path", default="hf-audio/open-asr-leaderboard")
+    parser.add_argument("--dataset-revision", default=None)
+    parser.add_argument("--dataset-path", "--dataset_path", default="hf-audio/open-asr-leaderboard")
     parser.add_argument("--dataset", required=True,
                         help="Stable leaderboard dataset label used for manifests.")
     parser.add_argument("--dataset-config",
@@ -128,7 +130,9 @@ def parse_args() -> Namespace:
         parser.error("model-id and model-dir are mutually exclusive.")
     if args.max_audio_seconds <= 0 or not 0 < args.min_audio_seconds <= args.opt_audio_seconds <= args.max_audio_seconds:
         parser.error("Expected 0 < min <= opt <= max audio seconds.")
-    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path):
+    if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(
+        args.dataset_path, args.dataset_config or args.dataset
+    ):
         parser.error("Do not truncate a chunked dataset: WER requires complete parent sessions.")
     return args
 

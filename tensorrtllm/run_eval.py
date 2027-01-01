@@ -12,7 +12,6 @@ import evaluate
 from normalizer import data_utils
 import time
 from tqdm import tqdm
-from pathlib import Path
 import re
 from concurrent.futures import ThreadPoolExecutor
 
@@ -249,6 +248,8 @@ def main(args):
     dataset = dataset.map(
         benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"],
     )
+    if data_utils.is_davidai_config(args.dataset):
+        return data_utils.finish_davidai_evaluation(dataset, args)
 
     all_results = {
         "audio_length_s": [],
