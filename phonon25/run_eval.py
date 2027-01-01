@@ -135,6 +135,8 @@ def main(args):
         # The WER comes from score_results with the other datasets, the CTEM from the grading job.
         print("RTFx:", rtfx)
         return
+    if data_utils.is_davidai_config(args.dataset):
+        return data_utils.report_davidai_score(manifest_path, "en")
     if is_chunked:
         print("chunked dataset: per-chunk WER is not meaningful; WER comes from score_results after chunk merge.",
               "RTFx:", rtfx)

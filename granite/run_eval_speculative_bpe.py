@@ -17,7 +17,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import evaluate
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 import time
 from tqdm import tqdm
@@ -284,6 +284,7 @@ def main(args):
         return [tokenizer.decode(outputs[i], skip_special_tokens=True) for i in range(batch_sz)]
 
     def benchmark(batch):
+        batch["audio"] = [entity_audio.decode(audio) for audio in batch["audio"]]
         audios = [audio["array"] for audio in batch["audio"]]
         batch_sz = len(audios)
         sampling_rate = batch["audio"][0]["sampling_rate"]
@@ -340,6 +341,7 @@ def main(args):
         print(f"Subsampling to {args.max_eval_samples} samples")
         dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"], desc="Processing")
 

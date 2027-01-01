@@ -119,7 +119,7 @@ def _extract_mono_16k(audio_field: Any) -> np.ndarray:
 
 def _prepare_dataset(ds_idx: int, ds_args: argparse.Namespace, work_dir: str) -> DatasetBundle:
     is_vcb = voice_code_bench.is_voice_code_bench(ds_args.dataset_path)
-    is_chunked = data_utils.is_chunked_dataset(ds_args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(ds_args.dataset_path, data_utils.requested_config(ds_args))
 
     load_args = copy.copy(ds_args)
     load_args.dataset = ds_args.dataset or None

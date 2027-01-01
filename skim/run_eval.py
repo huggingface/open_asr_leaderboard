@@ -102,7 +102,7 @@ def benchmark(net, args):
         voice_code_bench.MANIFEST_KEYS
         if vcb
         else data_utils.CHUNK_METADATA_KEYS
-        if data_utils.is_chunked_dataset(args.dataset_path)
+        if data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
         else []
     )
     n = len(ds) if args.max_eval_samples < 0 else min(args.max_eval_samples, len(ds))

@@ -17,7 +17,7 @@ import numpy as np
 import sherpa_onnx
 from huggingface_hub import snapshot_download
 
-from normalizer import data_utils, voice_code_bench
+from normalizer import data_utils, entity_audio, voice_code_bench
 from normalizer.eval_utils import merge_chunked_manifest, read_manifest, score_manifest
 
 MODEL_ID = "BananaPeelLabs/peel-listen-1"
@@ -110,12 +110,13 @@ def main(args):
     if args.max_eval_samples > 0:
         dataset = dataset.take(args.max_eval_samples)
     dataset = data_utils.prepare_data(dataset, sampling_rate=RATE, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     references, predictions, lengths, times, names = [], [], [], [], []
     keys = voice_code_bench.MANIFEST_KEYS if is_vcb else data_utils.CHUNK_METADATA_KEYS if is_chunked else []
     extra = {key: [] for key in keys}
     for batch in dataset.iter(batch_size=args.batch_size):
-        audios = [np.asarray(audio["array"], dtype=np.float32) for audio in batch["audio"]]
+        audios = [np.asarray(entity_audio.decode(audio)["array"], dtype=np.float32) for audio in batch["audio"]]
         start = time.perf_counter()
         # Longest first, so that no worker is left with a long clip at the end of the batch.
         order = sorted(range(len(audios)), key=lambda i: -len(audios[i]))
