@@ -4,7 +4,7 @@ set -Eeuo pipefail
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/submit_jobs_transcribe_common.sh"
 
-SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt tr vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it ko nl pl pt tl tr vi zh"
 
 ML_DATASET_PATH="${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}"
 ML_CONCURRENCY="${ML_CONCURRENCY:-192}"
@@ -23,6 +23,7 @@ for _cfg in "${_configs[@]}"; do
     case "${_dataset}" in
         fleurs) _profile=fleurs ;;
         monsoon) _path=VoiceArena/Monsoon_hi_test _config="-" _profile=monsoon_hi ;;
+        vaani) _profile=monsoon_hi ;;  # Hindi transcripts with English words in Latin or Devanagari
         eslo-telephony) _path=BrunoHays/eslo-telephony-fr _config=chunked ;;  # French telephony calls: "chunked" config (chunks <= 30 s, scored per call)
         accueil-ubs) _path=BrunoHays/accueil-ubs-fr _config=chunked ;;
     esac

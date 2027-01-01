@@ -1,6 +1,8 @@
 """Direct google/fleurs configs shared by job launchers and scoring."""
 
-FLEURS_CONFIGS = {"ur": "ur_pk", "ko": "ko_kr", "ne": "ne_np", "pl": "pl_pl", "tr": "tr_tr"}
+# Filipino is "tl" here (ISO 639-1 has no code for it): the launchers read two-letter codes, and num2words takes
+# an unknown "fil" for "fi" and writes Finnish numbers.
+FLEURS_CONFIGS = {"ur": "ur_pk", "ko": "ko_kr", "ne": "ne_np", "pl": "pl_pl", "tr": "tr_tr", "tl": "fil_ph"}
 
 
 def manifest_key(dataset, language, pattern="{prefix}_{language}_test"):
@@ -12,7 +14,7 @@ def manifest_key(dataset, language, pattern="{prefix}_{language}_test"):
 def reference_column(dataset, config):
     # Preserve the original casing, punctuation and numbers for prenormalization.
     if dataset == "google/fleurs":
-        return "raw_transcription" if config in {"ko_kr", "ne_np", "pl_pl", "tr_tr"} else "transcription"
+        return "raw_transcription" if config in {"fil_ph", "ko_kr", "ne_np", "pl_pl", "tr_tr"} else "transcription"
     return "text"
 
 

@@ -53,8 +53,8 @@ from normalizer.eval_utils import (
     score_results,
 )
 
-# Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon) benchmarks.
-ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur", "ko", "ne", "pl", "tr"]
+# Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon and Vaani) benchmarks.
+ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur", "ko", "ne", "pl", "tr", "tl"]
 
 # Dataset families selectable via --family, and the language each is scored with.
 # Families not listed in FAMILY_LANGUAGES are scored with the English normalizer;
@@ -77,11 +77,11 @@ FAMILY_BUCKETS = {
 # A language's manifest for a dataset is "<prefix>_<lang>_test", except direct google/fleurs configs.
 ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # Languages scored on their own sets get their own table rather than a row of mostly
-# empty FLEURS / MCV / MLS columns: Hindi on Voice Arena Monsoon (with voi_oiwer),
+# empty FLEURS / MCV / MLS columns: Hindi on Voice Arena Monsoon and Vaani (with voi_oiwer),
 # Chinese on FLEURS and AISHELL-1 and Korean on FLEURS
 # (with CER, see CER_LANGUAGES), and Urdu on the direct google/fleurs ur_pk config.
 ML_SEPARATE_LANGUAGES = {
-    "hi": [("Monsoon", "Monsoon")],
+    "hi": [("Monsoon", "Monsoon"), ("Vaani", "vaani")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
     "ur": [("ur_fleurs", "fleurs")],
     "ko": [("FLEURS", "fleurs")],

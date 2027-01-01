@@ -103,7 +103,7 @@ def parse_args() -> Namespace:
         help="Checkpoint filename within the Hub repository, such as model.pt or model.nemo.",
     )
     parser.add_argument(
-        "--dataset-path",
+        "--dataset-path", "--dataset_path",
         type=str,
         default="hf-audio/open-asr-leaderboard",
         help="Hugging Face dataset repository or local dataset path.",

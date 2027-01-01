@@ -23,7 +23,7 @@ os.environ.setdefault("HF_AUDIO_DECODER_BACKEND", "soundfile")
 
 import numpy as np
 import soundfile as sf
-from datasets import Audio, IterableDataset, load_dataset
+from datasets import Audio, IterableDataset
 from tqdm import tqdm
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -72,6 +72,7 @@ class MLSample:
     reference: str
     duration_s: float
     audio_filepath: str
+    metadata: Dict[str, Any] = field(default_factory=dict)
     chunks: List[MLChunk] = field(default_factory=list)
 
 
@@ -113,14 +114,7 @@ def _extract_reference(row: Dict[str, Any]) -> str:
 def _prepare_ml_dataset(ds_idx: int, ds_args: argparse.Namespace, work_dir: str) -> MLDatasetBundle:
     lang_code = canonical_lang(ds_args.language)
     config_name = ds_args.config_name or None
-    dataset = load_dataset(
-        ds_args.dataset,
-        config_name,
-        split=ds_args.split,
-        streaming=ds_args.streaming,
-        token=True,
-        revision=ds_args.dataset_revision,
-    )
+    dataset = data_utils.load_multilingual_dataset(ds_args, config_name, token=True)
     if ds_args.dataset == "google/fleurs" and config_name == "ko_kr":
         dataset = dataset.rename_column("raw_transcription", "text")
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLE_RATE))
@@ -153,6 +147,8 @@ def _prepare_ml_dataset(ds_idx: int, ds_args: argparse.Namespace, work_dir: str)
         )
         fp = data_utils.extract_audio_filepath_from_sample(row) or f"sample_{s_idx}"
         sample = MLSample(reference=ref, duration_s=dur_s, audio_filepath=fp)
+        if data_utils.is_davidai_config(config_name):
+            sample.metadata = {key: row[key] for key in data_utils.CHUNK_METADATA_KEYS}
         for c_idx, (s0, s1, cw) in enumerate(raw_chunks):
             # Multilingual digital silence threshold (-72 dBFS) preserves quiet mic speech
             silent = is_silent_chunk(raw_wav[s0:s1], rms_thresh_db=-72.0, p99_thresh=0.0005)
@@ -295,6 +291,7 @@ def evaluate_ml_bundles(bundles: List[MLDatasetBundle], model_id: str, revision:
                 transcription_time=sample_times,
                 audio_filepaths=[s.audio_filepath for s in b.samples],
                 extra_fields={
+                    **{key: [s.metadata[key] for s in b.samples] for key in b.samples[0].metadata},
                     "model_revision": [revision] * len(b.samples),
                     "language": [b.language] * len(b.samples),
                 },
@@ -306,7 +303,9 @@ def evaluate_ml_bundles(bundles: List[MLDatasetBundle], model_id: str, revision:
 
             rtfx = round(total_dur / total_inf, 2)
             label = b.args.config_name or b.args.dataset
-            if b.language in CER_LANGUAGES:
+            if data_utils.is_davidai_config(b.args.config_name):
+                data_utils.report_davidai_score(manifest_path, b.language)
+            elif b.language in CER_LANGUAGES:
                 print_ml_cer(
                     {
                         "references": [s.reference for s in b.samples],

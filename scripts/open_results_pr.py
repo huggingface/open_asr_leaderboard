@@ -357,6 +357,7 @@ def score_one(local_dir, model_id, families, language, recompute=False, written_
                 # The CSV block is the published sheets' row format; parsed below.
                 summary_format="csv",
                 language=language,
+                multilingual=any(f.startswith("ml_") for f in families),
                 families=families,
                 use_cache=True,
                 recompute=recompute,

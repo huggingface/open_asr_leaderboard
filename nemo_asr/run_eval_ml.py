@@ -10,7 +10,7 @@ import evaluate
 import soundfile
 import numpy as np
 from tqdm import tqdm
-from datasets import load_dataset, Audio
+from datasets import Audio
 from normalizer import data_utils
 from normalizer.eval_utils import normalize_compound_pairs
 from nemo.collections.asr.models import ASRModel
@@ -71,12 +71,7 @@ def main(args):
     # Chunked sets (e.g. the "chunked" config of BrunoHays/eslo-telephony-fr): each chunk
     # carries its parent's transcript, chunk predictions are joined per parent before scoring.
     is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
-    if is_chunked:
-        dataset = data_utils.load_chunked_data(
-            argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
-        )
-    else:
-        dataset = load_dataset(args.dataset, CONFIG_NAME, split=SPLIT_NAME, streaming=args.streaming, revision=args.dataset_revision)
+    dataset = data_utils.load_multilingual_dataset(args, CONFIG_NAME)
     if args.dataset == "google/fleurs":
         from normalizer.fleurs import reference_column
         dataset = dataset.rename_column(reference_column(args.dataset, CONFIG_NAME), "text")
@@ -243,6 +238,8 @@ def main(args):
 
     print("Results saved at path:", os.path.abspath(manifest_path))
 
+    if data_utils.is_davidai_config(CONFIG_NAME):
+        return data_utils.report_davidai_score(manifest_path, LANGUAGE)
     if is_chunked:
         # Score whole calls: chunk predictions joined against the call transcript.
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))

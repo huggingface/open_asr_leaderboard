@@ -25,6 +25,7 @@ LANGUAGE_CODE_TO_NAME = {
     "en": "English",
     "pl": "Polish",
     "tr": "Turkish",
+    "tl": "Tagalog",
     "es": "Spanish",
     "fr": "French",
     "hi": "Hindi",
