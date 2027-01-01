@@ -55,6 +55,7 @@ from . import (
     assemblyai_provider,
     eesi_provider,
     elevenlabs_provider,
+    fish_provider,
     fonada_provider,
     gemini_provider,
     gabsy_provider,
