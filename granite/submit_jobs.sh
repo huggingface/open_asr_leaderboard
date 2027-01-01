@@ -95,15 +95,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         fi
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} type=${MODEL_TYPE} batch_size=${JOB_BATCH_SIZE}"
 
-        LOCAL_SCRIPT_INJECT=""
-        if [[ "$USE_LOCAL_SCRIPT" == "1" ]]; then
-            if [[ ! -f "${SCRIPT_DIR}/${EVAL_SCRIPT}" ]]; then
-                echo "ERROR: ${SCRIPT_DIR}/${EVAL_SCRIPT} not found (needed for type ${MODEL_TYPE})" >&2
-                exit 1
-            fi
-            RUN_EVAL_B64=$(base64 -w0 "${SCRIPT_DIR}/${EVAL_SCRIPT}")
-            LOCAL_SCRIPT_INJECT="echo '${RUN_EVAL_B64}' | base64 -d > /app/${EVAL_SCRIPT} &&"
-        fi
+        LOCAL_SCRIPT_INJECT=$(local_script_inject "$SCRIPT_DIR" "$EVAL_SCRIPT") || exit 1
 
         NAMESPACE_ARG=""
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"

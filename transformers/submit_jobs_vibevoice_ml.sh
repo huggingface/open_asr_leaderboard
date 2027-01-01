@@ -31,7 +31,7 @@ MODEL_CONFIGS=(
     "microsoft/VibeVoice-ASR-HF      64"
 )
 
-SUPPORTED_LANGUAGES="de es fr it nl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it ko ne nl pl pt tl tr vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
@@ -50,12 +50,15 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        # --language is forced for every dataset so the model transcribes in the
-        # known target language (consistent with the API models, which always
-        # pass the language to the provider).
-        JOB_DATASET="${DATASET_PATH}"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
-        CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        if [[ "$DATASET" == "monsoon" ]]; then
+            JOB_DATASET="${MONSOON_DATASET_PATH}"
+            CONFIG_NAME="(none)"
+            CONFIG_ARG="--language=${LANGUAGE}"
+        else
+            JOB_DATASET="${DATASET_PATH}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        fi
 
         if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
             # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).

@@ -1,13 +1,12 @@
 import argparse
 
-import io
 import os
 import torch
 import evaluate
 import soundfile
 
 from tqdm import tqdm
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 import numpy as np
 
@@ -82,6 +81,7 @@ def main(args):
 
     # Prepare data FIRST - this casts audio to proper format with "array" and "sampling_rate" keys
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     def download_audio_files(batch):
 
@@ -110,6 +110,7 @@ def main(args):
             id = id.replace('/', '_').removesuffix('.wav')
 
             audio_path = os.path.join(CACHE_DIR, f"{id}.wav")
+            audio_sample = entity_audio.decode(audio_sample)
             audio_array = np.float32(audio_sample["array"])
             sample_rate = audio_sample["sampling_rate"]
 
