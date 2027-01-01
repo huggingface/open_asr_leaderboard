@@ -113,7 +113,7 @@ def main(args: argparse.Namespace) -> None:
         raise ValueError("--call_size must be >= 1")
     if args.max_eval_samples is not None and args.max_eval_samples == 0:
         raise ValueError("--max_eval_samples must be -1 (full split) or positive")
-    if args.max_eval_samples is not None and args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path):
+    if args.max_eval_samples is not None and args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         raise ValueError("Do not truncate a chunked dataset: WER requires complete parent sessions.")
 
     if args.sph:
@@ -160,7 +160,7 @@ def main(args: argparse.Namespace) -> None:
     )
 
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
 
     dataset = data_utils.load_data(args)
     if args.max_eval_samples is not None and args.max_eval_samples > 0:

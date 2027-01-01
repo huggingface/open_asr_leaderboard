@@ -57,6 +57,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             DATASET_CONFIG="$DATASET"
         fi
         vcb_dataset_config
+        DATASET_REVISION_ARG=$(dataset_revision_arg "$DATASET_PATH") || exit 1
         JOB_BATCH_SIZE="$BATCH_SIZE"
         # VoiceCodeBench recordings are 35-123 s long: fewer clips per batch.
         [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]] && JOB_BATCH_SIZE=16
@@ -81,7 +82,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
                     --model_id=${MODEL_ID} \
                     --revision=${REVISION} \
                     --precision=${PRECISION} \
-                    --dataset_path=${DATASET_PATH} \
+                    --dataset_path=${DATASET_PATH} ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
                     --batch_size=${JOB_BATCH_SIZE} \

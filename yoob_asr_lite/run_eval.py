@@ -95,6 +95,7 @@ if __name__ == "__main__":
     parser.add_argument("--revision", type=str, default=DEFAULT_REVISION, help="Revision of the Hub repo.")
     parser.add_argument("--precision", type=str, default="int4", choices=["int4", "int8", "fp16"])
     parser.add_argument("--model_dir", type=str, default=None, help="Local copy of the Hub repo (default: download).")
+    parser.add_argument("--dataset_revision", default=None, help="Hub commit of the evaluation dataset.")
     parser.add_argument("--dataset_path", type=str, default="hf-audio/open-asr-leaderboard")
     parser.add_argument("--dataset", type=str, default="", help="Dataset config name (empty for single-config repos).")
     parser.add_argument("--split", type=str, default="test")

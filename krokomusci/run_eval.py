@@ -49,14 +49,15 @@ from librosa import resample
 from scipy.signal import resample_poly
 from tqdm.auto import tqdm
 
-from normalizer import data_utils, voice_code_data
+from normalizer import data_utils, voice_code_bench as voice_code_data
 from preflight_model import download_release
-from revision_pins import install as install_dataset_pins
 
 
 def configure_dataset_pins() -> dict[str, str] | None:
     raw_pins = os.environ.get("KM_DATASET_REVISIONS")
     if raw_pins is None:
+        from revision_pins import install as install_dataset_pins
+
         install_dataset_pins(data_utils)
         return None
 
@@ -98,8 +99,6 @@ def configure_dataset_pins() -> dict[str, str] | None:
     return folded_pins
 
 
-DATASET_PINS = configure_dataset_pins()
-
 SAMPLE_RATE = 16000
 
 
@@ -131,7 +130,7 @@ def parse_args() -> Namespace:
         help="Hugging Face repository containing the ONNX release and config.json.",
     )
     parser.add_argument("--model-revision", required=True, help="Immutable Hub model commit SHA")
-    parser.add_argument("--dataset-revision", required=True, help="Pinned dataset commit SHA")
+    parser.add_argument("--dataset-revision", help="Pinned dataset commit SHA")
     parser.add_argument(
         "--report-name",
         type=str,
@@ -149,7 +148,7 @@ def parse_args() -> Namespace:
         help="Model family for the ONNX bundle adapter.",
     )
     parser.add_argument(
-        "--dataset-path",
+        "--dataset-path", "--dataset_path",
         type=str,
         default="hf-audio/open-asr-leaderboard",
         help="Hugging Face dataset repository or local dataset path.",
@@ -272,7 +271,15 @@ def parse_args() -> Namespace:
         parser.error(
             "Expected finite 0 < min_audio_seconds <= opt_audio_seconds <= max_audio_seconds."
         )
-    if DATASET_PINS is not None and DATASET_PINS.get(args.dataset_path.casefold()) != args.dataset_revision:
+    # David AI loads versioned Parquet snapshots through its own loader.
+    if data_utils.is_davidai_config(args.dataset):
+        args.dataset_path = data_utils.resolve_dataset_path(args.dataset_path, args.dataset)
+        pins = None
+    else:
+        if not args.dataset_revision:
+            parser.error("--dataset-revision is required")
+        pins = configure_dataset_pins()
+    if pins is not None and pins.get(args.dataset_path.casefold()) != args.dataset_revision:
         parser.error("--dataset-path and --dataset-revision must match KM_DATASET_REVISIONS.")
     if args.max_eval_samples > 0 and data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args)):
         parser.error(
