@@ -13,25 +13,16 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
   [**Earnings22-Cleaned-AA-chunked**](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA-chunked) splits 6 earnings calls into 341 chunks, with one reference transcript per call in the parent [Earnings22-Cleaned-AA](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA) set. Models transcribe each chunk as usual; the scorer concatenates a call's chunk predictions before computing WER against the call-level reference. Run with `--dataset_path ArtificialAnalysis/Earnings22-Cleaned-AA-chunked --dataset earnings22_cleaned_aa_chunked --split test`.
   The French telephony sets are scored the same way: the `chunked` config of [**ESLO Telephony**](https://huggingface.co/datasets/BrunoHays/eslo-telephony-fr) (36 calls, 217 chunks) and of [**Accueil UBS**](https://huggingface.co/datasets/BrunoHays/accueil-ubs-fr) (41 calls, 118 chunks) cuts each call of the default config into as few chunks shorter than 30 s as possible, in pauses found by Silero VAD (silent stretches left out), with the audio in the config (`scripts/make_vad_chunked_dataset.py`). Run with `transformers/run_eval_ml.py --dataset BrunoHays/eslo-telephony-fr --config_name chunked --language fr --split test`.
 
-* **David AI Conversational (optional, off by default):**
-  The leaderboard uses the public v1 and v2 conversations from [DAI-ASR-I18N](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N) for English short-form and 11 multilingual languages (`de`, `es`, `fr`, `hi`, `it`, `ko`, `pt`, `tl`, `tr`, `vi`, `zh`). The [preparation script](scripts/prepare_davidai_chunked.py) pins the source revision and supports all 21 source languages.
+* **David AI Conversational (optional):** We mix both speakers from [DAI-ASR-I18N](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N), split each conversation into clips under 30 seconds at speech pauses where possible, and score the joined predictions against the full conversation transcript.
 
-  We mix the two speakers into one mono recording and cut it into consecutive clips under 30 seconds. The script prefers pauses detected by Silero VAD and flags forced cuts. We join predictions in clip order and compare them with the combined transcript in segment order. Overlapping speech can make that order ambiguous. Our [normalization and scoring](normalizer/eval_utils.py) use CER for Chinese and Korean, Hindi OI-WER with one spelling per word, and WER elsewhere. We pool errors without a per-recording cap. These results are not directly comparable with the [David AI scoreboard](https://research.withdavid.ai/blog/dais), which also evaluates isolated speaker channels and speaker-aware transcription.
-
-  Request access on the source dataset page and authenticate with `hf auth login`. Follow the [data use agreement](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N/blob/main/LICENSE.md). Keep audio, transcripts, caches and result manifests private. Use the preparation dependencies listed in the script, then run the Transformers examples from the repository root in the evaluation environment.
+  After obtaining access and signing in with `hf auth login`, prepare a private local copy and point the evaluation at it. Omit `--languages` to prepare all 21 languages.
 
   ```bash
-  export DAI_DIR="$HOME/private/davidai"
+  DAI_DIR="$HOME/private/davidai"
   python scripts/prepare_davidai_chunked.py --output "$DAI_DIR" --languages en fr
-  # Omit --languages to prepare all 21 languages in one run.
-  export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
-  python transformers/run_eval.py --model_id openai/whisper-large-v3-turbo \
-      --dataset_path "$DAI_DIR" --dataset davidai_en --split test
-  python transformers/run_eval_ml.py --model_id openai/whisper-large-v3-turbo \
-      --dataset "$DAI_DIR" --config_name davidai_fr --language fr --split test
+  PYTHONPATH=. python transformers/run_eval.py --model_id openai/whisper-large-v3-turbo --dataset_path "$DAI_DIR" --dataset davidai_en --split test
+  PYTHONPATH=. python transformers/run_eval_ml.py --model_id openai/whisper-large-v3-turbo --dataset "$DAI_DIR" --config_name davidai_fr --language fr --split test
   ```
-
-  Each `davidai_<language>` configuration contains the audio clips. The loader joins each clip's `parent_id` to the matching `id` in `davidai_<language>_parents`. Keep `parent_id` and `chunk_index` in prediction manifests so the scorer can reconstruct complete conversations.
 
 * **English, long-form:**
   The [**ASR Longform benchmark**](https://huggingface.co/datasets/hf-audio/asr-leaderboard-longform) dataset includes earnings21 and earnings22. We also evaluate on [CORAAL](https://huggingface.co/datasets/bezzam/coraal), but it is stored as a separate dataset since it has multiple splits.

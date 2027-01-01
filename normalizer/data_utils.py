@@ -12,6 +12,7 @@ from normalizer import (
     EnglishTextNormalizer,
 )
 
+from . import davidai
 from .chinese_normalizer import ChineseTextNormalizer
 from .fleurs import reference_column
 from .korean_normalizer import KoreanTextNormalizer
@@ -333,14 +334,6 @@ CHUNK_METADATA_KEYS = ["parent_id", "chunk_index"]
 
 def _chunked_config(dataset_path, config_name=None):
     path = str(dataset_path).lower()
-    # Local, access-controlled output of scripts/prepare_davidai_chunked.py.
-    if re.fullmatch(r"davidai_[a-z]{2}", config_name or "") and os.path.isdir(dataset_path):
-        return {
-            "parent_dataset_path": dataset_path,
-            "parent_config": f"{config_name}_parents",
-            "config_name": config_name,
-            "audio_dir": None,
-        }
     if config_name:
         config = CHUNKED_DATASETS.get(f"{path}:{config_name}")
         if config is not None:
@@ -349,7 +342,7 @@ def _chunked_config(dataset_path, config_name=None):
 
 
 def is_chunked_dataset(dataset_path, config_name=None):
-    return _chunked_config(dataset_path, config_name) is not None
+    return davidai.is_config(config_name) or _chunked_config(dataset_path, config_name) is not None
 
 
 def requested_config(args):
@@ -364,47 +357,50 @@ def load_chunked_data(args, config_name=None):
     config_name is the config of args.dataset_path that holds the chunks (None for
     a repo that holds only chunks, such as Earnings22-Cleaned-AA-chunked).
     """
-    config = _chunked_config(args.dataset_path, config_name)
-    chunks_config = config_name if config["config_name"] else None
-    # args.dataset_revision pins args.dataset_path; the parent set is pinned with it only when it is the same repo.
     revision = getattr(args, "dataset_revision", None)
-    parent_revision = revision if config["parent_dataset_path"] == args.dataset_path else None
+    if davidai.is_config(config_name):
+        if args.split != "test":
+            raise ValueError("David AI Conversational only has a test split")
+        parent_path = args.dataset_path
+        # Some runners always pass their usual leaderboard repository as a default.
+        if parent_path in (None, "hf-audio/open-asr-leaderboard", "hf-audio/open-asr-leaderboard-multilingual-datasets"):
+            parent_path = davidai.REPO
+        parent_dataset, dataset = davidai.load_tables(config_name, parent_path, revision)
+        audio_dir = None
+    else:
+        config = _chunked_config(args.dataset_path, config_name)
+        parent_path = config["parent_dataset_path"]
+        audio_dir = config["audio_dir"]
+        parent_revision = revision if parent_path == args.dataset_path else None
+        parent_dataset = load_dataset(parent_path, split=args.split, token=True, revision=parent_revision)
+        chunks_config = config_name if config["config_name"] else None
+        dataset = load_dataset(args.dataset_path, chunks_config, split=args.split, token=True, revision=revision)
 
-    local = os.path.isdir(args.dataset_path)
-    parent_dataset = load_dataset(
-        config["parent_dataset_path"], config.get("parent_config"), split=args.split,
-        token=None if local else True, revision=parent_revision,
-    )
     if "audio" in parent_dataset.column_names:
-        # Only the transcripts are needed: do not decode the full calls' audio.
         parent_dataset = parent_dataset.remove_columns("audio")
     parent_text = {sample["id"]: get_text(sample) for sample in parent_dataset}
-
-    dataset = load_dataset(
-        args.dataset_path, chunks_config, split=args.split, token=None if local else True, revision=revision
-    )
 
     missing = sorted(set(dataset["parent_id"]) - set(parent_text))
     if missing:
         raise ValueError(
-            f"No transcript found in {config['parent_dataset_path']} for parent "
+            f"No transcript found in {parent_path} for parent "
             f"id(s) {missing}. The chunked and parent datasets are out of sync."
         )
 
     audio_root = None
-    if config["audio_dir"] is not None:
+    if audio_dir is not None:
         # Audio is not referenced by the metadata file, so fetch it separately.
         audio_root = snapshot_download(
             repo_id=args.dataset_path,
             repo_type="dataset",
             revision=revision,
-            allow_patterns=[f"{config['audio_dir']}/*"],
+            allow_patterns=[f"{audio_dir}/*"],
         )
 
     def attach_audio_and_text(sample):
         if audio_root is not None:
             sample["audio"] = os.path.join(
-                audio_root, config["audio_dir"], sample["file_name"]
+                audio_root, audio_dir, sample["file_name"]
             )
         sample["text"] = parent_text[sample["parent_id"]]
         return sample

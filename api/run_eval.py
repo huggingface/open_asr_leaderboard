@@ -110,7 +110,7 @@ def transcribe_dataset(
     prompt=None,
     streaming=False,
 ):
-    is_chunked = data_utils.is_chunked_dataset(dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(dataset_path, dataset)
     is_vcb = voice_code_bench.is_voice_code_bench(dataset_path)
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb

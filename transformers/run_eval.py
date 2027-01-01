@@ -577,7 +577,7 @@ def main(args):
         print("RTFx:", round(sum(all_results["audio_length_s"]) / sum(all_results["transcription_time_s"]), 2))
         return
 
-    if is_chunked and (data_utils.requested_config(args) or "").startswith("davidai_"):
+    if data_utils.davidai.is_config(args.dataset):
         # Match leaderboard compound-word alignment on the reassembled conversations.
         from normalizer.eval_utils import score_manifest
 
@@ -613,8 +613,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset_path",
         type=str,
-        default="hf-audio/open-asr-leaderboard",
-        help="Dataset path. By default, it is `hf-audio/open-asr-leaderboard`",
+        default=None,
+        help="Dataset path. David AI configs default to the private cache, others to hf-audio/open-asr-leaderboard.",
     )
     parser.add_argument(
         "--dataset_revision",
@@ -743,6 +743,10 @@ if __name__ == "__main__":
              "Supported values for Nemotron 3.5: 'en-US', 'en-GB'.",
     )
     args = parser.parse_args()
+    if args.dataset_path is None:
+        args.dataset_path = (
+            data_utils.davidai.REPO if data_utils.davidai.is_config(args.dataset) else "hf-audio/open-asr-leaderboard"
+        )
     if args.audio_chunk_length_s is not None and args.audio_chunk_length_s <= 0:
         parser.error("--audio_chunk_length_s must be positive")
     if args.audio_chunk_batch_size <= 0:

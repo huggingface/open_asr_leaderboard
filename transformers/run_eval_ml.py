@@ -606,8 +606,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=str,
-        required=True,
-        help="Dataset name. E.g. 'hf-audio/open-asr-leaderboard-multilingual-datasets'",
+        default=None,
+        help="Dataset name or local directory. David AI configs default to the private cache.",
     )
     parser.add_argument(
         "--dataset_revision",
@@ -702,5 +702,9 @@ if __name__ == "__main__":
         help="Number of warm-up steps to run before launching the timed runs.",
     )
     args = parser.parse_args()
+    if args.dataset is None:
+        if not data_utils.davidai.is_config(args.config_name):
+            parser.error("--dataset is required unless --config_name is a David AI configuration")
+        args.dataset = data_utils.davidai.REPO
 
     main(args)
