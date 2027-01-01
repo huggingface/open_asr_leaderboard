@@ -40,6 +40,7 @@ HYPHENATED_ORGS = frozenset(
         "ishiki-labs",
         "omi-health",
         "milk-labs",
+        "turkish-sa-asr",
         "zai-org",
     }
 )
