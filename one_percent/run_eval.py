@@ -109,7 +109,7 @@ def benchmark(net, args):
         voice_code_bench.MANIFEST_KEYS
         if vcb
         else data_utils.CHUNK_METADATA_KEYS
-        if data_utils.is_chunked_dataset(args.dataset_path)
+        if data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
         else []
     )
     n = len(ds) if args.max_eval_samples < 0 else min(args.max_eval_samples, len(ds))
@@ -214,11 +214,15 @@ def main():
     p.add_argument("--revision", default=REV)
     p.add_argument("--model_dir")
     p.add_argument("--device", type=int, default=0)
-    p.add_argument(
+    selection = p.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--dataset", dest="config")
+    p.add_argument("--dataset_path", dest="repo", default="hf-audio/open-asr-leaderboard")
+    p.add_argument("--split", dest="dataset_split", default="test")
+    p.add_argument("--batch_size", dest="batch_limit", type=int, default=640)
+    selection.add_argument(
         "--task",
         nargs=5,
         action="append",
-        required=True,
         metavar=("DATASET_PATH", "CONFIG", "SPLIT", "BATCH", "MODE"),
     )
     p.add_argument("--sample_batch", type=int, default=64)
@@ -227,6 +231,9 @@ def main():
     p.add_argument("--export", type=Path)
     p.set_defaults(streaming=False)
     args = p.parse_args()
+    if args.task is None:
+        mode = "clean" if args.config == "spgispeech" else "verbatim"
+        args.task = [(args.repo, args.config, args.dataset_split, args.batch_limit, mode)]
     if args.export:
         args.export.mkdir(exist_ok=True, parents=True)
     net = load(args)

@@ -31,6 +31,7 @@ LANGUAGE_NAMES = {
     "nl": "Dutch",
     "pl": "Polish",
     "pt": "Portuguese",
+    "tl": "Filipino",
     "tr": "Turkish",
     "vi": "Vietnamese",
     "zh": "Chinese",
@@ -328,6 +329,8 @@ def evaluate(args, samples):
     results = results_from_rows(rows, elapsed, args.dataset_path, data_utils.requested_config(args))
     manifest = Path(write_results(args, results)).resolve()
     print("Results saved at path:", manifest, flush=True)
+    if data_utils.is_davidai_config(args.dataset):
+        data_utils.report_davidai_score(manifest, args.language)
     duration = sum(row["duration"] for row in rows)
     print(
         f"{args.dataset_path} / {args.dataset} / {args.split}: "
@@ -338,7 +341,11 @@ def evaluate(args, samples):
 
 
 def main(args):
-    selections = parse_datasets(args.datasets, args.default_dataset_path)
+    if args.datasets:
+        selections = parse_datasets(args.datasets, args.default_dataset_path)
+    else:
+        path = args.dataset if args.config_name and args.dataset else args.dataset_path
+        selections = [(path, args.config_name or args.dataset, args.split, args.language, None)]
     if not args.download and len(selections) != 1:
         raise ValueError("Evaluate one dataset at a time; use run_rumble.sh for a full run")
     if args.num_engines < 1:
@@ -373,13 +380,23 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--datasets", required=True,
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--dataset", help="Config, or repo when paired with --config_name")
+    selection.add_argument(
+        "--datasets",
         help="One 'name split [dataset_path [config [language [revision]]]]' entry; newline-separated for --download",
     )
+    parser.add_argument("--dataset_path", default=DEFAULT_DATASET_PATH)
+    parser.add_argument("--config_name")
+    parser.add_argument("--language", choices=LANGUAGE_NAMES, default="en")
+    parser.add_argument("--split", default="test")
     parser.add_argument("--download", action="store_true", help="Download to the shared cache and exit")
     parser.add_argument("--num_engines", type=int, default=4)
     args = parser.parse_args()
+    if args.datasets and args.config_name:
+        parser.error("--config_name cannot be combined with --datasets")
+    if not (args.datasets or args.dataset or args.config_name):
+        parser.error("Specify --datasets, --dataset or --config_name")
     args.model_id = "Reson8/Rumble-2-Flash"
     args.default_dataset_path = DEFAULT_DATASET_PATH
     args.concurrency = 2048

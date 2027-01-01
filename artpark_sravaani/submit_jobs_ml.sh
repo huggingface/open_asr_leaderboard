@@ -1,7 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for ARTPARK-IISc SraVaani-1.0 evaluation.
-# SraVaani covers 63 Indian languages and dialects; of the leaderboard's
-# multilingual sets only Hindi overlaps, via VoiceArena/Monsoon_hi_test.
+# Hindi uses Monsoon and Vaani.
 # NOTE: the model repo is gated — HF_TOKEN must belong to an account that has
 # accepted https://huggingface.co/ARTPARK-IISc/SraVaani-1.0 terms.
 # This script runs on your local machine.
@@ -60,7 +59,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             CONFIG_NAME="(none)"
         else
             JOB_DATASET="${DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"

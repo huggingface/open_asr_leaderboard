@@ -98,7 +98,7 @@ def main(args: argparse.Namespace) -> None:
         raise ValueError("AISpeech/aispeech-ASR-pro-1212-hf requires a CUDA GPU (set --device >= 0).")
 
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     is_sliced_split = ("[" in args.split or "]" in args.split)
     if is_chunked and is_sliced_split:
         raise ValueError(
