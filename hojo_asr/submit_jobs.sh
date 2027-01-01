@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local script to submit HF Jobs for Hojo ASR V1.5 evaluation.
+# Local script to submit HF Jobs for Hojo ASR V2 evaluation.
 # Usage: HF_TOKEN=hf_... bash submit_jobs.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -7,7 +7,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-hojo-asr:20261222.1}"    # pinned container image (hf-audio/open-asr-leaderboard-hojo-asr); override with IMAGE=...
+IMAGE="${IMAGE:-cr.hf.co/hojoai/open-asr-leaderboard-hojo-asr:v2-0.2.0}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
@@ -26,7 +26,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models ────────────────────────────────────────────────────────────────────
 MODEL_CONFIGS=(
-    "HojoAI/Hojo-ASR-V1.5"
+    "HojoAI/Hojo-ASR-V2 d3b6e52878d869cbf0d0532c42c60c52b0ad644a"
 )
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
@@ -39,7 +39,8 @@ vcb_init
 
 
 # ── Submit one job per model/dataset combination ─────────────────────────────
-for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
+for MODEL_CFG in "${MODEL_CONFIGS[@]}"; do
+    read -r MODEL_ID MODEL_REVISION <<< "$MODEL_CFG"
     MODEL_FOLDER="${MODEL_ID//\//-}"
     JOB_LOG_DIR="./results/${MODEL_FOLDER}/job_logs/$(date -u +%Y%m%dT%H%M%S)"
     mkdir -p "${JOB_LOG_DIR}"
@@ -61,6 +62,7 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
             DATASET_CONFIG="$DATASET"
         fi
         vcb_dataset_config
+        DATASET_REVISION_ARG=$(dataset_revision_arg "$DATASET_PATH") || exit 1
         # The default limit fits short clips; VoiceCodeBench recordings run to 123 s, which would cut the text off.
         JOB_MAX_NEW_TOKENS="$MAX_NEW_TOKENS"
         [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]] && JOB_MAX_NEW_TOKENS=2048
@@ -83,7 +85,8 @@ for MODEL_ID in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app /opt/venvs/fa/bin/python run_eval.py \
                     --model_id=${MODEL_ID} \
-                    --dataset_path=${DATASET_PATH} \
+                    --revision=${MODEL_REVISION} \
+                    --dataset_path=${DATASET_PATH} ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
                     --device=0 \
