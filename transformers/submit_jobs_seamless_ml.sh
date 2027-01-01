@@ -31,11 +31,10 @@ MODEL_CONFIGS=(
     "facebook/seamless-m4t-v2-large 16"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi hy it nl pt vi"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tl tr ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
-drop_datasets accueil-ubs eslo-telephony
 
 filter_only_datasets_languages || exit 1
 
@@ -57,7 +56,12 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${MODEL_DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        if [[ "$DATASET" == "monsoon" ]]; then
+        if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
+            JOB_DATASET="$ESLO_TELEPHONY_DATASET_PATH"
+            [[ "$DATASET" == "accueil-ubs" ]] && JOB_DATASET="$ACCUEIL_UBS_DATASET_PATH"
+            CONFIG_NAME="chunked"
+            CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
+        elif [[ "$DATASET" == "monsoon" ]]; then
             # Standalone single-config dataset repo — no --config_name.
             JOB_DATASET="${MONSOON_DATASET_PATH}"
             CONFIG_ARG="--language=${LANGUAGE}"
@@ -65,7 +69,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         else
             JOB_DATASET="${DATASET_PATH}"
             [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-            CONFIG_NAME="${DATASET}_${LANGUAGE}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
@@ -86,7 +90,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_SCRIPT_INJECT}
                 pip install -q sentencepiece protobuf &&
                 PYTHONPATH=/app python run_eval_ml.py \
-                    --model_id=${MODEL_ID} \
+                    --model_id=${MODEL_ID} --revision=5f8cc790b19fc3f67a61c105133b20b34e3dcb76 \
                     --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     ${CONFIG_ARG} \
                     --split=test \

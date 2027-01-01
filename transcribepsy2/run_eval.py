@@ -7,7 +7,7 @@ import evaluate
 import soundfile
 
 from tqdm import tqdm
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 import numpy as np
 from omegaconf import open_dict
@@ -56,7 +56,7 @@ def main(args):
     asr_model.eval()
     print(f"Model size: {sum(p.numel() for p in asr_model.parameters()) / 1e9:.2f}B parameters")
 
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     is_vcb = voice_code_bench.is_voice_code_bench(args.dataset_path)
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
@@ -71,6 +71,7 @@ def main(args):
 
     # Prepare data FIRST - this casts audio to proper format with "array" and "sampling_rate" keys
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     def download_audio_files(batch):
 
@@ -99,6 +100,7 @@ def main(args):
             id = id.replace('/', '_').removesuffix('.wav')
 
             audio_path = os.path.join(CACHE_DIR, f"{id}.wav")
+            audio_sample = entity_audio.decode(audio_sample)
             audio_array = np.float32(audio_sample["array"])
             sample_rate = audio_sample["sampling_rate"]
 

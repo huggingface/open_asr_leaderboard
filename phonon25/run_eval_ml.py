@@ -15,7 +15,7 @@ os.environ.setdefault("HF_AUDIO_DECODER_BACKEND", "soundfile")
 import evaluate
 import numpy as np
 import torch
-from datasets import Audio, load_dataset
+from datasets import Audio
 from tqdm import tqdm
 
 from normalizer import data_utils
@@ -67,12 +67,9 @@ def main(args):
     # carries its parent's transcript, chunk predictions are joined per parent before scoring.
     is_chunked = data_utils.is_chunked_dataset(args.dataset, config_name)
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
-    if is_chunked:
-        dataset = data_utils.load_chunked_data(
-            argparse.Namespace(dataset_path=args.dataset, split=args.split, dataset_revision=args.dataset_revision), config_name
-        )
-    else:
-        dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, revision=args.dataset_revision)
+    dataset = data_utils.load_multilingual_dataset(args, config_name)
+    if args.dataset == "google/fleurs" and config_name == "pl_pl":
+        dataset = dataset.rename_column("raw_transcription", "text")
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
@@ -133,6 +130,8 @@ def main(args):
         audio_length=lengths, transcription_time=times, extra_fields=metadata)
     print("Results saved at path:", os.path.abspath(manifest_path))
 
+    if data_utils.is_davidai_config(config_name):
+        return data_utils.report_davidai_score(manifest_path, language)
     if is_chunked:
         # Score whole calls: chunk predictions joined against the call transcript.
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))

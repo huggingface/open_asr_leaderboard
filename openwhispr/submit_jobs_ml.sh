@@ -24,7 +24,7 @@ MODEL_CONFIGS=(
 )
 MODEL_REVISION="${MODEL_REVISION:-cce3561247a90ecaf99e5a1891b7a2fb5659d45e}"
 
-SUPPORTED_LANGUAGES="de es fr it nl pt"
+SUPPORTED_LANGUAGES="de es fr it nl pl pt"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
@@ -45,7 +45,6 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
     for cfg in "${DATASET_CONFIGS[@]}"; do
         read -r DATASET LANGUAGE <<< "$cfg"
-        CONFIG_NAME="${DATASET}_${LANGUAGE}"
         MODE_ARG=""
         [[ " ${CLEAN_MODE_DATASETS} " == *" ${DATASET} "* ]] && MODE_ARG="--clean_mode"
 
@@ -60,6 +59,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         else
             JOB_DATASET="${DATASET_PATH}"
+            set_ml_config "$DATASET" "$LANGUAGE" || exit 1
         fi
         echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE} ${MODE_ARG}"
 

@@ -1,0 +1,6 @@
+rapidfuzz>=3,<4
+# WER, computed as score_results does: the English text normalizer and its alignment
+regex
+num2words
+kaldialign==0.12.0
+datasets

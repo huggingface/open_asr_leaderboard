@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import evaluate
 import numpy as np
-from datasets import Audio, load_dataset
+from datasets import Audio
 from tqdm import tqdm
 
 from normalizer import data_utils
@@ -44,11 +44,14 @@ def main(args):
     warmup(asr, pool, args.workers)
 
     print(f"Loading dataset: {args.dataset} with config: {config_name}")
-    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, token=True, revision=args.dataset_revision)
+    dataset = data_utils.load_multilingual_dataset(args, config_name, token=True)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.take(args.max_eval_samples) if args.streaming \
             else dataset.select(range(min(args.max_eval_samples, len(dataset))))
+
+    from normalizer.fleurs import reference_column as fleurs_column
+    ref_column = fleurs_column(args.dataset, config_name) if args.dataset == "google/fleurs" else None
 
     def benchmark(batch):
         audios = [np.asarray(a["array"], dtype=np.float32) for a in batch["audio"]]
@@ -65,10 +68,12 @@ def main(args):
             # scoring decodes it and uses voi_oiwer (see normalizer/eval_utils.py).
             batch["references"] = [json.dumps(lat, ensure_ascii=False) for lat in batch["lattice"]]
         else:
-            batch["references"] = list(batch[reference_column(batch)])
+            batch["references"] = list(batch[ref_column or reference_column(batch)])
         return batch
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
+    if data_utils.is_davidai_config(args.config_name):
+        return data_utils.finish_davidai_evaluation(dataset, args, language)
 
     references, predictions, lengths, times, filepaths = [], [], [], [], []
     for row in tqdm(iter(dataset), desc="Samples..."):

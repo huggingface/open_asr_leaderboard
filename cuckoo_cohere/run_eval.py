@@ -32,7 +32,7 @@ from typing import Any
 import evaluate
 import numpy as np
 from huggingface_hub import hf_hub_download
-from normalizer import data_utils, voice_code_bench
+from normalizer import data_utils, entity_audio, voice_code_bench
 from tqdm import tqdm
 
 _SDK_DIR = Path(os.environ.get("CUCKOO_SDK_DIR", "/opt/cuckoo"))
@@ -336,6 +336,7 @@ def main(args: argparse.Namespace) -> None:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
 
     dataset = data_utils.prepare_data(dataset, sampling_rate=SAMPLE_RATE, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     metadata_keys = (
         list(voice_code_bench.MANIFEST_KEYS)
@@ -384,7 +385,7 @@ def main(args: argparse.Namespace) -> None:
                 row_meta: list[dict[str, Any]] = []
 
                 for row in rows:
-                    wav = np.ascontiguousarray(row["audio"]["array"], dtype=np.float32)
+                    wav = np.ascontiguousarray(entity_audio.decode(row["audio"])["array"], dtype=np.float32)
                     wav = np.nan_to_num(wav, nan=0.0, posinf=0.0, neginf=0.0)
                     audios.append(wav)
                     row_refs.append(row["original_text"])

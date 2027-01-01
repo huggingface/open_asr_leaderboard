@@ -110,7 +110,7 @@ def transcribe_dataset(
     prompt=None,
     streaming=False,
 ):
-    is_chunked = data_utils.is_chunked_dataset(dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(dataset_path, dataset)
     is_vcb = voice_code_bench.is_voice_code_bench(dataset_path)
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
@@ -134,6 +134,7 @@ def transcribe_dataset(
                 dataset=dataset,
                 split=split,
                 streaming=streaming,
+                max_eval_samples=max_samples,
             )
         )
         ds = data_utils.prepare_data(ds, normalize_text=not is_vcb)
@@ -145,6 +146,7 @@ def transcribe_dataset(
         "predictions": [],
         "audio_length_s": [],
         "transcription_time_s": [],
+        "audio_filepaths": [],
     }
     results.update({key: [] for key in metadata_keys})
 
@@ -153,7 +155,7 @@ def transcribe_dataset(
     def process_sample(sample):
         if use_url:
             reference = sample["row"]["text"].strip() or " "
-            audio_duration = sample["row"]["audio_length_s"]
+            audio_duration = sample["row"].get("audio_length_s", sample["row"].get("duration_s"))
             start = time.time()
             try:
                 transcription = transcribe_with_retry(
@@ -219,6 +221,11 @@ def transcribe_dataset(
             results["references"].append(reference)
             results["audio_length_s"].append(audio_duration)
             results["transcription_time_s"].append(transcription_time)
+            # Results arrive in completion order: keep each clip's id so per-clip scorers can match it.
+            sample = future_to_sample[future]
+            results["audio_filepaths"].append(
+                data_utils.extract_audio_filepath_from_sample(sample["row"] if use_url else sample)
+            )
             for key, value in chunk_metadata.items():
                 results[key].append(value)
 
@@ -231,6 +238,7 @@ def transcribe_dataset(
         split,
         audio_length=results["audio_length_s"],
         transcription_time=results["transcription_time_s"],
+        audio_filepaths=results["audio_filepaths"],
         extra_fields={key: results[key] for key in metadata_keys},
     )
 
@@ -268,7 +276,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Unified Transcription Script with Concurrency"
     )
-    parser.add_argument("--dataset_path", required=True)
+    parser.add_argument("--dataset_path", default="hf-audio/open-asr-leaderboard")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--split", default="test")
     parser.add_argument(

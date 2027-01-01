@@ -29,7 +29,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
 # baked into the image (useful for iterating without rebuilding the image).
-LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
+LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py:api/run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
 # job (so normalizer changes take effect without rebuilding the image).
@@ -41,6 +41,7 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 #  - model_id:    provider-prefixed model name (e.g. 'elevenlabs/scribe_v1')
 #  - max_workers: number of concurrent threads for this model (required)
 MODEL_CONFIGS=(
+    # "gladia/solaria-3              20"
     # "openai/gpt-4o-transcribe      16"
     # "openai/gpt-4o-mini-transcribe 16"
     # "openai/whisper-1              16"
@@ -69,6 +70,12 @@ vcb_init
 # ── Submit one job per model/dataset combination ─────────────────────────────
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
     read -r MODEL_ID MODEL_MAX_WORKERS <<< "$model_cfg"
+    PROVIDER_INJECT=""
+    PROVIDER_SECRETS=()
+    if [[ "$MODEL_ID" == gladia/* ]]; then
+        PROVIDER_INJECT=$(local_script_inject "$SCRIPT_DIR" providers/gladia_provider.py:api/providers/gladia_provider.py) || exit 1
+        PROVIDER_SECRETS=(--secrets GLADIA_API_KEY)
+    fi
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "████████████████████████████████████████████████████████████████████████████████"
@@ -105,6 +112,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
+            "${PROVIDER_SECRETS[@]}" \
             --secrets HF_TOKEN \
             --secrets OPENAI_API_KEY="$OPENAI_API_KEY" \
             --secrets ASSEMBLYAI_API_KEY="$ASSEMBLYAI_API_KEY" \
@@ -123,6 +131,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
+                ${PROVIDER_INJECT}
                 PYTHONPATH=/app python run_eval.py \
                     --dataset_path=${DATASET_PATH} \
                     --dataset=${DATASET_CONFIG} \
