@@ -14,9 +14,19 @@ from normalizer.fleurs import FLEURS_CONFIGS, manifest_key
 # Languages scored with voi_oiwer (Orthographically Informed WER over a
 # reference lattice) instead of plain WER. Maps language code → voi_oiwer
 # input_language name.
-OIWER_LANGUAGES = {
+VAANI_LANGUAGES = {
     "hi": "hindi",
+    "bn": "bengali",
+    "gu": "gujarati",
+    "kn": "kannada",
+    "ml": "malayalam",
+    "mr": "marathi",
+    "or": "odia",
+    "pa": "punjabi",
+    "ta": "tamil",
+    "te": "telugu",
 }
+OIWER_LANGUAGES = VAANI_LANGUAGES.copy()
 
 # Languages scored with CER instead of WER, so every character of the normalized
 # text is one token: Chinese is written without spaces between words, and Korean
@@ -837,7 +847,8 @@ def score_results(
         "tr": ["fleurs"],
         "tl": ["fleurs"],
         "vi": ["fleurs", "mcv"],
-        # Hindi: VoiceArena/Monsoon_hi_test and Vaani (scored with voi_oiwer, see OIWER_LANGUAGES)
+        # Vaani in ten Indic languages, with Monsoon as well for Hindi.
+        **{code: ["vaani"] for code in VAANI_LANGUAGES if code != "hi"},
         "hi": ["Monsoon", "vaani"],
         # Chinese (Mandarin): FLEURS cmn_hans_cn and AISHELL-1 (scored with CER, see CER_LANGUAGES)
         "zh": ["fleurs", "aishell1"],

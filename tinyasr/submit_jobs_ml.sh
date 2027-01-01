@@ -1,8 +1,8 @@
 #!/bin/bash
 # Local script to submit HF Jobs for the multilingual evaluation of TelegramMessenger/TinyASR, on the leaderboard
-# languages the model supports: de, fr, it, es, pt, nl, zh, vi, hi, hy, ur.
+# languages the model supports, including all ten Vaani languages.
 # Evaluates on FLEURS, MCV (Mozilla Common Voice), MLS (Multilingual LibriSpeech), AISHELL-1 (zh) and Voice Arena
-# Monsoon (hi). Each language runs with the TinyASR pack that covers it (tinyasr_runtime.LANGUAGE_PACKS).
+# Monsoon (hi), plus Vaani. Each language runs with the TinyASR pack that covers it (tinyasr_runtime.LANGUAGE_PACKS).
 # Usage: HF_TOKEN=hf_... bash submit_jobs_ml.sh
 #        HF_TOKEN=hf_... ONLY_LANGUAGES="nl" bash submit_jobs_ml.sh
 
@@ -25,7 +25,7 @@ REVISION="444b8ff30da9237f4b0e9532bf483d158dde40cb"
 BATCH_SIZE="${BATCH_SIZE:-64}"     # clips per timed batch
 # Clips transcribed at once: unset = the job's own CPU allowance (run_eval*.py default).
 WORKERS_ARG="${WORKERS:+--workers=${WORKERS}}"
-SUPPORTED_LANGUAGES="de es fr hi hy it ko nl pl pt tr ur vi zh"
+SUPPORTED_LANGUAGES="bn de es fr gu hi hy it kn ko ml mr nl or pa pl pt ta te tr ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets

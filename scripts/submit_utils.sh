@@ -102,7 +102,7 @@ DEFAULT_ENGLISH_DATASET_PINS=(
 # Same for the repos of the default multilingual entries (the Armenian, Monsoon Hindi and French telephony repos
 # included) and of the long-form entries.
 DEFAULT_MULTILINGUAL_DATASET_PINS=(
-    "hf-audio/open-asr-leaderboard-multilingual-datasets 01828e5f724e2e5d0135d3654e7dd485db2b2ce7"
+    "hf-audio/open-asr-leaderboard-multilingual-datasets 7b0aa42bfcdf6f2a744acfd8a0d35ffd12529486"
     "Metric-AI/open-asr-leaderboard-multilingual-datasets 3b8e656538d6058d89a92be45572c5939d1251ef"
     "VoiceArena/Monsoon_hi_test a4b7375e9adea16c16100295976cdb0aabd9fb6d"
     "BrunoHays/eslo-telephony-fr 15cc27dbc4f1860ccd11eff8ed62954e2233aad3"
@@ -274,6 +274,15 @@ DEFAULT_MULTILINGUAL_DATASET_CONFIGS=(
     "accueil-ubs fr"
     "monsoon hi"
     "vaani hi"
+    "vaani bn"
+    "vaani gu"
+    "vaani kn"
+    "vaani ml"
+    "vaani mr"
+    "vaani or"
+    "vaani pa"
+    "vaani ta"
+    "vaani te"
 )
 
 # use_default_multilingual_datasets: DATASET_CONFIGS = the default multilingual entries in $SUPPORTED_LANGUAGES, and
