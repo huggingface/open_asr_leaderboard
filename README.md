@@ -23,12 +23,6 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
 * **Multilingual Benchmark:**
   The [**ASR Multilingual benchmark**](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets) dataset includes FLEURS, MCV and MLS. For Hindi, [Voice Arena Monsoon](https://huggingface.co/datasets/VoiceArena/Monsoon_hi_test) and [Vaani](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets/viewer/vaani_hi/test) are scored with OI-WER over reference lattices. The Armenian FLEURS and MCV test sets are hosted under [Metric-AI/open-asr-leaderboard-multilingual-datasets](https://huggingface.co/datasets/Metric-AI/open-asr-leaderboard-multilingual-datasets). Chinese (Mandarin) is evaluated on FLEURS and [AISHELL-1](https://www.openslr.org/33/) and scored with CER instead of WER. Filipino (`fil_ph`, language code `tl`), Korean (`ko_kr`), Nepali (`ne_np`), Polish (`pl_pl`), Turkish (`tr_tr`), and Urdu (`ur_pk`) use the original [FLEURS](https://huggingface.co/datasets/google/fleurs) test splits. Filipino, Korean, Nepali, Polish, and Turkish use `raw_transcription`, while Urdu uses `transcription`. We score Korean with CER and the other five languages with WER. Polish also uses [Multilingual LibriSpeech](https://www.openslr.org/94/) (`mls_pl`).
 
-  **Hindi evaluations.** Vaani includes 5,050 clips with three human transcripts per clip. [Fonada’s reference lattices](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets#vaani-hindi) accept variants from the three transcripts and include automatically generated alternatives that have not been checked by human listeners. Use `voi_oiwer>=0.1.5` for scoring.
-
-  ```bash
-  ONLY_LANGUAGES=hi ONLY_DATASETS="monsoon vaani" bash transformers/submit_jobs_whisper_ml.sh
-  ```
-
 * **Private datasets:** 
   After submitting a model to the leaderboard, the maintainers will evaluate on private sets, as described [here](https://huggingface.co/blog/open-asr-leaderboard-private-data).
 
