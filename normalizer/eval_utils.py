@@ -958,20 +958,22 @@ def score_results(
                 metrics += f", RTFx = {v['rtfx']:0.2f}"
             print(metrics)
 
-    # composite WER should be computed over all datasets and with the same key
+    def pooled_rtfx(result_keys):
+        """Total audio over total inference time; None unless every run is timed."""
+        if not result_keys or any(results[rk]["rtfx"] is None for rk in result_keys):
+            return None
+        audio = sum(results[rk]["audio_length"] for rk in result_keys)
+        time = sum(results[rk]["inference_time"] for rk in result_keys)
+        return audio / time if time else None
+
+    # Group result keys before pooling so a missing timing is independent
+    # of manifest order and never drops a dataset from the WER average.
     composite_wer = defaultdict(float)
-    composite_audio_length = defaultdict(float)
-    composite_inference_time = defaultdict(float)
-    count_entries = defaultdict(int)
-    for k, v in results.items():
-        key = k.split("|")[0].strip()
-        composite_wer[key] += v["wer"]
-        if v["rtfx"] is not None:
-            composite_audio_length[key] += v["audio_length"]
-            composite_inference_time[key] += v["inference_time"]
-        else:
-            composite_audio_length[key] = composite_inference_time[key] = None
-        count_entries[key] += 1
+    runs_by_model = defaultdict(list)
+    for result_key, result in results.items():
+        model = result_key.split("|")[0].strip()
+        composite_wer[model] += result["wer"]
+        runs_by_model[model].append(result_key)
 
     # normalize scores & print
     if not csv_only:
@@ -980,11 +982,11 @@ def score_results(
         print("Composite Results:")
         print("*" * 80)
         for k, v in composite_wer.items():
-            wer = v / count_entries[k]
+            wer = v / len(runs_by_model[k])
             print(f"{k}: {metric_name} = {wer:0.2f} %")
-        for k in composite_audio_length:
-            if composite_audio_length[k] is not None:
-                rtfx = composite_audio_length[k] / composite_inference_time[k]
+        for k, runs in runs_by_model.items():
+            rtfx = pooled_rtfx(runs)
+            if rtfx is not None:
                 print(f"{k}: RTFx = {rtfx:0.2f}")
         print("*" * 80)
 
@@ -1121,27 +1123,15 @@ def score_results(
                 )
             else:
                 if family_key in ("public", "longform") or (family_key or "").startswith("ml_"):
-                    family_audio = sum(
-                        results[rk]["audio_length"]
+                    family_keys = [
+                        rk
                         for ds_substr, (ds_label, _) in col_map.items()
                         if ds_label not in AVG_EXCLUDED_COLUMNS
                         for rk in results
-                        if model_key.rstrip() in rk
-                        and ds_substr in rk
-                        and results[rk]["audio_length"] is not None
-                    )
-                    family_time = sum(
-                        results[rk]["inference_time"]
-                        for ds_substr, (ds_label, _) in col_map.items()
-                        if ds_label not in AVG_EXCLUDED_COLUMNS
-                        for rk in results
-                        if model_key.rstrip() in rk
-                        and ds_substr in rk
-                        and results[rk]["inference_time"] is not None
-                    )
-                    rtfx_val = (
-                        round(family_audio / family_time, 2) if family_time else ""
-                    )
+                        if model_key.rstrip() in rk and ds_substr in rk
+                    ]
+                    rate = pooled_rtfx(family_keys)
+                    rtfx_val = round(rate, 2) if rate is not None else ""
                 if family_key == "longform":
                     coraal_avg, avg = longform_averages(wer_vals)
                     cols = [avg, rtfx_val, wer_vals["earnings21"], wer_vals["earnings22"], coraal_avg]
@@ -1195,14 +1185,6 @@ def score_results(
             for rk in results
             if model_key.rstrip() in rk and any(s in rk for s in ds_substrs)
         ]
-
-    def pooled_rtfx(result_keys):
-        """Total audio over total inference time; None unless every run is timed."""
-        if not result_keys or any(results[rk]["rtfx"] is None for rk in result_keys):
-            return None
-        audio = sum(results[rk]["audio_length"] for rk in result_keys)
-        time = sum(results[rk]["inference_time"] for rk in result_keys)
-        return audio / time if time else None
 
     def markdown_rows(model_key, col_map, family_key):
         """(rows, average rows) of one model's summary: [(label, wer, rtfx), ...].
