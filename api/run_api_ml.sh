@@ -17,6 +17,7 @@ fi
 # ── Models: "model_id max_workers" ───────────────────────────────────────────
 MODEL_CONFIGS=(
     # "fonada/kapture-v3             16"
+    # "fonada/komet-v4                8"
     # "yoob/yoob-asr-pro-v1          16"   # 47 languages supported (all current DATASET_CONFIGS): LANGUAGES="de es fr it nl pt zh hi hy"
     # "openai/gpt-transcribe 16"
     # "assembly/universal-3-pro      4"
