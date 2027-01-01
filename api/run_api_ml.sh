@@ -16,6 +16,7 @@ fi
 
 # ── Models: "model_id max_workers" ───────────────────────────────────────────
 MODEL_CONFIGS=(
+    # "360voice/indic-v1              8"   # DATASETS="monsoon:hi" LANGUAGES="hi"
     # "fonada/kapture-v3             16"
     # "yoob/yoob-asr-pro-v1          16"   # 47 languages supported (all current DATASET_CONFIGS): LANGUAGES="de es fr it nl pt zh hi hy"
     # "openai/gpt-transcribe 16"
@@ -163,6 +164,11 @@ echo "========================================================"
 
 for model_cfg in "${MODEL_CONFIGS[@]}"; do
     read -r MODEL_ID MAX_WORKERS <<< "$model_cfg"
+    VOICE360_ENV=()
+    if [[ "$MODEL_ID" == "360voice/indic-v1" ]]; then
+        : "${VOICE360_HINDI_URL:?Set the Hindi endpoint}" "${VOICE360_API_KEY:?Set the API key}"
+        VOICE360_ENV=(-e VOICE360_HINDI_URL -e VOICE360_API_KEY)
+    fi
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo ""
@@ -187,6 +193,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
 
         docker run --rm \
             --user "$(id -u):$(id -g)" \
+            "${VOICE360_ENV[@]}" \
             -e HF_TOKEN \
             -e HF_HOME=/tmp/hf_home \
             -e HF_DATASETS_CACHE="${DATASETS_CACHE_DIR}" \
