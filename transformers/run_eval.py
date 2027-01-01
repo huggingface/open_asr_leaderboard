@@ -577,6 +577,14 @@ def main(args):
         print("RTFx:", round(sum(all_results["audio_length_s"]) / sum(all_results["transcription_time_s"]), 2))
         return
 
+    if data_utils.is_davidai_config(args.dataset):
+        # Match leaderboard compound-word alignment on the reassembled conversations.
+        from normalizer.eval_utils import score_manifest
+
+        score = score_manifest(data_utils.read_manifest(manifest_path), num_workers=1)
+        print("WER:", score["wer"], "%", "RTFx:", score["rtfx"])
+        return
+
     if is_chunked:
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
         references = [session["text"] for session in sessions]
@@ -735,6 +743,7 @@ if __name__ == "__main__":
              "Supported values for Nemotron 3.5: 'en-US', 'en-GB'.",
     )
     args = parser.parse_args()
+    args.dataset_path = data_utils.resolve_dataset_path(args.dataset_path, args.dataset)
     if args.audio_chunk_length_s is not None and args.audio_chunk_length_s <= 0:
         parser.error("--audio_chunk_length_s must be positive")
     if args.audio_chunk_batch_size <= 0:
