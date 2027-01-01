@@ -2,7 +2,7 @@
 
 Tara (https://huggingface.co/Trelis/tara) is a Whisper large-v3 fine-tune (1.54B parameters,
 Apache-2.0) for Hindi and Hindi-English code-switched speech. Of the leaderboard's multilingual
-sets only Hindi overlaps, via the Voice Arena Monsoon set.
+sets only Hindi overlaps, with Monsoon and Vaani splits.
 
 Decoding follows the model card: an explicit decoder prefix, greedy decoding, bfloat16. The prefix
 is the transcription mode and is the only prompt; it is the same for every dataset:

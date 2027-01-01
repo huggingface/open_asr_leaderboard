@@ -102,6 +102,10 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         [ -n "$ORG_NAME" ] && NAMESPACE_ARG="--namespace ${ORG_NAME}"
 
         DATASET_REVISION_ARG=$(dataset_revision_arg "${JOB_DATASET}") || exit 1
+        OIWER_SETUP=""
+        case "$CONFIG_NAME" in
+            vaani_hi) OIWER_SETUP="pip install -q 'voi_oiwer>=0.1.5' &&" ;;
+        esac
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
@@ -112,7 +116,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
-                PYTHONPATH=/app python run_eval_ml.py \
+                ${OIWER_SETUP} PYTHONPATH=/app python run_eval_ml.py \
                     --model_id=${MODEL_ID} \
                     --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
                     ${CONFIG_ARG} \
