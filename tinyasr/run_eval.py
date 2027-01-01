@@ -55,7 +55,7 @@ def main(args):
 
     # Chunked sets (Earnings-22 chunked) carry one reference per parent session: keep parent_id / chunk_index so
     # score_results can reassemble the chunks.
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
         else data_utils.CHUNK_METADATA_KEYS if is_chunked else []
@@ -79,6 +79,8 @@ def main(args):
         # The WER comes from score_results with the other datasets, the CTEM from the grading job.
         print("RTFx:", rtfx)
         return
+    if data_utils.is_davidai_config(args.dataset):
+        return data_utils.report_davidai_score(manifest_path, "en")
     if is_chunked:
         print("chunked dataset: per-chunk WER is not meaningful; WER comes from score_results after chunk merge.",
               "RTFx:", rtfx)

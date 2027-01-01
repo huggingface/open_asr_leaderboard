@@ -37,7 +37,7 @@ if __name__ == "__main__":
         "--model_revision",
         default="e5118b411bf5a77d7a90c4941066bec93c967312",
     )
-    parser.add_argument("--dataset", required=True)
+    parser.add_argument("--dataset", default="hf-audio/open-asr-leaderboard-multilingual-datasets")
     parser.add_argument("--dataset_revision", default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", required=True)
     parser.add_argument("--language", default=None)

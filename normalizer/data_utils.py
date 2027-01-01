@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import num2words
 import pyarrow.parquet as pq
@@ -22,9 +23,12 @@ from .chinese_normalizer import ChineseTextNormalizer
 from .fleurs import reference_column
 from .korean_normalizer import KoreanTextNormalizer
 from .eval_utils import (
+    CER_LANGUAGES,
+    OIWER_LANGUAGES,
     merge_chunked_manifest,
     normalize_compound_pairs,
     read_manifest,
+    score_manifest,
     write_manifest,
 )
 from .polish_normalizer import polish_prenormalize
@@ -420,6 +424,8 @@ def load_chunked_data(args, config_name=None):
     """
     revision = getattr(args, "dataset_revision", None)
     if is_davidai_config(config_name):
+        if (getattr(args, "max_eval_samples", None) or 0) > 0:
+            raise ValueError("David AI scoring requires complete conversations. Omit the sample limit.")
         if args.split != "test":
             raise ValueError("David AI Conversational only has a test split")
         parent_path = resolve_dataset_path(args.dataset_path, config_name)
@@ -470,6 +476,38 @@ def load_chunked_data(args, config_name=None):
     dataset = dataset.cast_column("audio", Audio())
 
     return dataset
+
+
+def load_multilingual_dataset(args, config_name, *, dataset_path=None, **kwargs):
+    """Adapt the multilingual CLI (repo in --dataset) to the shared chunk loader."""
+    path = dataset_path or args.dataset
+    revision = getattr(args, "dataset_revision", None)
+    if is_chunked_dataset(path, config_name):
+        selection = SimpleNamespace(
+            dataset_path=path, split=args.split, dataset_revision=revision,
+            max_eval_samples=getattr(args, "max_eval_samples", None),
+        )
+        return load_chunked_data(selection, config_name)
+    return load_dataset(path, config_name, split=args.split, streaming=args.streaming, revision=revision, **kwargs)
+
+
+def report_davidai_score(manifest_path, language):
+    score = score_manifest(read_manifest(manifest_path), language=language, multilingual=language != "en", num_workers=1)
+    metric = "CER" if language in CER_LANGUAGES else "OI-WER" if language in OIWER_LANGUAGES else "WER"
+    print(f"{metric}: {score['wer']} % RTFx: {score['rtfx']}")
+
+
+def finish_davidai_evaluation(dataset, args, language="en"):
+    """Save mapped predictions per chunk and score once per conversation."""
+    config = requested_config(args)
+    path = getattr(args, "dataset_path", args.dataset)
+    manifest_path = write_manifest(
+        dataset["text"], dataset["predictions"], args.model_id, resolve_dataset_path(path, config),
+        config, args.split, audio_length=dataset["duration"], transcription_time=dataset["transcription_time_s"],
+        audio_filepaths=dataset["id"], extra_fields={key: dataset[key] for key in CHUNK_METADATA_KEYS},
+    )
+    print("Results saved at path:", os.path.abspath(manifest_path))
+    report_davidai_score(manifest_path, language)
 
 
 def load_data(args):

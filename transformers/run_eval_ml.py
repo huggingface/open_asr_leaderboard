@@ -8,7 +8,7 @@ from transformers import AutoConfig, AutoModelForSpeechSeq2Seq, AutoModelForMult
 from normalizer import data_utils
 from normalizer.eval_utils import score_manifest
 from tqdm import tqdm
-from datasets import IterableDataset, load_dataset, Audio
+from datasets import IterableDataset, Audio
 import random
 import numpy as np
 
@@ -219,7 +219,6 @@ def main(args):
         raise ValueError("`max_new_tokens` should only be set for auto-regressive models, but got a CTC model.")
 
     CONFIG_NAME = args.config_name  # None for single-config dataset repos (e.g. VoiceArena/Monsoon_hi_test)
-    SPLIT_NAME = args.split
 
     if args.torch_compile is not None:
         if model.can_generate():
@@ -239,18 +238,7 @@ def main(args):
     is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
 
     def load_eval_dataset():
-        if is_chunked:
-            return data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
-            )
-        return load_dataset(
-            args.dataset,
-            CONFIG_NAME,
-            split=SPLIT_NAME,
-            streaming=args.streaming,
-            token=True,
-            revision=args.dataset_revision,
-        )
+        return data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
 
     print(f"Loading dataset: {args.dataset} with config: {CONFIG_NAME}")
     dataset = load_eval_dataset()

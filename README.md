@@ -15,7 +15,7 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
 
 * **David AI Conversational (optional):** We mix both speakers from [DAI-ASR-I18N](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N), split each conversation into clips under 30 seconds at speech pauses where possible, and score the joined predictions against the full conversation transcript.
 
-  After obtaining access and signing in with `hf auth login`, create a private Hugging Face dataset under your username. Choose a new repo name and keep it private. Omit `--languages` to prepare all 21 languages.
+  After obtaining access and signing in with `hf auth login`, create a private Hugging Face dataset under your username. Choose a new repo name and keep it private. Omit `--languages` to prepare all 21 languages. To use the leaderboard’s pinned private copy, omit the repo argument and keep the `davidai_<language>` config.
 
   ```bash
   DAI_REPO="your-username/davidai-chunked"

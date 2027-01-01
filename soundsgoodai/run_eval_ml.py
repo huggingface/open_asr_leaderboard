@@ -81,7 +81,6 @@ def parse_args() -> Namespace:
     parser.add_argument(
         "--dataset",
         type=str,
-        required=True,
         help="Dataset configuration name, such as fleurs_de; use '' if none is needed.",
     )
     parser.add_argument(
@@ -191,7 +190,12 @@ def parse_args() -> Namespace:
     )
     parser.set_defaults(streaming=False)
 
+    parser.add_argument("--config_name", help="Use --dataset for the repo and --config_name for its config.")
     args = parser.parse_args()
+    if args.config_name:
+        args.dataset_path, args.dataset = args.dataset or args.dataset_path, args.config_name
+    elif args.dataset is None:
+        parser.error("Specify --dataset or --config_name")
 
     if not args.report_name:
         args.report_name = args.model_id

@@ -129,7 +129,8 @@ def transcribe_dataset(
         # config_name is None/"" for single-config repos (e.g. HF_Hindi_Private_Set)
         if is_chunked:
             ds = data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=dataset_path, split=split, dataset_revision=dataset_revision), config_name
+                argparse.Namespace(dataset_path=dataset_path, split=split, dataset_revision=dataset_revision,
+                                   max_eval_samples=max_samples), config_name
             )
         else:
             ds = datasets.load_dataset(dataset_path, config_name or None, split=split, streaming=False, revision=dataset_revision)
@@ -246,6 +247,8 @@ def transcribe_dataset(
 
     print("Results saved at path:", manifest_path)
 
+    if data_utils.is_davidai_config(config_name):
+        return data_utils.report_davidai_score(manifest_path, language)
     if is_chunked:
         # Score whole calls: chunk predictions joined against the call transcript.
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
@@ -285,7 +288,7 @@ if __name__ == "__main__":
         description="Multilingual API Transcription Script with Concurrency"
     )
     parser.add_argument("--dataset_revision", default=None)
-    parser.add_argument("--dataset_path", required=True)
+    parser.add_argument("--dataset_path", "--dataset", default="hf-audio/open-asr-leaderboard-multilingual-datasets")
     parser.add_argument(
         "--config_name",
         default=None,

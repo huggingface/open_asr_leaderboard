@@ -53,6 +53,8 @@ def main(args) -> None:
     dataset = data_utils.prepare_data(dataset)
 
     dataset = dataset.map(benchmark, remove_columns=["audio"])
+    if data_utils.is_davidai_config(args.dataset):
+        return data_utils.finish_davidai_evaluation(dataset, args)
 
     all_results = {
         "audio_length_s": [],
