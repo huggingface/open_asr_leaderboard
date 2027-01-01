@@ -244,6 +244,8 @@ def main(args):
         extra_fields={key: all_results[key] for key in data_utils.CHUNK_METADATA_KEYS} if is_chunked else None)
     print("Results saved at path:", os.path.abspath(manifest_path))
     rtfx = round(sum(all_results["audio_length_s"]) / sum(all_results["transcription_time_s"]), 2)
+    if data_utils.is_davidai_config(args.dataset):
+        return data_utils.report_davidai_score(manifest_path, "en")
     if is_chunked:
         print("chunked dataset: per-chunk WER is not meaningful; WER comes from score_results after chunk merge.", "RTFx:", rtfx)
     else:
