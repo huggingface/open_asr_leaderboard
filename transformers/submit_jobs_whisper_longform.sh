@@ -1,7 +1,7 @@
 #!/bin/bash
 # Local script to submit HF Jobs for English long-form Whisper ASR evaluation.
 # Evaluates on earnings21 and earnings22 (hf-audio/asr-leaderboard-longform) and the CORAAL subsets (bezzam/coraal).
-# This script is NOT pushed to the HF Space — it runs on your local machine.
+# This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_whisper_longform.sh
 
 # Shared helpers (scripts/submit_utils.sh): local script/normalizer injection,
@@ -9,7 +9,7 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-transformers}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_longform}"      # HF bucket repo for saving results
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
@@ -18,11 +18,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models: "model_id batch_size" (comment / uncomment to select) ────────────
@@ -30,25 +30,11 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 MODEL_CONFIGS=(
     "openai/whisper-large-v3            32"
     "openai/whisper-large-v3-turbo      32"
-    "distil-whisper/distil-large-v3.5   32"
+    # "distil-whisper/distil-large-v3.5   32"
 )
 
-# ── Datasets: "dataset_path dataset" (comment / uncomment to select) ─────────
-DATASET_CONFIGS=(
-    "hf-audio/asr-leaderboard-longform earnings21"
-    "hf-audio/asr-leaderboard-longform earnings22"
-    "bezzam/coraal ATL"
-    "bezzam/coraal DCA"
-    "bezzam/coraal DCB"
-    "bezzam/coraal DTA"
-    "bezzam/coraal LES"
-    "bezzam/coraal PRV"
-    "bezzam/coraal ROC"
-    "bezzam/coraal VLD"
-)
-# Optional: restrict this run to specific datasets, matched against the second
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="earnings21 earnings22" bash <this script>
+# ── Datasets ─────────────────────────────────────────────────────────────────
+DATASET_CONFIGS=("${DEFAULT_LONGFORM_DATASET_CONFIGS[@]}")
 filter_only_datasets 2 || exit 1
 
 
@@ -72,19 +58,20 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         # --streaming: the recordings are up to about an hour long, and loading them in full overflows an Arrow block
         # --longform: Whisper's sequential long-form decoding (return_timestamps=True)
         # --warmup_max_new_tokens=1: the untimed warmup only needs to exercise the model, not decode in full
+        DATASET_REVISION_ARG=$(dataset_revision_arg "${DATASET_PATH}") || exit 1
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 PYTHONPATH=/app python run_eval.py \
                     --model_id=${MODEL_ID} \
-                    --dataset_path=${DATASET_PATH} \
+                    --dataset_path=${DATASET_PATH} ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET} \
                     --split=test \
                     --device=0 \

@@ -11,23 +11,30 @@ Please include a summary of your pull request and how to run/use it.
 
 ## New Model Checklist
 
-To be considered for the English short-form track on the Open ASR Leaderboard, a model must have an average WER below 10% on the default public splits and meet the criterion for its type:
-- [ ] (Open weights) The weights are public on the Hugging Face Hub. A model above the 10% threshold may still be included if it is widely used (e.g. 100K+ monthly downloads on the Hugging Face Hub), at the maintainers' discretion.
+To be considered for the English short-form track on the Open ASR Leaderboard, a model must meet **at least one** of the following quality criteria, and the access criterion for its type:
+
+Quality (evidence from your evaluation on the default public English splits, or from the multilingual evals, must be in the PR):
+- [ ] **Better than Parakeet TDT 0.6B v3:** the average WER on the default public English splits is lower than that of [nvidia/parakeet-tdt-0.6b-v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) on the current leaderboard (6.51% as of 22 December 2026).
+- [ ] **On a Pareto front (open models):** the average WER is below 8% and the model is on the Pareto front of the open models on the current leaderboard for average WER vs. RTFx or average WER vs. checkpoint size (GB, i.e. the total size of the weights files on the Hub).
+- [ ] **Multilingual:** the model is also submitted to the multilingual track, its average WER on the default public English splits is below 8%, and it is better than [Whisper large-v3](https://huggingface.co/openai/whisper-large-v3) on the multilingual evals (average WER over the languages the model supports).
+
+Access:
+- [ ] (Open weights) The weights are public on the Hugging Face Hub. A model that does not meet a quality criterion may still be included at the maintainers' discretion (e.g. 100K+ monthly downloads on the Hugging Face Hub).
 - [ ] (Proprietary) The model is available through a self-serve API or product that serves the evaluated model. If it is only available in a product (no self-serve API), the submitter confirms that the product uses the evaluated model, and inclusion is at the maintainers' discretion (e.g. based on the product's user base).
 
 - [ ] (Open weights and API models) Please provide an X and/or LinkedIn account that we can tag for potential communication.
 
 ### HF Jobs evaluation (open-source models)
 
-Using [HF Jobs](https://huggingface.co/docs/hub/en/jobs-overview) makes it straightforward for maintainers to reproduce and verify your results. There are configurations for multiple model libraries available [here](https://huggingface.co/collections/hf-audio/open-asr-leaderboard-eval-configurations).
+Using [HF Jobs](https://huggingface.co/docs/hub/en/jobs-overview) makes it straightforward for maintainers to reproduce and verify your results. Jobs run from a container image. There are pinned images for multiple model libraries available [here](https://huggingface.co/hf-audio/containers).
 
-- [ ] (If a custom configuration is needed) duplicate one of the Space above (click the ⋮ menu → **Duplicate this Space**) to create your own copy, e.g. `your-username/open-asr-leaderboard-mymodel`.
-    - [ ] Modify the `Dockerfile` to install your model's dependencies, e.g. installing from a specific version/fork of Transformers.
-    - [ ] Adapt `run_eval.py` for your model — use the [Transformers one](https://huggingface.co/spaces/hf-audio/open-asr-leaderboard-transformers/blob/main/run_eval.py) as a starting point. There is no need to modify/update the normalizer files, as the `run_eval.py` script should save the raw (un-normalized) transcripts and model outptus, and the normalizer from the repo is locally score the model outputs.
+- [ ] (If a custom image is needed) duplicate the closest existing image [here](https://huggingface.co/hf-audio/containers) into your own namespace as a public [container repo](https://huggingface.co/docs/hub/en/containers), e.g. with `hf containers create your-username/open-asr-leaderboard-mymodel` (the repo must exist first) followed by `hf containers copy cr.hf.co/hf-audio/open-asr-leaderboard-transformers:<tag> cr.hf.co/your-username/open-asr-leaderboard-mymodel:<tag>`.
+    - [ ] Extend it with a `Dockerfile` that starts from your copy (`FROM cr.hf.co/your-username/open-asr-leaderboard-mymodel:<tag>`) and installs your model's dependencies, e.g. from a specific version/fork of Transformers, then build and push the result. Pin the package versions.
+    - [ ] Adapt `run_eval.py` for your model — use the [Transformers one](https://github.com/huggingface/open_asr_leaderboard/blob/main/transformers/run_eval.py) as a starting point. There is no need to modify/update the normalizer files, as the `run_eval.py` script should save the raw (un-normalized) transcripts and model outptus, and the normalizer from the repo is locally score the model outputs.
     - [ ] For models that use `trust_remote_code=True`, please default to a `revision` tag and specify it in your bash script. 
 - [ ] Pin the model `revision` (commit SHA or tag) in your script instead of defaulting to `main`, so that the evaluated checkpoint stays reproducible.
 - [ ] Is the model an **ensemble** of several models, or does it use **multiple drafts** (e.g. several candidate transcripts or decoding passes that are combined)? If so, please say so in the description; ensemble models are flagged on the leaderboard.
-- [ ] In this repo, create a folder for your model library and a `submit_jobs.sh` script (use any existing one in this repo as a template) pointing to your Space and a results bucket.
+- [ ] In this repo, create a folder for your model library and a `submit_jobs.sh` script (use any existing one in this repo as a template) pointing to your image (`IMAGE="${IMAGE:-cr.hf.co/...}"`) and a results bucket.
     - [ ] The script includes [VoiceCodeBench](https://github.com/huggingface/open_asr_leaderboard/blob/main/voice_code_bench.md) (the `voice_code_bench test besimple-ai/voice-code-bench` entry and the `vcb_*` helpers of `scripts/submit_utils.sh`, as in the existing scripts). Its 35-123 s recordings are longer than the input limit of many models: if yours has one, split the audio into windows and join the texts, and use a smaller batch size if memory requires it. The job's final step grades the Entity Match (CTEM) automatically.
 
 A similar checklist applies for multilingual evaluation (with `run_eval_ml.py` and `submit_jobs_ml.sh`).
@@ -41,7 +48,7 @@ A similar checklist applies for multilingual evaluation (with `run_eval_ml.py` a
 - [ ] Use `torch.compile` and/or relevant optimizations including warmup to maximize RTFx.
     - [ ] Warmup must **not use information from the test set**, as it would not be known in practice. For example, do not select warmup batches or compiled shapes from the evaluation audio's lengths. Instead, warm up on inputs independent of the dataset, e.g. dummy audio for every length bucket up to the maximum length your model supports, as a deployed system would at startup. Running a fixed number of batches (`--warmup_steps`) as most existing scripts do is fine.
     - [ ] Warmup is not timed. Any compilation not covered by the warmup happens in the timed loop and counts toward RTFx.
-- [ ] Even if you're not using HF Jobs, prepare an HF space like the [existing models](https://huggingface.co/collections/hf-audio/open-asr-leaderboard-eval-configurations), such that the maintainers can reproduce your results on HF Jobs.
+- [ ] Even if you're not using HF Jobs, prepare a container image like the [existing ones](https://huggingface.co/hf-audio/containers), such that the maintainers can reproduce your results on HF Jobs.
 - [ ] Please report your results on the relevant public sets, as well as the RTFx. For VoiceCodeBench, report the WER and the Entity Match (CTEM).
 - [ ] Be sure to count the **total number** of parameters. You can get the exact number by adding the following line in your `run_eval.py` script:
 ```python
@@ -57,7 +64,7 @@ License | Size (B) | # Languages | Encoder | Decoder | (Recommended) Link to tra
 
 ### API models
 
-- [ ] Please contact the maintainers (Eric Bezzam or Steven Zheng) to provide an API key.
+- [ ] Please contact the maintainers (Eric Bezzam on [LinkedIn](https://www.linkedin.com/in/eric-bezzam/) or [X](https://x.com/EricBezzam)) to provide an API key.
 - [ ] Add an `<API>_provider.py` file [here](https://github.com/huggingface/open_asr_leaderboard/tree/main/api/providers).
 - [ ] Import your `<API>_provider.py` file [here](https://github.com/huggingface/open_asr_leaderboard/blob/4e4880b9fb203d60830ed2920c521e067026f269/api/providers/__init__.py#L48).
 - [ ] In [api/run_api.sh](https://github.com/huggingface/open_asr_leaderboard/blob/main/api/run_api.sh) add:

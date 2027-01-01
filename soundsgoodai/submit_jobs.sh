@@ -26,7 +26,7 @@ if [[ ${MULTILINGUAL} == 1 ]]; then
 fi
 
 # Defaults come after the config so it can set them; the environment wins over both.
-SPACE=${SPACE:-hf-audio/fast-gpu-asr-eval}
+IMAGE=${IMAGE:-cr.hf.co/hf-audio/fast-gpu-asr-eval:20261222}    # pinned container image (hf-audio/fast-gpu-asr-eval); override with IMAGE=...
 RESULTS_BUCKET=${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}
 FLAVOR=${FLAVOR:-h200}
 ORG_NAME=${ORG_NAME:-}
@@ -37,13 +37,10 @@ LOCAL_DIR=${SCRIPT_DIR}/results/${RUN_ID}
 export PYTHONPATH=${REPO_ROOT}:${PYTHONPATH:-}
 
 # Local normalizer/ package is injected into the job by default, so normalizer
-# changes take effect without updating the HF Space; USE_LOCAL_NORMALIZER=0 uses
+# changes take effect without rebuilding the image; USE_LOCAL_NORMALIZER=0 uses
 # the image's version instead.
-LOCAL_NORMALIZER_INJECT=
-if [[ ${USE_LOCAL_NORMALIZER:-1} == 1 ]]; then
-    NORMALIZER_B64=$(tar --exclude='__pycache__' --exclude='*.pyc' -czf - -C "${REPO_ROOT}" normalizer | base64 -w0)
-    LOCAL_NORMALIZER_INJECT="echo '${NORMALIZER_B64}' | base64 -d | tar -xzf - -C /app"
-fi
+LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject) || exit 1
+LOCAL_NORMALIZER_INJECT=${LOCAL_NORMALIZER_INJECT% &&}
 
 # Local runners are injected by default; USE_LOCAL_SCRIPT=0 uses the image's.
 LOCAL_SCRIPT_INJECT=
@@ -57,10 +54,6 @@ if [[ ${USE_LOCAL_SCRIPT:-1} == 1 ]]; then
     done
 fi
 
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
 if [[ -n ${ONLY_DATASETS:-} ]]; then
     read -ra WANTED <<< ${ONLY_DATASETS}
     SELECTED=()
@@ -138,10 +131,10 @@ export PYTHONPATH=/app
 mkdir -p /app/evaluation "${DESTINATION}"
 cd /app/evaluation
 for CONFIG in "${DATASET_CONFIGS[@]}"; do
-    read -r DATASET SPLIT DATASET_PATH <<< ${CONFIG}
+    read -r DATASET SPLIT DATASET_PATH ML_CONFIG ML_REVISION <<< ${CONFIG}
     DATASET_CONFIG=${DATASET}
     if [[ -n ${DATASET_PATH} ]]; then
-        DATASET_CONFIG=
+        DATASET_CONFIG=$ML_CONFIG
     fi
     if [[ ${DATASET_PATH} == besimple-ai/voice-code-bench ]]; then
         DATASET_CONFIG=default  # the one config its manifests and grading use
@@ -151,7 +144,7 @@ for CONFIG in "${DATASET_CONFIGS[@]}"; do
     fi
     LANGUAGE_ARGS=()
     if [[ ${MULTILINGUAL} == 1 ]]; then
-        LANGUAGE_ARGS=(--language="${DATASET##*_}")
+        LANGUAGE_ARGS=(--language="${DATASET##*_}" --dataset-revision="$ML_REVISION")
     fi
     echo "Evaluating ${REPORT_NAME}: ${DATASET} ${SPLIT}, batch ${BATCH_SIZE}, workers ${WORKERS}, beam ${BEAM}"
     python "/app/${EVAL_SCRIPT}" "${COMMON_ARGS[@]}" "${LANGUAGE_ARGS[@]}" \
@@ -192,7 +185,7 @@ submit_job() {
         --secrets HF_TOKEN \
         "${NAMESPACE_ARGS[@]}" \
         --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-        -- "hf.co/spaces/${SPACE}" \
+        -- "$IMAGE" \
         bash -euo pipefail -c "${JOB_COMMAND}" \
         > "${LOG}" 2>&1
     then

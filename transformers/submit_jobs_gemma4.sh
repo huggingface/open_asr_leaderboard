@@ -10,9 +10,8 @@
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-SPACE="${SPACE:-hf-audio/open-asr-leaderboard-transformers}"
+IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
-DEFAULT_DATASET_PATH="${DEFAULT_DATASET_PATH:-hf-audio/open-asr-leaderboard}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 # 256 covers the longest clips in these sets: verified no truncation on the ~35s
@@ -24,11 +23,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # Set USE_LOCAL_SCRIPT=1 to run your local run_eval.py instead of the version
-# committed to the Space (useful for iterating without pushing to the Space).
+# baked into the image (useful for iterating without rebuilding the image).
 LOCAL_SCRIPT_INJECT=$(local_script_inject "${SCRIPT_DIR}" run_eval.py) || exit 1
 
 # Set USE_LOCAL_NORMALIZER=1 to inject your local normalizer/ package into the
-# job (so normalizer changes take effect without updating the HF Space).
+# job (so normalizer changes take effect without rebuilding the image).
 LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject)
 
 # ── Models (comment / uncomment to select) ──────────────────────────────────
@@ -38,23 +37,9 @@ MODEL_IDs=(
     # "google/gemma-4-E2B-it"
 )
 
-# ── Datasets: "name split [dataset_path]" ──────────────────────────
+# ── Datasets ─────────────────────────────────────────────────────────────────
 # batch_size is global, set as BATCH_SIZE above.
-DATASET_CONFIGS=(
-    "ami_cleaned test"
-    "gigaspeech_cleaned test"
-    "voxpopuli_cleaned_aa test"
-    "earnings22_cleaned_aa_chunked test ArtificialAnalysis/Earnings22-Cleaned-AA-chunked"
-    "spgispeech test"
-    "urgent2024 test"
-    "urgent2024_clean test"
-    "monsoon_en_in test VoiceArena/Monsoon_en_IN_test"
-    "voice_code_bench test besimple-ai/voice-code-bench"
-)
-# Optional: restrict this run to specific datasets, matched against the first
-# field of each DATASET_CONFIGS entry, e.g.:
-#   ONLY_DATASETS="monsoon_en_in" bash <this script>
-#   ONLY_DATASETS="ami_cleaned spgispeech" bash <this script>
+DATASET_CONFIGS=("${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}")
 filter_only_datasets || exit 1
 vcb_init
 
@@ -84,6 +69,9 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
             # Split into 30 s chunks (this model takes at most ~30 s at a time) and join their transcripts.
             EXTRA_ARGS="--audio_chunk_length_s=30 --audio_chunk_batch_size=16 --attn_implementation=eager"  # the current Transformers has no SDPA for the Gemma 4 audio tower
             JOB_BATCH_SIZE=$(( (BATCH_SIZE + 3) / 4 ))  # long recordings: a quarter of the usual batch
+        elif [[ "$DATASET_PATH" == "VoiceArena/Entity_ASR_Dataset" ]]; then
+            JOB_BATCH_SIZE=8
+            EXTRA_ARGS="--attn_implementation=eager"
         fi
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${JOB_BATCH_SIZE} ${EXTRA_ARGS}"
 
@@ -93,10 +81,10 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
         hf jobs run \
             --flavor "$FLAVOR" \
             --timeout 8h \
-            --secrets HF_TOKEN="$HF_TOKEN" \
+            --secrets HF_TOKEN \
             ${NAMESPACE_ARG} \
             --volume "hf://buckets/${RESULTS_BUCKET}:/results" \
-            "hf.co/spaces/${SPACE}" \
+            "$IMAGE" \
             bash -c "
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}

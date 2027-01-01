@@ -6,14 +6,14 @@ and batched greedy decoding on the GPU.
 
 | File | Purpose |
 |---|---|
-| `config.sh` | Model repositories and revisions, the pinned fast-gpu-asr commit, the Space, batch sizes, transcript modes and dataset lists. |
+| `config.sh` | Model repositories and revisions, the pinned fast-gpu-asr commit, the image, batch sizes, transcript modes and dataset lists. |
 | `run_eval.py` | Evaluates one model on one dataset and writes the manifest and a metadata sidecar. |
 | `submit_jobs.sh` | Runs the evaluation as HF Jobs and scores the results. |
 | `summarize_results.py` | Prints the leaderboard WER/RTFx summaries, with VoiceCodeBench WER/CTEM reported separately. |
 
-The jobs run in the public Docker Space
-[`hf-audio/open-asr-leaderboard-cohere`](https://huggingface.co/spaces/hf-audio/open-asr-leaderboard-cohere),
-which bundles fast-gpu-asr at the commit pinned in `config.sh` and compiles its TensorRT plugins at
+The jobs run in the pinned container image
+[`hf-audio/open-asr-leaderboard-cohere`](https://huggingface.co/containers/hf-audio/open-asr-leaderboard-cohere)
+(`IMAGE` overrides it), which bundles fast-gpu-asr at the commit pinned in `config.sh` and compiles its TensorRT plugins at
 build time; the TensorRT engines are built on the job's GPU on first use.
 
 ## Models
@@ -58,8 +58,8 @@ for `public`, 12 / 18 for `multilingual` and 45 / 55 for `longform`, including t
 build; each CTEM grading job takes about 13 minutes.
 
 - `SUITES=short,multilingual,longform` selects the English short-form,
-  multilingual and long-form suites (default `public`: the seven public sets and
-  VoiceCodeBench). The multilingual suite is FLEURS / MCV / MLS in de, fr, it, es,
+  multilingual and long-form suites (default `public`: the shared English splits, including both URGENT variants,
+  VoiceCodeBench and Voice Arena Entity). The multilingual suite is FLEURS / MCV / MLS in de, fr, it, es,
   pt and nl plus FLEURS and AISHELL-1 in zh (scored with CER). Each leaderboard
   has its own bucket, so submit one suite per run:
   `SUITES=multilingual RESULTS_BUCKET=hf-audio/asr_leaderboard_multilingual` and
@@ -72,8 +72,8 @@ build; each CTEM grading job takes about 13 minutes.
 - `RESULTS_BUCKET` (default `hf-audio/asr_leaderboard_h200`), `FLAVOR` (default
   `h200`), `TIMEOUT` (default `8h`) and `ORG_NAME` control the jobs.
 - `run_eval.py` and `normalizer/` are injected from the local checkout by default;
-  `USE_LOCAL_SCRIPT=0` / `USE_LOCAL_NORMALIZER=0` use the Space's copies. A job
-  fails if the Space was built from a different fast-gpu-asr commit.
+  `USE_LOCAL_SCRIPT=0` / `USE_LOCAL_NORMALIZER=0` use the image's copies. A job
+  fails if the image was built from a different fast-gpu-asr commit.
 
 ## Results
 

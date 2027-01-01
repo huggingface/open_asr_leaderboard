@@ -65,6 +65,7 @@ from . import (
     mistral_provider,
     modulate_provider,
     odesa_provider,
+    omi_provider,
     openai_provider,
     opusclip_provider,
     oruk_provider,

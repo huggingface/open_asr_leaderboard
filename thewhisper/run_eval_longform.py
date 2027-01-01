@@ -179,6 +179,12 @@ if __name__ == "__main__":
         help="Dataset path, e.g. `hf-audio/asr-leaderboard-longform` or `bezzam/coraal`.",
     )
     parser.add_argument(
+        "--dataset_revision",
+        type=str,
+        default=None,
+        help="Dataset repo revision (commit sha) to load; default: the latest.",
+    )
+    parser.add_argument(
         "--dataset",
         type=str,
         required=True,
