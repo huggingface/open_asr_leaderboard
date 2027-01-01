@@ -49,8 +49,6 @@ MODEL_CONFIGS=(
     # "assembly/universal-3-5-pro    4"   # `cpu-xl` needed for spgispeech
     # "assembly/assemblyai-stt-3-7   24"   # `cpu-xl` needed for spgispeech
     # "elevenlabs/scribe_v1          16"
-    # "revai/machine                 8"
-    # "revai/fusion                  8"
     # "speechmatics/enhanced         8"    # `cpu-xl` needed for spgispeech
     # "aquavoice/avalon-v1-en        16"
     # "zoom/scribe_v1                32"
