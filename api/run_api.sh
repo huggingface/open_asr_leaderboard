@@ -58,6 +58,7 @@ MODEL_CONFIGS=(
     # "lokutor/conv-2.0              8"
     # "gabsy/gabsy-ear               8"
     # "oruk/oruk-flagship            1"
+    # "pyai/pyai-hear                8"
 )
 
 # ── Datasets: "name:split[:dataset_path]", from the shared English short-form list ──
@@ -184,6 +185,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
             -e ODESA_API_KEY="${ODESA_API_KEY:-}" -e ODESA_API_URL="${ODESA_API_URL:-}" \
             -e GABSY_API_KEY="${GABSY_API_KEY:-}" -e GABSY_API_URL="${GABSY_API_URL:-}" \
             -e ORUK_API_KEY="${ORUK_API_KEY:-}" -e ORUK_API_URL="${ORUK_API_URL:-}" \
+            -e PYAI_API_KEY="${PYAI_API_KEY:-}" -e PYAI_API_BASE="${PYAI_API_BASE:-}" \
             -v "${RUNDIR}/results:/app/results" \
             -v "${REPO_ROOT}/../normalizer:/app/normalizer" \
             -v "${HF_CACHE_DIR}:/hf_cache" \
