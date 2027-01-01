@@ -14,7 +14,7 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
   The French telephony sets are scored the same way: the `chunked` config of [**ESLO Telephony**](https://huggingface.co/datasets/BrunoHays/eslo-telephony-fr) (36 calls, 217 chunks) and of [**Accueil UBS**](https://huggingface.co/datasets/BrunoHays/accueil-ubs-fr) (41 calls, 118 chunks) cuts each call of the default config into as few chunks shorter than 30 s as possible, in pauses found by Silero VAD (silent stretches left out), with the audio in the config (`scripts/make_vad_chunked_dataset.py`). Run with `transformers/run_eval_ml.py --dataset BrunoHays/eslo-telephony-fr --config_name chunked --language fr --split test`.
 
 * **David AI Conversational (optional, off by default):**
-  The leaderboard uses the public v1 and v2 conversations from [DAI-ASR-I18N](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N) for English short-form and 11 multilingual languages (`de`, `es`, `fr`, `hi`, `it`, `ko`, `pt`, `tl`, `tr`, `vi`, `zh`). The [preparation script](scripts/make_davidai_chunked.py) pins the source revision and supports all 21 source languages.
+  The leaderboard uses the public v1 and v2 conversations from [DAI-ASR-I18N](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N) for English short-form and 11 multilingual languages (`de`, `es`, `fr`, `hi`, `it`, `ko`, `pt`, `tl`, `tr`, `vi`, `zh`). The [preparation script](scripts/prepare_davidai_chunked.py) pins the source revision and supports all 21 source languages.
 
   We mix the two speakers into one mono recording and cut it into consecutive clips under 30 seconds. The script prefers pauses detected by Silero VAD and flags forced cuts. We join predictions in clip order and compare them with the combined transcript in segment order. Overlapping speech can make that order ambiguous. Our [normalization and scoring](normalizer/eval_utils.py) use CER for Chinese and Korean, Hindi OI-WER with one spelling per word, and WER elsewhere. We pool errors without a per-recording cap. These results are not directly comparable with the [David AI scoreboard](https://research.withdavid.ai/blog/dais), which also evaluates isolated speaker channels and speaker-aware transcription.
 
@@ -22,7 +22,7 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
 
   ```bash
   export DAI_DIR="$HOME/private/davidai"
-  python scripts/make_davidai_chunked.py --output "$DAI_DIR" --languages en fr
+  python scripts/prepare_davidai_chunked.py --output "$DAI_DIR" --languages en fr
   # Omit --languages to prepare all 21 languages in one run.
   export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
   python transformers/run_eval.py --model_id openai/whisper-large-v3-turbo \

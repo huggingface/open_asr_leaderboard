@@ -333,7 +333,7 @@ CHUNK_METADATA_KEYS = ["parent_id", "chunk_index"]
 
 def _chunked_config(dataset_path, config_name=None):
     path = str(dataset_path).lower()
-    # Local, access-controlled output of scripts/make_davidai_chunked.py.
+    # Local, access-controlled output of scripts/prepare_davidai_chunked.py.
     if re.fullmatch(r"davidai_[a-z]{2}", config_name or "") and os.path.isdir(dataset_path):
         return {
             "parent_dataset_path": dataset_path,

@@ -1,6 +1,6 @@
 """Synthetic checks for DavidAI preprocessing. No gated data required."""
 
-import make_davidai_chunked as dai
+import prepare_davidai_chunked as dai
 import numpy as np
 import soundfile as sf
 import yaml
