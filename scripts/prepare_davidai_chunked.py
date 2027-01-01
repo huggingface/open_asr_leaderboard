@@ -4,7 +4,7 @@ Requires individual access to davidai-labs/DAI-ASR-I18N. Keep outputs private.
 Run on Linux with Python 3.11, torch/torchaudio 2.8.0, silero-vad 6.2.0,
 datasets 4.4.1, librosa 0.11.0, soundfile 0.14.0 and onnxruntime 1.32.0.
 
-    python scripts/prepare_davidai_chunked.py --output $HOME/private/davidai --languages en hi
+    python scripts/prepare_davidai_chunked.py --repo-id your-username/davidai-chunked --languages en hi
     python scripts/prepare_davidai_chunked.py --output $HOME/private/davidai  # all 21
 
 Load a language with load_dataset(output, "davidai_en"). Concatenate the test
@@ -16,6 +16,7 @@ import argparse
 import io
 import itertools
 import os
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -26,7 +27,7 @@ import soundfile as sf
 import torch
 import yaml
 from datasets import Audio, Dataset
-from huggingface_hub import hf_hub_download
+from huggingface_hub import HfApi, hf_hub_download
 from make_vad_chunked_dataset import SHORT_PAUSES, best_cuts, flac_bytes, quiet_point
 from silero_vad import get_speech_timestamps, load_silero_vad
 
@@ -209,14 +210,43 @@ def write_card(output, languages):
     )
 
 
+def prepare(output, languages, workers):
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        for lang in languages:
+            build(lang, output, pool)
+    write_card(output, languages)
+
+
+def prepare_private_repo(repo_id, languages, workers):
+    api = HfApi(token=True)
+    if repo_id.count("/") != 1 or repo_id.split("/")[0] != api.whoami()["name"]:
+        raise ValueError("Use a personal dataset ID, e.g. your-username/davidai-chunked")
+    with tempfile.TemporaryDirectory() as folder:
+        prepare(Path(folder), languages, workers)
+        api.create_repo(repo_id, repo_type="dataset", private=True)
+        info = api.dataset_info(repo_id)
+        if not info.private:
+            raise ValueError("Refusing to upload David AI data to a public dataset")
+        commit = api.upload_folder(
+            repo_id=repo_id,
+            repo_type="dataset",
+            folder_path=folder,
+            commit_message="Prepare David AI Conversational evaluation splits",
+            parent_commit=info.sha,
+        )
+        print(f"Prepared {repo_id} at revision {commit.oid}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--languages", nargs="+", choices=LANGUAGES, default=LANGUAGES)
-    parser.add_argument("--output", type=Path, required=True)
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--output", type=Path, help="Local output directory")
+    destination.add_argument("--repo-id", help="Private dataset under your personal Hugging Face account")
     parser.add_argument("--workers", type=int, default=2)
     args = parser.parse_args()
     os.umask(0o077)
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
-        for lang in args.languages:
-            build(lang, args.output, pool)
-    write_card(args.output, args.languages)
+    if args.repo_id:
+        prepare_private_repo(args.repo_id, args.languages, args.workers)
+    else:
+        prepare(args.output, args.languages, args.workers)

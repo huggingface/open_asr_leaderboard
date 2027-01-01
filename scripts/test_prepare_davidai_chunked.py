@@ -43,3 +43,25 @@ def test_language_configs(tmp_path):
     assert len(names) == 42
     for lang in dai.LANGUAGES:
         assert {f"davidai_{lang}", f"davidai_{lang}_parents"} <= names
+
+
+def test_private_upload(monkeypatch):
+    from unittest.mock import Mock
+
+    import pytest
+
+    api = Mock()
+    api.whoami.return_value = {"name": "alice"}
+    monkeypatch.setattr(dai, "HfApi", lambda token: api)
+    monkeypatch.setattr(dai, "prepare", lambda output, languages, workers: dai.write_card(output, languages))
+    with pytest.raises(ValueError, match="personal"):
+        dai.prepare_private_repo("org/davidai", ["en"], 1)
+    api.create_repo.assert_not_called()
+    api.dataset_info.return_value.private = False
+    with pytest.raises(ValueError, match="public"):
+        dai.prepare_private_repo("alice/davidai", ["en"], 1)
+    api.upload_folder.assert_not_called()
+    api.dataset_info.return_value.private = True
+    dai.prepare_private_repo("alice/davidai", ["en"], 1)
+    api.create_repo.assert_called_with("alice/davidai", repo_type="dataset", private=True)
+    api.upload_folder.assert_called_once()

@@ -15,13 +15,13 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
 
 * **David AI Conversational (optional):** We mix both speakers from [DAI-ASR-I18N](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N), split each conversation into clips under 30 seconds at speech pauses where possible, and score the joined predictions against the full conversation transcript.
 
-  After obtaining access and signing in with `hf auth login`, prepare a private local copy and point the evaluation at it. Omit `--languages` to prepare all 21 languages.
+  After obtaining access and signing in with `hf auth login`, create a private Hugging Face dataset under your username. Choose a new repo name and keep it private. Omit `--languages` to prepare all 21 languages.
 
   ```bash
-  DAI_DIR="$HOME/private/davidai"
-  python scripts/prepare_davidai_chunked.py --output "$DAI_DIR" --languages en fr
-  PYTHONPATH=. python transformers/run_eval.py --model_id openai/whisper-large-v3-turbo --dataset_path "$DAI_DIR" --dataset davidai_en --split test
-  PYTHONPATH=. python transformers/run_eval_ml.py --model_id openai/whisper-large-v3-turbo --dataset "$DAI_DIR" --config_name davidai_fr --language fr --split test
+  DAI_REPO="your-username/davidai-chunked"
+  python scripts/prepare_davidai_chunked.py --repo-id "$DAI_REPO" --languages en fr
+  PYTHONPATH=. python transformers/run_eval.py --model_id openai/whisper-large-v3-turbo --dataset_path "$DAI_REPO" --dataset davidai_en --split test
+  PYTHONPATH=. python transformers/run_eval_ml.py --model_id openai/whisper-large-v3-turbo --dataset "$DAI_REPO" --config_name davidai_fr --language fr --split test
   ```
 
 * **English, long-form:**
