@@ -94,12 +94,12 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
                 ${LOCAL_NORMALIZER_INJECT}
                 ${LOCAL_SCRIPT_INJECT}
                 if [[ ! -f /opt/cuckoo/lib/libsph_shared.so ]]; then
-                    mkdir -p /opt/cuckoo && \
-                    curl -fsSL '${CUCKOO_SDK_URL}' -o /tmp/cuckoo-sdk.tar.gz && \
-                    echo '${CUCKOO_SDK_SHA256}  /tmp/cuckoo-sdk.tar.gz' | sha256sum -c - && \
-                    tar -xzf /tmp/cuckoo-sdk.tar.gz --strip-components=1 -C /opt/cuckoo && \
-                    rm -f /tmp/cuckoo-sdk.tar.gz && \
-                    python3 -B -O /opt/cuckoo/python/cuckoo_engine.py --verify-abi-headers /opt/cuckoo/include/sph/sph_format.h;
+                    mkdir -p /opt/cuckoo
+                    python3 -c 'import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])' '${CUCKOO_SDK_URL}' /tmp/cuckoo-sdk.tar.gz
+                    echo '${CUCKOO_SDK_SHA256}  /tmp/cuckoo-sdk.tar.gz' | sha256sum -c -
+                    tar -xzf /tmp/cuckoo-sdk.tar.gz --strip-components=1 -C /opt/cuckoo
+                    rm -f /tmp/cuckoo-sdk.tar.gz
+                    python3 -B -O /opt/cuckoo/python/cuckoo_engine.py --verify-abi-headers /opt/cuckoo/include/sph/sph_format.h
                 fi
                 CUCKOO_SDK_DIR=/opt/cuckoo \
                 CUCKOO_LIB_PATH=/opt/cuckoo/lib/libsph_shared.so \
