@@ -702,9 +702,8 @@ if __name__ == "__main__":
         help="Number of warm-up steps to run before launching the timed runs.",
     )
     args = parser.parse_args()
+    args.dataset = data_utils.resolve_dataset_path(args.dataset, args.config_name)
     if args.dataset is None:
-        if not data_utils.davidai.is_config(args.config_name):
-            parser.error("--dataset is required unless --config_name is a David AI configuration")
-        args.dataset = data_utils.davidai.REPO
+        parser.error("--dataset is required unless --config_name is a David AI configuration")
 
     main(args)
