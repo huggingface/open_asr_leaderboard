@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local script to submit HF Jobs for Cohere Transcribe 2.0 Cuckoo (2.15B & Nano 456M, Cuckoo Runtime v0.2.3 CUDA 13.0 SDK)
+# Local script to submit HF Jobs for Cohere Transcribe 2.0 Cuckoo (2.15B & Nano 456M, Cuckoo Engine v3.0.0 CUDA 12.4 SDK)
 # Open ASR Leaderboard evaluation (English short-form + VoiceCodeBench).
 # Usage: RESULTS_BUCKET="<bucket>" HF_TOKEN=hf_... bash cuckoo_cohere/submit_jobs.sh
 # Subset test: ONLY_MODELS="Cohere-Transcribe-2.0-DOT-Cuckoo" ONLY_DATASETS="voxpopuli_cleaned_aa" bash cuckoo_cohere/submit_jobs.sh
@@ -8,14 +8,14 @@ set -uo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh"
 
 # Reuse the existing lightweight hf-audio Cuckoo container (Ubuntu 24.04 + ASR eval Python deps, zero PyTorch)
-# and fetch the SHA-256-verified prebuilt Cuckoo Runtime v0.2.3 CUDA 13.0 static SDK (~33 MB) at job startup.
+# and fetch the SHA-256-verified prebuilt Cuckoo Engine v3.0.0 CUDA 12.4 static SDK (~35.7 MB) at job startup.
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-cuckoo:20261222}"
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_h200}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 
-CUCKOO_SDK_URL="${CUCKOO_SDK_URL:-https://github.com/Nondual-Observer/cuckoo-runtime/releases/download/v0.2.3/cuckoo-engine-bin-linux-x86_64-cuda.tar.gz}"
-CUCKOO_SDK_SHA256="${CUCKOO_SDK_SHA256:-2220fb050e466f4ebfc1214799458daa9bd6b4a80b94d1af9d469e744f17c416}"
+CUCKOO_SDK_URL="${CUCKOO_SDK_URL:-https://github.com/Nondual-Observer/cuckoo-runtime/releases/download/v3.0.0/cuckoo-engine-bin-linux-x86_64-cuda.tar.gz}"
+CUCKOO_SDK_SHA256="${CUCKOO_SDK_SHA256:-42d12995ab98c6ebf3b78e02f247dda2386c6881ca440717ee227ea8eb740c47}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -55,7 +55,7 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
     MODEL_FOLDER="${MODEL_ID//\//-}"
 
     echo "================================================================================"
-    echo "  Evaluating: ${MODEL_ID} @ ${REVISION} (Cuckoo Runtime v0.2.3 CUDA: lang=${MODEL_LANGUAGE}, enc=${ENC_BATCH_SIZE}, dec=${DEC_BATCH_SIZE})"
+    echo "  Evaluating: ${MODEL_ID} @ ${REVISION} (Cuckoo Engine v3.0.0 CUDA: lang=${MODEL_LANGUAGE}, enc=${ENC_BATCH_SIZE}, dec=${DEC_BATCH_SIZE})"
     echo "================================================================================"
 
     JOB_PIDS=()

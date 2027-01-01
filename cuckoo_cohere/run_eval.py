@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Official Hugging Face Open ASR Leaderboard evaluation runner for Cohere Transcribe 2.0 Cuckoo
-powered by the closed-binary Cuckoo Runtime v0.2.3 SDK (`libsph_shared.so` + `cuckoo_engine.py`, C11 ABI v1.7).
+powered by the closed-binary Cuckoo Engine v3.0.0 SDK (`libsph_shared.so` + `cuckoo_engine.py`, C11 ABI).
 
 Supports both 2.15B flagship and 456M Nano data-free 4-bit standalone `.sph` containers with
 packed variable-length multi-clip GPU batching (`sph_runtime_asr_transcribe_batch_v14`).
@@ -488,7 +488,7 @@ def main(args: argparse.Namespace) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Open ASR Leaderboard evaluator for Cohere Transcribe 2.0 Cuckoo (Cuckoo Runtime v0.2.3 SDK)"
+        description="Open ASR Leaderboard evaluator for Cohere Transcribe 2.0 Cuckoo (Cuckoo Engine v3.0.0 SDK)"
     )
     parser.add_argument("--model_id", type=str, default="Nondual-Observer/Cohere-Transcribe-2.0-DOT-Cuckoo")
     parser.add_argument("--revision", type=str, default=None)
