@@ -255,6 +255,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--model_id", type=str, required=True, help="Model identifier. Should be loadable with NVIDIA NeMo.",
     )
+    parser.add_argument("--dataset_revision", default=None, help="Hub commit of the evaluation dataset.")
     parser.add_argument(
         '--dataset_path', type=str, default='hf-audio/open-asr-leaderboard', help='Dataset path. By default, it is `hf-audio/open-asr-leaderboard`'
     )
