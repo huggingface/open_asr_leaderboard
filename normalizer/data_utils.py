@@ -435,7 +435,7 @@ def load_chunked_data(args, config_name=None):
         config = _chunked_config(args.dataset_path, config_name)
         parent_path = config["parent_dataset_path"]
         audio_dir = config["audio_dir"]
-        parent_revision = revision if parent_path == args.dataset_path else None
+        parent_revision = revision if parent_path == args.dataset_path else getattr(args, "parent_dataset_revision", None)
         parent_dataset = load_dataset(parent_path, split=args.split, token=True, revision=parent_revision)
         chunks_config = config_name if config["config_name"] else None
         dataset = load_dataset(args.dataset_path, chunks_config, split=args.split, token=True, revision=revision)
