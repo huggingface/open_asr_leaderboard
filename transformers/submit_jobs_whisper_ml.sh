@@ -1,6 +1,6 @@
 #!/bin/bash
 # Local script to submit HF Jobs for multilingual Whisper ASR evaluation.
-# Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech).
+# Vaani includes eight additional Whisper languages. Whisper has no Odia token.
 # This script runs on your local machine.
 # Usage: HF_TOKEN=hf_... bash submit_jobs_whisper_ml.sh
 #        HF_TOKEN=hf_... ONLY_LANGUAGES="nl" bash submit_jobs_whisper_ml.sh
@@ -29,8 +29,8 @@ LOCAL_NORMALIZER_INJECT=$(local_normalizer_inject --no-same-owner) || exit 1
 # ── Models: "model_id batch_size languages..." ──────────────────────────────
 # Each model entry lists the languages selected for benchmark jobs.
 MODEL_CONFIGS=(
-    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi zh vi ur ko ne pl tr tl"
-    "openai/whisper-large-v3            64 de fr it es pt nl hy hi zh vi ur ko ne pl tr tl"
+    "openai/whisper-large-v3-turbo      64 de fr it es pt nl hi bn gu kn ml mr pa ta te zh vi ur ko ne pl tr tl"
+    "openai/whisper-large-v3            64 de fr it es pt nl hy hi bn gu kn ml mr pa ta te zh vi ur ko ne pl tr tl"
     "vinai/PhoWhisper-large             64 vi"
     # BuzzASR: one Whisper-large-v3 fine-tune per language (https://huggingface.co/BuzzASR).
     # Each model is evaluated only on its own language. Models with Whisper's tokenizer

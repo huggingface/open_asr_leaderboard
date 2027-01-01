@@ -4,14 +4,19 @@
 #   "soundfile==0.13.1",
 # ]
 # ///
-"""Rebuild the Vaani Hindi test split with Fonada OI-WER lattices.
+"""Rebuild a Vaani test split with Fonada OI-WER lattices.
 
-For evaluation, use the published vaani_hi config directly. To rebuild it,
+For evaluation, use the published vaani_<language> config directly. To rebuild it,
 accept the ARTPARK-IISc/Vaani-Benchmark-V1.0 terms and log in to the Hub.
 Download vaani_hi.jsonl from the pinned Fonada source linked under Vaani Hindi:
 https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets#vaani-hindi
 
+For the other languages use references/vaani/vaani_<language>.jsonl from
+hf-audio/open-asr-leaderboard-multilingual-datasets. The file hash selects
+the language, so the original Hindi command still works.
+
     uv run scripts/prepare_vaani_hi.py --annotations vaani_hi.jsonl --output_dir hindi
+    uv run scripts/prepare_vaani_hi.py --annotations vaani_bn.jsonl --output_dir bengali
 """
 
 import argparse
@@ -27,7 +32,18 @@ from datasets import Audio, Dataset, Features, Sequence, Value
 from huggingface_hub import hf_hub_download
 
 
-ANNOTATIONS_SHA256 = "213aefb7c636175799a9fca5484040e20fa5be0acc673838747ee4587ee22587"
+ANNOTATIONS_SHA256 = {
+    "vaani_hi": "213aefb7c636175799a9fca5484040e20fa5be0acc673838747ee4587ee22587",
+    "vaani_bn": "4353b0dd169e9bf57297a628b578a7a16387623882585fc691b0560d7b65629c",
+    "vaani_gu": "95020eecd357fe0459355dcab98bbf0692ae7731eb791f4439f154906f1e403f",
+    "vaani_kn": "12d6a63b77b6a3326cef760193bbc02524984fe57363159153609a89dcc8d529",
+    "vaani_ml": "28f7124e1a6e5f9ed69b90709118e298b6b03cbaf6f1e0d28adcc28f09a1068b",
+    "vaani_mr": "e7f50deeb34df686c338b3b5af2c48e131bdbfaec0bd2527ce030d8187d41d21",
+    "vaani_or": "b8b067b8e70436867b7a26086d2f6a33d1fe63c02a259b41f2a4298b7d9ef277",
+    "vaani_pa": "df898bcc0872753318333d765c0aded45eb9c27460300f8689d669a10c30e169",
+    "vaani_ta": "4df6c8e006908fc4d36882b45e0d4875015fae4ec69b4d542a68b35863e153cf",
+    "vaani_te": "88199a46693c1ce932c949212f3e51dc4edda5ed7fc98bfcb1e53acd48953da6",
+}
 VAANI_REPO_ID = "ARTPARK-IISc/Vaani-Benchmark-V1.0"
 VAANI_REVISION = "716314fa00dd92574290e050b6f0d1c5d5434f3c"
 
@@ -67,15 +83,17 @@ def vaani_audio(rows, args):
 
 
 def build(args):
-    if hashlib.sha256(args.annotations.read_bytes()).hexdigest() != ANNOTATIONS_SHA256:
-        raise ValueError("Expected the pinned Fonada vaani_hi.jsonl annotations")
-    with args.annotations.open(encoding="utf-8") as f:
-        rows = [json.loads(line) for line in f]
+    raw = args.annotations.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    config = next((name for name, sha in ANNOTATIONS_SHA256.items() if sha == digest), None)
+    if config is None:
+        raise ValueError("Expected a pinned Fonada Vaani annotation file")
+    rows = [json.loads(line) for line in raw.decode("utf-8").split("\n") if line]
 
     examples = []
     for row, audio_bytes in vaani_audio(rows, args):
         if pcm_sha256(audio_bytes) != row["pcm_sha256"]:
-            raise ValueError(f"vaani_hi: audio of {row['id']} ({row['file']}) differs from the annotated clip")
+            raise ValueError(f"{config}: audio of {row['id']} ({row['file']}) differs from the annotated clip")
         examples.append({
             "dataset": "vaani",
             "audio": {"bytes": audio_bytes, "path": f"{row['id']}.wav"},
@@ -85,7 +103,7 @@ def build(args):
             "audio_length_s": row["audio_length_s"],
         })
     if len(examples) != len(rows):
-        raise ValueError(f"vaani_hi: found {len(examples)} of {len(rows)} clips")
+        raise ValueError(f"{config}: found {len(examples)} of {len(rows)} clips")
 
     # Audio is already encoded. Build Arrow chunks without re-encoding the clips
     # or exceeding the 2 GiB limit of a single binary array.
@@ -93,17 +111,17 @@ def build(args):
     batches = [pa.RecordBatch.from_pylist(examples[i:i + 128], schema=schema)
                for i in range(0, len(examples), 128)]
     dataset = Dataset(pa.Table.from_batches(batches, schema=schema))
-    return dataset.sort("audio_length_s", reverse=True)
+    return config, dataset.sort("audio_length_s", reverse=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--annotations", type=Path, required=True, help="Fonada vaani_hi.jsonl")
-    parser.add_argument("--vaani_dir", type=Path, help="local Vaani snapshot containing data/hindi/")
-    parser.add_argument("--output_dir", type=Path, required=True, help="write vaani_hi/test.parquet here")
+    parser.add_argument("--annotations", type=Path, required=True, help="Fonada vaani_<language>.jsonl")
+    parser.add_argument("--vaani_dir", type=Path, help="local Vaani snapshot containing data/<language>/")
+    parser.add_argument("--output_dir", type=Path, required=True, help="write vaani_<language>/test.parquet here")
     args = parser.parse_args()
-    dataset = build(args)
-    print(f"vaani_hi: {len(dataset)} clips, {sum(dataset['audio_length_s']) / 3600:.2f} h")
-    output = args.output_dir / "vaani_hi"
+    config, dataset = build(args)
+    print(f"{config}: {len(dataset)} clips, {sum(dataset['audio_length_s']) / 3600:.2f} h")
+    output = args.output_dir / config
     output.mkdir(parents=True, exist_ok=True)
     dataset.to_parquet(str(output / "test.parquet"))

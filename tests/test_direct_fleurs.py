@@ -124,5 +124,5 @@ def test_default_datasets_and_pins():
         "google/fleurs tr_tr --dataset_revision=70bb2e84b976b7e960aa89f1c648e09c59f894dd",
         "google/fleurs fil_ph --dataset_revision=70bb2e84b976b7e960aa89f1c648e09c59f894dd",
         "hf-audio/open-asr-leaderboard-multilingual-datasets mls_pl "
-        "--dataset_revision=01828e5f724e2e5d0135d3654e7dd485db2b2ce7",
+        "--dataset_revision=7b0aa42bfcdf6f2a744acfd8a0d35ffd12529486",
     ]

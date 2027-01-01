@@ -47,14 +47,15 @@ from normalizer.fleurs import manifest_key
 from normalizer.eval_utils import (
     CER_LANGUAGES,
     SCORE_SUFFIX,
+    VAANI_LANGUAGES,
     format_rtfx,
     format_wer,
     markdown_table,
     score_results,
 )
 
-# Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon and Vaani) benchmarks.
-ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", "hi", "zh", "vi", "ur", "ko", "ne", "pl", "tr", "tl"]
+# Languages covered by the multilingual (FLEURS/MCV/MLS + Hindi Monsoon and multilingual Vaani) benchmarks.
+ML_LANGUAGES = ["de", "fr", "it", "es", "pt", "nl", "hy", *VAANI_LANGUAGES, "zh", "vi", "ur", "ko", "ne", "pl", "tr", "tl"]
 
 # Dataset families selectable via --family, and the language each is scored with.
 # Families not listed in FAMILY_LANGUAGES are scored with the English normalizer;
@@ -81,6 +82,7 @@ ML_TABLE_DATASETS = [("FLEURS", "fleurs"), ("MCV", "mcv"), ("MLS", "mls")]
 # Chinese on FLEURS and AISHELL-1 and Korean on FLEURS
 # (with CER, see CER_LANGUAGES), and Urdu on the direct google/fleurs ur_pk config.
 ML_SEPARATE_LANGUAGES = {
+    **{code: [("Vaani", "vaani")] for code in VAANI_LANGUAGES if code != "hi"},
     "hi": [("Monsoon", "Monsoon"), ("Vaani", "vaani")],
     "zh": [("FLEURS", "fleurs"), ("AISHELL-1", "aishell1")],
     "ur": [("ur_fleurs", "fleurs")],
