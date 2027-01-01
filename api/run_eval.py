@@ -110,7 +110,7 @@ def transcribe_dataset(
     prompt=None,
     streaming=False,
 ):
-    is_chunked = data_utils.is_chunked_dataset(dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(dataset_path, dataset)
     is_vcb = voice_code_bench.is_voice_code_bench(dataset_path)
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
@@ -134,6 +134,7 @@ def transcribe_dataset(
                 dataset=dataset,
                 split=split,
                 streaming=streaming,
+                max_eval_samples=max_samples,
             )
         )
         ds = data_utils.prepare_data(ds, normalize_text=not is_vcb)
@@ -275,7 +276,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Unified Transcription Script with Concurrency"
     )
-    parser.add_argument("--dataset_path", required=True)
+    parser.add_argument("--dataset_path", default="hf-audio/open-asr-leaderboard")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--split", default="test")
     parser.add_argument(

@@ -489,6 +489,8 @@ def main(args: argparse.Namespace) -> int:
         extra_fields={key: results[key] for key in metadata_keys} or None,
     )
     print("Manifest:", manifest, flush=True)
+    if data_utils.is_davidai_config(args.dataset):
+        data_utils.report_davidai_score(manifest, getattr(args, "language", None) or "en")
 
     if is_vcb:
         # The WER comes from score_results with the other datasets, the CTEM from the grading job.

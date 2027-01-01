@@ -20,7 +20,7 @@ import time
 import evaluate
 import numpy as np
 import torch
-from datasets import Audio, load_dataset
+from datasets import Audio
 from eliana_asr import ElianaASR
 from tqdm import tqdm
 
@@ -83,7 +83,7 @@ def main(args):
                 transcribe_batch([np.zeros(SAMPLING_RATE * seconds, dtype=np.float32)] * args.batch_size)
 
     print(f"Loading dataset: {args.dataset} with config: {config_name}")
-    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, revision=args.dataset_revision)
+    dataset = data_utils.load_multilingual_dataset(args, config_name)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         if args.streaming:
@@ -91,6 +91,8 @@ def main(args):
         else:
             dataset = dataset.select(range(min(args.max_eval_samples, len(dataset))))
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
+    if data_utils.is_davidai_config(args.config_name):
+        return data_utils.finish_davidai_evaluation(dataset, args, language)
 
     all_results = {"audio_length_s": [], "transcription_time_s": [], "predictions": [], "references": [],
                    "audio_filepath": []}
@@ -133,7 +135,7 @@ if __name__ == "__main__":
     parser.add_argument("--model_id", type=str, default="nhathoangdev/Eliana-ASR-2.0-vi")
     parser.add_argument("--revision", type=str, default="7215286ed2d112a70132a7aff0bbd10c60111d8b",
                         help="Model revision (commit SHA) to evaluate.")
-    parser.add_argument("--dataset", type=str, required=True,
+    parser.add_argument("--dataset", type=str, default="hf-audio/open-asr-leaderboard-multilingual-datasets",
                         help="Dataset name, e.g. 'hf-audio/open-asr-leaderboard-multilingual-datasets'.")
     parser.add_argument("--dataset_revision", type=str, default=None, help="Dataset repo revision (commit sha) to load; default: the latest.")
     parser.add_argument("--config_name", type=str, default=None, help="Dataset config, e.g. 'fleurs_vi'.")

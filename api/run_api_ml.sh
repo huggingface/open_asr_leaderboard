@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Multilingual API ASR Evaluation Script
-# Evaluates on FLEURS, MCV (Mozilla Common Voice), and MLS (Multilingual LibriSpeech)
+# Uses the shared multilingual splits, including Monsoon and Vaani for Hindi.
 
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_private}"
 IMAGE_TAG="${IMAGE_TAG:-api-eval}"
@@ -45,7 +45,7 @@ MODEL_CONFIGS=(
 
 # Select the languages supported by the chosen provider with LANGUAGES.
 # Hindi is scored with voi_oiwer over the dataset's reference lattice (see OIWER_LANGUAGES in normalizer/eval_utils.py).
-SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tr zh"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tl tr zh"
 
 
 # ── Datasets/languages ───────────────────────────────────────────────────────

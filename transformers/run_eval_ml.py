@@ -5,15 +5,13 @@ import re
 import torch
 from torch.nn.attention import sdpa_kernel, SDPBackend
 from transformers import AutoConfig, AutoModelForSpeechSeq2Seq, AutoModelForMultimodalLM, AutoModelForCTC, AutoModelForRNNT, AutoModelForTDT, AutoProcessor, GenerationConfig, MODEL_FOR_TDT_MAPPING, MODEL_FOR_MULTIMODAL_LM_MAPPING, MODEL_FOR_SPEECH_SEQ_2_SEQ_MAPPING, MODEL_FOR_CTC_MAPPING, MODEL_FOR_RNNT_MAPPING, CompileConfig
-import evaluate
 from normalizer import data_utils
-from normalizer.eval_utils import normalize_compound_pairs
+from normalizer.eval_utils import score_manifest
 from tqdm import tqdm
-from datasets import IterableDataset, load_dataset, Audio
+from datasets import IterableDataset, Audio
 import random
 import numpy as np
 
-wer_metric = evaluate.load("wer")
 torch.set_float32_matmul_precision('high')
 
 MODEL_LANGUAGE_CODES = {
@@ -33,6 +31,7 @@ MODEL_LANGUAGE_CODES = {
     "ne": "npi",
     "pl": "pol",
     "tr": "tur",
+    "tl": "tgl",
 }
 
 # Nemotron 3.5 ASR prompt keys for languages that have no bare 2-letter entry.
@@ -40,6 +39,9 @@ RNNT_LANGUAGE_LOCALES = {
     "zh": "zh-CN",
     "vi": "vi-VN",
 }
+
+# Qwen3-ASR lists Filipino as "fil" and rejects "tl".
+QWEN3_ASR_LANGUAGE_CODES = {"tl": "fil"}
 
 
 def remove_brackets(text):
@@ -64,6 +66,7 @@ GEMMA4_LANGUAGE_NAMES = {
     "ne": "Nepali",
     "pl": "Polish",
     "tr": "Turkish",
+    "tl": "Filipino",
     "de": "German",
     "en": "English",
     "es": "Spanish",
@@ -216,7 +219,6 @@ def main(args):
         raise ValueError("`max_new_tokens` should only be set for auto-regressive models, but got a CTC model.")
 
     CONFIG_NAME = args.config_name  # None for single-config dataset repos (e.g. VoiceArena/Monsoon_hi_test)
-    SPLIT_NAME = args.split
 
     if args.torch_compile is not None:
         if model.can_generate():
@@ -236,18 +238,7 @@ def main(args):
     is_chunked = data_utils.is_chunked_dataset(args.dataset, CONFIG_NAME)
 
     def load_eval_dataset():
-        if is_chunked:
-            return data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
-            )
-        return load_dataset(
-            args.dataset,
-            CONFIG_NAME,
-            split=SPLIT_NAME,
-            streaming=args.streaming,
-            token=True,
-            revision=args.dataset_revision,
-        )
+        return data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
 
     print(f"Loading dataset: {args.dataset} with config: {CONFIG_NAME}")
     dataset = load_eval_dataset()
@@ -351,7 +342,11 @@ def main(args):
                     sampling_rate=sampling_rate,
                     format=["wav"] * len(audios),
                 )
-            elif is_qwen3_asr or is_omniasr_alm:
+            elif is_qwen3_asr:
+                inputs = processor.apply_transcription_request(
+                    audios, language=QWEN3_ASR_LANGUAGE_CODES.get(args.language, args.language)
+                )
+            elif is_omniasr_alm:
                 inputs = processor.apply_transcription_request(audios, language=args.language)
             else:
                 inputs = processor.apply_transcription_request(audios)
@@ -566,11 +561,10 @@ def main(args):
         wer, _ins, _del, _sub = score_oiwer(manifest, OIWER_LANGUAGES[norm_language])
         wer = round(100 * wer, 2)
     else:
-        norm_refs = [data_utils.ml_normalizer(r, lang=norm_language) for r in all_results["references"]]
-        norm_preds = [data_utils.ml_normalizer(p, lang=norm_language) for p in all_results["predictions"]]
-        wer_refs, wer_preds = normalize_compound_pairs(norm_refs, norm_preds)
-        wer = wer_metric.compute(references=wer_refs, predictions=wer_preds)
-        wer = round(100 * wer, 2)
+        # Use the leaderboard alignment, including compound-word matching.
+        wer = score_manifest(
+            data_utils.read_manifest(manifest_path), language=norm_language, multilingual=True, num_workers=1
+        )["wer"]
     rtfx = round(sum(all_results["audio_length_s"]) / sum(all_results["transcription_time_s"]), 2)
     print("WER:", wer, "%", "RTFx:", rtfx)
 
@@ -600,8 +594,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=str,
-        required=True,
-        help="Dataset name. E.g. 'hf-audio/open-asr-leaderboard-multilingual-datasets'",
+        default=None,
+        help="Dataset name or local directory. David AI configs default to the private cache.",
     )
     parser.add_argument(
         "--dataset_revision",
@@ -696,5 +690,8 @@ if __name__ == "__main__":
         help="Number of warm-up steps to run before launching the timed runs.",
     )
     args = parser.parse_args()
+    args.dataset = data_utils.resolve_dataset_path(args.dataset, args.config_name)
+    if args.dataset is None:
+        parser.error("--dataset is required unless --config_name is a David AI configuration")
 
     main(args)
