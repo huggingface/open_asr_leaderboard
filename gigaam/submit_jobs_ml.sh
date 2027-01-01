@@ -10,15 +10,13 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/scripts/submit_utils.sh
 # ── Configuration ────────────────────────────────────────────────────────────
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-transformers:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-transformers); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
-DATASET_REVISION="${DATASET_REVISION:-2a6022fd57eea78ca23a54ec4325644fe248edd6}"
-ARMENIAN_DATASET_REVISION="${ARMENIAN_DATASET_REVISION:-3b8e656538d6058d89a92be45572c5939d1251ef}"
 FLAVOR="${FLAVOR:-h200}"
 ORG_NAME="${ORG_NAME:-}"
 MODEL_ID="ai-sage/GigaAM-Multilingual-v2"
 MODEL_REVISION="c21483b5e185ff32f6fb2e2c801f92f4e7fbfee8"
 MODEL_FOLDER="${MODEL_ID//\//-}"
 
-SUPPORTED_LANGUAGES="de es fr hy it nl pt"
+SUPPORTED_LANGUAGES="de es fr hy it nl pl pt"
 BATCH_SIZE="${BATCH_SIZE:-128}"
 # GigaAM needs an older transformers than the image's: installed per job into a venv that reuses the image's CUDA stack.
 PIP_PACKAGES="transformers==4.57.1 huggingface-hub==0.36.0 tokenizers==0.22.2 omegaconf==2.4.0 sentencepiece==0.2.3"
@@ -43,12 +41,10 @@ echo "████████████████████████�
 
 for cfg in "${DATASET_CONFIGS[@]}"; do
     read -r DATASET LANGUAGE <<< "$cfg"
-    CONFIG_NAME="${DATASET}_${LANGUAGE}"
     JOB_DATASET="${DATASET_PATH}"
-    JOB_DATASET_REVISION="${DATASET_REVISION}"
+    set_ml_config "$DATASET" "$LANGUAGE" || exit 1
     if [[ "$LANGUAGE" == "hy" ]]; then
         JOB_DATASET="${ARMENIAN_DATASET_PATH}"
-        JOB_DATASET_REVISION="${ARMENIAN_DATASET_REVISION}"
     fi
     if [[ "$DATASET" == "eslo-telephony" || "$DATASET" == "accueil-ubs" ]]; then
         # Standalone French telephony repos, "chunked" config (<= 30 s chunks, scored per call).
@@ -58,7 +54,6 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
             JOB_DATASET="${ACCUEIL_UBS_DATASET_PATH}"
         fi
         CONFIG_NAME="chunked"
-        JOB_DATASET_REVISION="main"
     fi
     echo "Submitting job: model=${MODEL_ID}@${MODEL_REVISION:0:7} dataset=${JOB_DATASET} config=${CONFIG_NAME} batch_size=${BATCH_SIZE}"
 
@@ -86,7 +81,6 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
                 --revision=${MODEL_REVISION} \
                 --dtype=bfloat16 \
                 --dataset=${JOB_DATASET} ${DATASET_REVISION_ARG} \
-                --dataset_revision=${JOB_DATASET_REVISION} \
                 --config_name=${CONFIG_NAME} \
                 --language=${LANGUAGE} \
                 --batch_size=${BATCH_SIZE} &&

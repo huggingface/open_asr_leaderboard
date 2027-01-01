@@ -59,6 +59,8 @@ for model_cfg in "${MODEL_CONFIGS[@]}"; do
         EXTRA_ARGS=""
         if [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]]; then
             JOB_BATCH_SIZE=$(( (BATCH_SIZE + 3) / 4 ))  # long recordings: a quarter of the usual batch
+        elif [[ "$DATASET_PATH" == "VoiceArena/Entity_ASR_Dataset" ]]; then
+            JOB_BATCH_SIZE=8
         fi
         echo "Submitting job: model=${MODEL_ID} dataset_path=${DATASET_PATH} dataset=${DATASET} split=${SPLIT} batch_size=${JOB_BATCH_SIZE} ${EXTRA_ARGS}"
 

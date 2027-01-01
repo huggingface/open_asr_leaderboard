@@ -52,7 +52,17 @@ for cfg in "${DATASET_CONFIGS[@]}"; do
         DATASET_CONFIG="$DATASET"
     fi
     vcb_dataset_config
-    RUNS+="python /app/run_eval.py --model-id ${MODEL_ID} --model-revision ${MODEL_REVISION} \\
+    runner=/app/run_eval.py
+    if [[ "$DATASET" == voicearena_entity ]]; then
+        # Leave the image's original suite and runner intact for every other dataset.
+        runner=entity/run_eval.py
+        RUNS+="export PYTHONPATH=/app:\${PYTHONPATH:-}
+python - $(dataset_revision "$DATASET_PATH") <<'PYTHON'
+$(cat "$REPO_ROOT/kroko/prepare_entity.py")
+PYTHON
+"
+    fi
+    RUNS+="python $runner --model-id ${MODEL_ID} --model-revision ${MODEL_REVISION} \\
     --report-name ${MODEL_ID} --model-family zipformer \\
     --decoder-type transducer_modified_beam_search --beam 6 --blank-penalty 0.0 \\
     --batch-size 256 --workers 3 --precision fp16 --device 0 --optimization-level 5 \\

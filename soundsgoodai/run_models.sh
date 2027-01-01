@@ -43,14 +43,14 @@ for MODEL_CONFIG in "${MODEL_CONFIGS[@]}"; do
 
     echo "Results: ${MODEL_DIR}/results"
     for CONFIG in "${DATASET_CONFIGS[@]}"; do
-        read -r DATASET SPLIT DATASET_PATH <<< ${CONFIG}
+        read -r DATASET SPLIT DATASET_PATH ML_CONFIG ML_REVISION <<< ${CONFIG}
 
         LANGUAGE_ARGS=()
         if [[ ${MULTILINGUAL} == 1 ]]; then
-            LANGUAGE_ARGS=(--language="${DATASET##*_}")
+            LANGUAGE_ARGS=(--language="${DATASET##*_}" --dataset-revision="$ML_REVISION")
         fi
         if [[ -n ${DATASET_PATH} ]]; then
-            DATASET=
+            DATASET=$ML_CONFIG
         fi
 
         python "${SCRIPT_DIR}/${EVAL_SCRIPT}" "${COMMON_ARGS[@]}" "${LANGUAGE_ARGS[@]}" \

@@ -1,23 +1,38 @@
+import hashlib
 import os
 import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
 
 import num2words
-from datasets import Audio, IterableDataset, load_dataset
-from huggingface_hub import snapshot_download
+import pyarrow.parquet as pq
+from datasets import Audio, Dataset, IterableDataset, load_dataset
+from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 from normalizer import (
     ArmenianTextNormalizer,
+    NepaliTextNormalizer,
     UrduTextNormalizer,
     BasicMultilingualTextNormalizer,
     EnglishTextNormalizer,
 )
 
 from .chinese_normalizer import ChineseTextNormalizer
+from .fleurs import reference_column
+from .korean_normalizer import KoreanTextNormalizer
 from .eval_utils import (
+    CER_LANGUAGES,
+    OIWER_LANGUAGES,
     merge_chunked_manifest,
     normalize_compound_pairs,
     read_manifest,
+    score_manifest,
     write_manifest,
 )
+from .polish_normalizer import polish_prenormalize
+from .turkish_normalizer import turkish_prenormalize
 
 
 def is_target_text_in_range(ref):
@@ -135,6 +150,14 @@ def french_written_forms(text):
         text = re.sub(rf"(?<!\S){compound}(?!\S)", compound.replace(" ", ""), text)
     return _FRENCH_TITLES_PATTERN.sub(lambda m: FRENCH_TITLES[m.group(1)], text)
 
+# Language-specific fixes applied to the raw text before the generic path. Unlike
+# _language_normalizers, which replace the generic path, these keep num2words and
+# the filler removal.
+LANGUAGE_PRENORMALIZERS = {
+    "pl": polish_prenormalize,
+    "tr": turkish_prenormalize,
+}
+
 
 class MultilingualNormalizer(BasicMultilingualTextNormalizer):
     """BasicMultilingualTextNormalizer with optional number normalization.
@@ -148,7 +171,9 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
         super().__init__(remove_diacritics)
         self._language_normalizers = {
             "hy": ArmenianTextNormalizer(),
+            "ne": NepaliTextNormalizer(),
             "zh": ChineseTextNormalizer(),
+            "ko": KoreanTextNormalizer(),
             "ur": UrduTextNormalizer(),
         }
         # Pre-compile filler patterns. Each filler word is passed through the
@@ -242,6 +267,9 @@ class MultilingualNormalizer(BasicMultilingualTextNormalizer):
             s = self._normalize_vi_numbers(s)
         if lang == "fr":
             s = french_spoken_forms(s)
+        prenormalize = LANGUAGE_PRENORMALIZERS.get(lang)
+        if prenormalize is not None:
+            s = prenormalize(s)
         s = super().__call__(s)
         if lang == "vi":
             s = self._normalize_vi_tone_placement(s)
@@ -280,6 +308,62 @@ def normalize(batch):
     batch["original_text"] = get_text(batch)
     batch["norm_text"] = normalizer(batch["original_text"])
     return batch
+
+
+DAVIDAI_REPO = "hf-audio/DAI-ASR-I18N-chunked"
+DAVIDAI_REVISION = "9db7f97d9fb6b7a4e87bf00f924801909da549b9"
+_DAVIDAI_UNPACK_SHA256 = "d7bf9fae545491c2936b0bbc000e85361a55a2f87e4deef2fcf8ea31e60a8e54"
+
+
+def is_davidai_config(name):
+    return bool(re.fullmatch(r"davidai_[a-z]{2}", name or ""))
+
+
+def resolve_dataset_path(path, config_name):
+    """Only redirect the standard runner defaults for David AI configurations."""
+    if is_davidai_config(config_name) and path in (
+        None, "hf-audio/open-asr-leaderboard", "hf-audio/open-asr-leaderboard-multilingual-datasets",
+    ):
+        return DAVIDAI_REPO
+    return path
+
+
+def _read_davidai_tables(root, config):
+    # Keep the tables in memory so the private temporary directory can be removed.
+    folder = Path(root) / config
+    return Dataset(pq.read_table(folder / "parents.parquet")), Dataset(pq.read_table(folder / "test.parquet"))
+
+
+def _load_davidai_tables(config, path=None, revision=None):
+    if not is_davidai_config(config):
+        raise ValueError(f"Expected davidai_<language>, got {config!r}")
+    if path is not None and str(path) != DAVIDAI_REPO:
+        if Path(path).is_dir():
+            return _read_davidai_tables(path, config)
+        info = HfApi(token=True).dataset_info(str(path), revision=revision)
+        if not info.private:
+            raise ValueError("Expected a private David AI dataset")
+        root = snapshot_download(
+            str(path), repo_type="dataset", revision=info.sha, token=True,
+            allow_patterns=[f"{config}/parents.parquet", f"{config}/test.parquet"],
+        )
+        return _read_davidai_tables(root, config)
+    if revision not in (None, DAVIDAI_REVISION):
+        raise ValueError(f"The private David AI cache is pinned to {DAVIDAI_REVISION}")
+
+    # The private repo's helper checks source access and obtains the key separately.
+    # Run only the reviewed bytes, never an unpacker from a user-supplied path.
+    helper = hf_hub_download(DAVIDAI_REPO, "unpack.py", repo_type="dataset", revision=DAVIDAI_REVISION, token=True)
+    source = Path(helper).read_bytes()
+    if hashlib.sha256(source).hexdigest() != _DAVIDAI_UNPACK_SHA256:
+        raise ValueError("Unexpected David AI unpacker checksum")
+    with tempfile.TemporaryDirectory() as root:
+        subprocess.run(
+            [sys.executable, "-I", "-c", source.decode(), "--output", root,
+             "--revision", DAVIDAI_REVISION, "--languages", config.removeprefix("davidai_")],
+            check=True,
+        )
+        return _read_davidai_tables(root, config)
 
 
 # Chunked datasets provide one reference transcript per parent session instead of
@@ -323,7 +407,7 @@ def _chunked_config(dataset_path, config_name=None):
 
 
 def is_chunked_dataset(dataset_path, config_name=None):
-    return _chunked_config(dataset_path, config_name) is not None
+    return is_davidai_config(config_name) or _chunked_config(dataset_path, config_name) is not None
 
 
 def requested_config(args):
@@ -338,47 +422,49 @@ def load_chunked_data(args, config_name=None):
     config_name is the config of args.dataset_path that holds the chunks (None for
     a repo that holds only chunks, such as Earnings22-Cleaned-AA-chunked).
     """
-    config = _chunked_config(args.dataset_path, config_name)
-    chunks_config = config_name if config["config_name"] else None
-    # A separate parent repository can have its own revision pin.
     revision = getattr(args, "dataset_revision", None)
-    parent_revision = (
-        revision if config["parent_dataset_path"] == args.dataset_path else getattr(args, "parent_dataset_revision", None)
-    )
+    if is_davidai_config(config_name):
+        if (getattr(args, "max_eval_samples", None) or 0) > 0:
+            raise ValueError("David AI scoring requires complete conversations. Omit the sample limit.")
+        if args.split != "test":
+            raise ValueError("David AI Conversational only has a test split")
+        parent_path = resolve_dataset_path(args.dataset_path, config_name)
+        parent_dataset, dataset = _load_davidai_tables(config_name, parent_path, revision)
+        audio_dir = None
+    else:
+        config = _chunked_config(args.dataset_path, config_name)
+        parent_path = config["parent_dataset_path"]
+        audio_dir = config["audio_dir"]
+        parent_revision = revision if parent_path == args.dataset_path else getattr(args, "parent_dataset_revision", None)
+        parent_dataset = load_dataset(parent_path, split=args.split, token=True, revision=parent_revision)
+        chunks_config = config_name if config["config_name"] else None
+        dataset = load_dataset(args.dataset_path, chunks_config, split=args.split, token=True, revision=revision)
 
-    parent_dataset = load_dataset(
-        config["parent_dataset_path"], split=args.split, token=True, revision=parent_revision
-    )
     if "audio" in parent_dataset.column_names:
-        # Only the transcripts are needed: do not decode the full calls' audio.
         parent_dataset = parent_dataset.remove_columns("audio")
     parent_text = {sample["id"]: get_text(sample) for sample in parent_dataset}
-
-    dataset = load_dataset(
-        args.dataset_path, chunks_config, split=args.split, token=True, revision=revision
-    )
 
     missing = sorted(set(dataset["parent_id"]) - set(parent_text))
     if missing:
         raise ValueError(
-            f"No transcript found in {config['parent_dataset_path']} for parent "
+            f"No transcript found in {parent_path} for parent "
             f"id(s) {missing}. The chunked and parent datasets are out of sync."
         )
 
     audio_root = None
-    if config["audio_dir"] is not None:
+    if audio_dir is not None:
         # Audio is not referenced by the metadata file, so fetch it separately.
         audio_root = snapshot_download(
             repo_id=args.dataset_path,
             repo_type="dataset",
             revision=revision,
-            allow_patterns=[f"{config['audio_dir']}/*"],
+            allow_patterns=[f"{audio_dir}/*"],
         )
 
     def attach_audio_and_text(sample):
         if audio_root is not None:
             sample["audio"] = os.path.join(
-                audio_root, config["audio_dir"], sample["file_name"]
+                audio_root, audio_dir, sample["file_name"]
             )
         sample["text"] = parent_text[sample["parent_id"]]
         return sample
@@ -390,6 +476,38 @@ def load_chunked_data(args, config_name=None):
     dataset = dataset.cast_column("audio", Audio())
 
     return dataset
+
+
+def load_multilingual_dataset(args, config_name, *, dataset_path=None, **kwargs):
+    """Adapt the multilingual CLI (repo in --dataset) to the shared chunk loader."""
+    path = dataset_path or args.dataset
+    revision = getattr(args, "dataset_revision", None)
+    if is_chunked_dataset(path, config_name):
+        selection = SimpleNamespace(
+            dataset_path=path, split=args.split, dataset_revision=revision,
+            max_eval_samples=getattr(args, "max_eval_samples", None),
+        )
+        return load_chunked_data(selection, config_name)
+    return load_dataset(path, config_name, split=args.split, streaming=args.streaming, revision=revision, **kwargs)
+
+
+def report_davidai_score(manifest_path, language):
+    score = score_manifest(read_manifest(manifest_path), language=language, multilingual=language != "en", num_workers=1)
+    metric = "CER" if language in CER_LANGUAGES else "OI-WER" if language in OIWER_LANGUAGES else "WER"
+    print(f"{metric}: {score['wer']} % RTFx: {score['rtfx']}")
+
+
+def finish_davidai_evaluation(dataset, args, language="en"):
+    """Save mapped predictions per chunk and score once per conversation."""
+    config = requested_config(args)
+    path = getattr(args, "dataset_path", args.dataset)
+    manifest_path = write_manifest(
+        dataset["text"], dataset["predictions"], args.model_id, resolve_dataset_path(path, config),
+        config, args.split, audio_length=dataset["duration"], transcription_time=dataset["transcription_time_s"],
+        audio_filepaths=dataset["id"], extra_fields={key: dataset[key] for key in CHUNK_METADATA_KEYS},
+    )
+    print("Results saved at path:", os.path.abspath(manifest_path))
+    report_davidai_score(manifest_path, language)
 
 
 def load_data(args):
@@ -410,6 +528,8 @@ def load_data(args):
         revision=getattr(args, "dataset_revision", None),
     )
 
+    if reference_column(args.dataset_path, args.dataset) == "raw_transcription":
+        dataset = dataset.rename_column("raw_transcription", "text")
     return dataset
 
 
