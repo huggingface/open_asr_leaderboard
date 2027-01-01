@@ -75,7 +75,7 @@ english_entries() {
             echo "${DEFAULT_DATASET_PATH}|${name}|${split}|en"
         elif [[ "$dataset_path" == "$VCB_DATASET_PATH" ]]; then
             echo "${dataset_path}|default|${split}|en|default"
-        elif [[ "$name" == monsoon_en_in ]]; then
+        elif [[ "$name" == monsoon_en_in || "$name" == voicearena_entity ]]; then
             echo "${dataset_path}|${name}|${split}|en|default"
         else
             echo "${dataset_path}|${name}|${split}|en"
@@ -83,14 +83,14 @@ english_entries() {
     done
 }
 
-# Public family (seven-set mean) plus VoiceCodeBench.
+# Public family (seven-set mean) plus both entity benchmarks.
 _cfgs=()
 for _cfg in "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}"; do
     [[ "${_cfg%% *}" == urgent2024_clean ]] || _cfgs+=("$_cfg")
 done
 mapfile -t PUBLIC_DATASETS < <(english_entries "${_cfgs[@]}")
 
-# English short-form: the ten splits of soundsgoodai/config.sh plus VoiceCodeBench.
+# English short-form: the ten splits of soundsgoodai/config.sh plus both entity benchmarks.
 mapfile -t SHORT_DATASETS < <(english_entries "${DEFAULT_ENGLISH_DATASET_CONFIGS[@]}" "librispeech test.clean" "librispeech test.other")
 unset _cfgs _cfg
 

@@ -13,7 +13,7 @@ import time
 import evaluate
 import numpy as np
 import torch
-from datasets import Audio, load_dataset
+from datasets import Audio
 from huggingface_hub import snapshot_download
 from tqdm import tqdm
 
@@ -89,14 +89,7 @@ def main(args):
 
     # Load dataset
     print(f"Loading dataset: {args.dataset} with config: {CONFIG_NAME}")
-    dataset = load_dataset(
-        args.dataset,
-        CONFIG_NAME,
-        split=SPLIT_NAME,
-        streaming=args.streaming,
-        token=True,
-        revision=args.dataset_revision,
-    )
+    dataset = data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
 
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         print(f"Subsampling dataset to first {args.max_eval_samples} samples!")
@@ -126,6 +119,8 @@ def main(args):
     dataset = dataset.map(
         benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"],
     )
+    if data_utils.is_davidai_config(args.config_name):
+        return data_utils.finish_davidai_evaluation(dataset, args, LANGUAGE)
 
     all_results = {
         "audio_length_s": [],

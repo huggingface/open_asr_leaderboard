@@ -13,15 +13,26 @@ The Open ASR Leaderboard evaluates models on a diverse set of publicly available
   [**Earnings22-Cleaned-AA-chunked**](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA-chunked) splits 6 earnings calls into 341 chunks, with one reference transcript per call in the parent [Earnings22-Cleaned-AA](https://huggingface.co/datasets/ArtificialAnalysis/Earnings22-Cleaned-AA) set. Models transcribe each chunk as usual; the scorer concatenates a call's chunk predictions before computing WER against the call-level reference. Run with `--dataset_path ArtificialAnalysis/Earnings22-Cleaned-AA-chunked --dataset earnings22_cleaned_aa_chunked --split test`.
   The French telephony sets are scored the same way: the `chunked` config of [**ESLO Telephony**](https://huggingface.co/datasets/BrunoHays/eslo-telephony-fr) (36 calls, 217 chunks) and of [**Accueil UBS**](https://huggingface.co/datasets/BrunoHays/accueil-ubs-fr) (41 calls, 118 chunks) cuts each call of the default config into as few chunks shorter than 30 s as possible, in pauses found by Silero VAD (silent stretches left out), with the audio in the config (`scripts/make_vad_chunked_dataset.py`). Run with `transformers/run_eval_ml.py --dataset BrunoHays/eslo-telephony-fr --config_name chunked --language fr --split test`.
 
+* **David AI Conversational (optional):** We mix both speakers from [DAI-ASR-I18N](https://huggingface.co/datasets/davidai-labs/DAI-ASR-I18N), split each conversation into clips under 30 seconds at speech pauses where possible, and score the joined predictions against the full conversation transcript.
+
+  After obtaining access and signing in with `hf auth login`, create a private Hugging Face dataset under your username. Choose a new repo name and keep it private. Omit `--languages` to prepare all 21 languages.
+
+  ```bash
+  DAI_REPO="your-username/davidai-chunked"
+  python scripts/prepare_davidai_chunked.py --repo-id "$DAI_REPO" --languages en fr
+  PYTHONPATH=. python transformers/run_eval.py --model_id openai/whisper-large-v3-turbo --dataset_path "$DAI_REPO" --dataset davidai_en --split test
+  PYTHONPATH=. python transformers/run_eval_ml.py --model_id openai/whisper-large-v3-turbo --dataset "$DAI_REPO" --config_name davidai_fr --language fr --split test
+  ```
+
 * **English, long-form:**
   The [**ASR Longform benchmark**](https://huggingface.co/datasets/hf-audio/asr-leaderboard-longform) dataset includes earnings21 and earnings22. We also evaluate on [CORAAL](https://huggingface.co/datasets/bezzam/coraal), but it is stored as a separate dataset since it has multiple splits.
 
-* **Structured entity recovery (CTEM):**
+* **Structured entity recovery:**
   [**VoiceCodeBench**](https://huggingface.co/datasets/besimple-ai/voice-code-bench) evaluates exact entity recovery on 300 English workplace recordings. Its CTEM (Canonical Token/Entity Match) score is higher-is-better and is reported separately from WER.
+  The [**Voice Arena Entity Benchmark**](https://huggingface.co/datasets/VoiceArena/Entity_ASR_Dataset) has 931 recordings of 133 entity-dense English sentences (names, places, addresses, brands, technical terms, dates, amounts, digit sequences, codes, emails and URLs), each read in 7 accents. Its WER uses the written form of correctly recognized entities. Both entity benchmarks are excluded from default average WER and pooled RTFx. Its Entity Accuracy (the share of entities transcribed correctly) is higher-is-better and is reported separately (see [`normalizer/voice_arena_entity.py`](normalizer/voice_arena_entity.py)).
 
 * **Multilingual Benchmark:**
-  The [**ASR Multilingual benchmark**](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets) dataset includes FLEURS, MCV and MLS. For Hindi, data from [Voice Arena](https://huggingface.co/blog/open-asr-leaderboard-global-south) is used. The Armenian FLEURS and MCV test sets are hosted under [Metric-AI/open-asr-leaderboard-multilingual-datasets](https://huggingface.co/datasets/Metric-AI/open-asr-leaderboard-multilingual-datasets). Chinese (Mandarin) is evaluated on FLEURS and [AISHELL-1](https://www.openslr.org/33/) and scored with CER instead of WER. Korean (`ko_kr`), Nepali (`ne_np`), Polish (`pl_pl`), Turkish (`tr_tr`), and Urdu (`ur_pk`) use the original [FLEURS](https://huggingface.co/datasets/google/fleurs) test splits. Korean, Nepali, Polish, and Turkish use `raw_transcription`, while Urdu uses `transcription`. We score Korean with CER and the other four languages with WER. Polish also uses [Multilingual LibriSpeech](https://www.openslr.org/94/) (`mls_pl`).
-
+  The [**ASR Multilingual benchmark**](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets) dataset includes FLEURS, MCV and MLS. For Hindi, [Voice Arena Monsoon](https://huggingface.co/datasets/VoiceArena/Monsoon_hi_test) and [Vaani](https://huggingface.co/datasets/hf-audio/open-asr-leaderboard-multilingual-datasets/viewer/vaani_hi/test) are scored with OI-WER over reference lattices. The Armenian FLEURS and MCV test sets are hosted under [Metric-AI/open-asr-leaderboard-multilingual-datasets](https://huggingface.co/datasets/Metric-AI/open-asr-leaderboard-multilingual-datasets). Chinese (Mandarin) is evaluated on FLEURS and [AISHELL-1](https://www.openslr.org/33/) and scored with CER instead of WER. Filipino (`fil_ph`, language code `tl`), Korean (`ko_kr`), Nepali (`ne_np`), Polish (`pl_pl`), Turkish (`tr_tr`), and Urdu (`ur_pk`) use the original [FLEURS](https://huggingface.co/datasets/google/fleurs) test splits. Filipino, Korean, Nepali, Polish, and Turkish use `raw_transcription`, while Urdu uses `transcription`. We score Korean with CER and the other five languages with WER. Polish also uses [Multilingual LibriSpeech](https://www.openslr.org/94/) (`mls_pl`).
 
 * **Private datasets:** 
   After submitting a model to the leaderboard, the maintainers will evaluate on private sets, as described [here](https://huggingface.co/blog/open-asr-leaderboard-private-data).
@@ -46,7 +57,7 @@ Example costs and wall-clock times of a full run, with all the jobs of a track l
 | Multilingual | $2.09 / ~7 min | $6.15 / ~10 min |
 | English long-form | $11.42 / ~11 min | not submitted |
 
-English short-form is the 9 datasets including VoiceCodeBench, with its grading job, which runs after the transcription jobs and costs around $1 for any model. Multilingual is one job per dataset and language (18 jobs for `parakeet`, 22 for Qwen). English long-form is Earnings21, Earnings22 and the 8 CORAAL splits (10 jobs),
+English short-form includes 10 datasets including Voice Arena Entity and VoiceCodeBench, with its grading job, which runs after the transcription jobs and costs around $1 for any model. Multilingual is one job per dataset and language (18 jobs for `parakeet`, 22 for Qwen). English long-form is Earnings21, Earnings22 and the 8 CORAAL splits (10 jobs),
 
 The multilingual costs depend on how many languages a model supports: `parakeet-tdt-0.6b-v3` covers 6 (de, es, fr, it, nl, pt) and `Qwen3-ASR-1.7B` covers 8 (those plus vi and zh). The time is an estimate for one track launched on its own: the queue wait and image pull (1-4 min) plus the longest job.
 
@@ -102,6 +113,16 @@ RESULTS_BUCKET="<your-bucket>" HF_TOKEN=hf_... bash transformers/submit_jobs_whi
 ```
 
 VoiceCodeBench is part of the short-form submit scripts (`besimple-ai/voice-code-bench`). After transcription, one grading job per model estimates the Entity Match (CTEM) with the pinned Qwen3.8-27B judge, and stores the result next to the transcripts as `<manifest>.summary.json`. The code is in [`normalizer/voice_code_bench.py`](normalizer/voice_code_bench.py) (loading and scoring), [`normalizer/voice_code_bench_judge.py`](normalizer/voice_code_bench_judge.py) and its [prompt](normalizer/voice_code_bench_prompt.txt), launched by [`scripts/score_voice_code_bench_job.py`](scripts/score_voice_code_bench_job.py) through the `vcb_grade` helper of `scripts/submit_utils.sh`. See [`voice_code_bench.md`](voice_code_bench.md) for the protocol and its options.
+
+The English short-form launchers include the public Voice Arena Entity test split by default. To run just this benchmark, use the launcher's default local script and normalizer injection so the pinned images pick up the audio and scoring changes.
+
+```bash
+ONLY_DATASETS=voicearena_entity bash transformers/submit_jobs_whisper.sh
+# For Gladia Solaria 3, export GLADIA_API_KEY before running the EU endpoint.
+RESULTS_BUCKET="<your-bucket>" ONLY_DATASETS=voicearena_entity MODEL="gladia/solaria-3 20" bash api/run_api.sh
+```
+
+Preserve the dataset clip ID in `audio_filepath` when adding a runner. The longest public clip is 45.24 seconds. Install `requirements/requirements_voice_arena_entity_scoring.txt` in the scoring environment and run `python -m normalizer.voice_arena_entity --manifest <manifest.jsonl>` to inspect strict and relaxed accuracy.
 
 ## Local evaluation
 

@@ -68,7 +68,7 @@ class Reson8Provider(APIProvider):
 
         params = {"encoding": "auto", "model": model_variant}
         if language:
-            params["language"] = language
+            params["language"] = "fil" if language == "tl" else language
 
         token = _get_access_token(api_key)
         response = requests.post(

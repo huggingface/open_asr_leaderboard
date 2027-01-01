@@ -15,7 +15,7 @@ os.environ.setdefault("HF_AUDIO_DECODER_BACKEND", "soundfile")
 import evaluate
 import numpy as np
 import torch
-from datasets import Audio, IterableDataset, load_dataset
+from datasets import Audio, IterableDataset
 from tqdm import tqdm
 
 from normalizer import data_utils
@@ -81,15 +81,7 @@ def main(args):
     # parent's transcript and predictions are joined per parent before scoring.
     is_chunked = data_utils.is_chunked_dataset(dataset_repo, config_name)
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
-    if is_chunked:
-        dataset = data_utils.load_chunked_data(
-            argparse.Namespace(dataset_path=dataset_repo, split=args.split, dataset_revision=args.dataset_revision), config_name
-        )
-    else:
-        dataset = load_dataset(
-            dataset_repo, config_name, split=args.split, streaming=args.streaming, token=True,
-            revision=args.dataset_revision,
-        )
+    dataset = data_utils.load_multilingual_dataset(args, config_name, dataset_path=dataset_repo, token=True)
     if dataset_repo == "google/fleurs":
         from normalizer.fleurs import reference_column
         dataset = dataset.rename_column(reference_column(dataset_repo, config_name), "text")
@@ -185,6 +177,8 @@ def main(args):
         peak_res_mib = torch.cuda.max_memory_reserved(device) / (1024**2)
         print(f"Peak GPU memory: {peak_alloc_mib:.1f} MiB allocated, {peak_res_mib:.1f} MiB reserved")
 
+    if data_utils.is_davidai_config(config_name):
+        return data_utils.report_davidai_score(manifest_path, lang_code)
     if is_chunked:
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
         all_results["references"] = [session["text"] for session in sessions]

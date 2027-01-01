@@ -43,7 +43,7 @@ MODEL_IDs=(
     # "google/gemma-4-E2B-it"
 )
 
-SUPPORTED_LANGUAGES="de es fr hi it ko ne nl pl pt tr vi"
+SUPPORTED_LANGUAGES="de es fr hi hy it ko ne nl pl pt tl tr ur vi zh"
 
 # ── Datasets ─────────────────────────────────────────────────────────────────
 use_default_multilingual_datasets
@@ -68,6 +68,7 @@ for MODEL_ID in "${MODEL_IDs[@]}"; do
             CONFIG_NAME="(none)"
         else
             JOB_DATASET="${DATASET_PATH}"
+            [[ "$LANGUAGE" == "hy" ]] && JOB_DATASET="${ARMENIAN_DATASET_PATH}"
             set_ml_config "$DATASET" "$LANGUAGE" || exit 1
             CONFIG_ARG="--config_name=${CONFIG_NAME} --language=${LANGUAGE}"
         fi

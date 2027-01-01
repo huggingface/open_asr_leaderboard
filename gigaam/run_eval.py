@@ -104,11 +104,11 @@ def cli(multilingual=False):
     parser.add_argument("--dtype", choices=("bfloat16", "float16"), default="bfloat16")
     parser.add_argument("--device", type=int, default=0)
     if multilingual:
-        parser.add_argument("--dataset", dest="dataset_path", required=True, help="Hub dataset repository")
+        parser.add_argument("--dataset", dest="dataset_path", default="hf-audio/open-asr-leaderboard-multilingual-datasets", help="Hub dataset repository")
         parser.add_argument("--config_name", dest="dataset", required=True)
         parser.add_argument("--language", required=True)
     else:
-        parser.add_argument("--dataset_path", required=True, help="Hub dataset repository")
+        parser.add_argument("--dataset_path", default="hf-audio/open-asr-leaderboard", help="Hub dataset repository")
         parser.add_argument("--dataset", help="Hub dataset configuration")
         parser.set_defaults(language="en")
     parser.add_argument("--dataset_revision")
