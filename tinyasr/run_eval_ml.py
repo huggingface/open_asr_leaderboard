@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import evaluate
 import numpy as np
-from datasets import Audio, load_dataset
+from datasets import Audio
 from tqdm import tqdm
 
 from normalizer import data_utils
@@ -44,7 +44,7 @@ def main(args):
     warmup(asr, pool, args.workers)
 
     print(f"Loading dataset: {args.dataset} with config: {config_name}")
-    dataset = load_dataset(args.dataset, config_name, split=args.split, streaming=args.streaming, token=True, revision=args.dataset_revision)
+    dataset = data_utils.load_multilingual_dataset(args, config_name, token=True)
     dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
     if args.max_eval_samples is not None and args.max_eval_samples > 0:
         dataset = dataset.take(args.max_eval_samples) if args.streaming \
@@ -72,6 +72,8 @@ def main(args):
         return batch
 
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
+    if data_utils.is_davidai_config(args.config_name):
+        return data_utils.finish_davidai_evaluation(dataset, args, language)
 
     references, predictions, lengths, times, filepaths = [], [], [], [], []
     for row in tqdm(iter(dataset), desc="Samples..."):

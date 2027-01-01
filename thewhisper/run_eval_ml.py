@@ -6,7 +6,7 @@ import re
 import evaluate
 import numpy as np
 import torch
-from datasets import Audio, load_dataset
+from datasets import Audio
 from huggingface_hub import get_safetensors_metadata
 from normalizer import data_utils
 from normalizer.eval_utils import OIWER_LANGUAGES, normalize_compound_pairs, score_oiwer
@@ -155,7 +155,6 @@ def main(args):
     from normalizer.fleurs import reference_column
     ref_column = reference_column(args.dataset, args.config_name)
     CONFIG_NAME = args.config_name  # None for single-config dataset repos
-    SPLIT_NAME = args.split
 
     # Language for decoding and normalization: --language if given, otherwise taken from the
     # config name (e.g. "fleurs_de")
@@ -183,18 +182,7 @@ def main(args):
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
 
     def load_eval_dataset():
-        if is_chunked:
-            return data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
-            )
-        return load_dataset(
-            args.dataset,
-            CONFIG_NAME,
-            split=SPLIT_NAME,
-            streaming=args.streaming,
-            token=True,
-            revision=args.dataset_revision,
-        )
+        return data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
 
     dataset = load_eval_dataset()
     dataset = dataset.cast_column("audio", Audio(sampling_rate=sampling_rate))
@@ -311,6 +299,8 @@ def main(args):
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
 
+    if data_utils.is_davidai_config(CONFIG_NAME):
+        return data_utils.report_davidai_score(manifest_path, norm_language)
     if is_chunked:
         # Score whole calls: chunk predictions joined against the call transcript.
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
@@ -366,7 +356,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=str,
-        required=True,
+        default="hf-audio/open-asr-leaderboard-multilingual-datasets",
         help="Dataset path, e.g. `hf-audio/open-asr-leaderboard-multilingual-datasets`.",
     )
     parser.add_argument(

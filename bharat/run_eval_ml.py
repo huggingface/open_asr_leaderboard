@@ -21,7 +21,7 @@ import time
 import evaluate
 import torch
 import torch.nn.functional as F
-from datasets import Audio, load_dataset
+from datasets import Audio
 from huggingface_hub import hf_hub_download, snapshot_download
 from tqdm import tqdm
 
@@ -200,7 +200,6 @@ def load_model(model_id, device, torch_dtype, use_cache, revision=DEFAULT_REVISI
 
 def main(args):
     CONFIG_NAME = args.config_name  # None for single-config repos (e.g. VoiceArena/Monsoon_hi_test)
-    SPLIT_NAME = args.split
 
     # Determine language for normalization: use --language if provided, otherwise
     # extract from config_name (e.g. "fleurs_hi") or, for single-config repos,
@@ -282,14 +281,7 @@ def main(args):
         return tokenizer.batch_decode(output_ids, skip_special_tokens=True)
 
     def load_eval_dataset():
-        dataset = load_dataset(
-            args.dataset,
-            CONFIG_NAME,
-            split=SPLIT_NAME,
-            streaming=args.streaming,
-            token=True,
-            revision=args.dataset_revision,
-        )
+        dataset = data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
         dataset = dataset.cast_column("audio", Audio(sampling_rate=SAMPLING_RATE))
         if args.max_eval_samples is not None and args.max_eval_samples > 0:
             if args.streaming:
@@ -365,6 +357,8 @@ def main(args):
     dataset = dataset.map(
         benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"]
     )
+    if data_utils.is_davidai_config(args.config_name):
+        return data_utils.finish_davidai_evaluation(dataset, args, LANGUAGE)
 
     all_results = {
         "audio_length_s": [],
@@ -454,7 +448,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=str,
-        required=True,
+        default="hf-audio/open-asr-leaderboard-multilingual-datasets",
         help="Dataset name. *E.g.* `'VoiceArena/Monsoon_hi_test'`",
     )
     parser.add_argument(
