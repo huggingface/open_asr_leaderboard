@@ -58,8 +58,8 @@ for `public`, 12 / 18 for `multilingual` and 45 / 55 for `longform`, including t
 build; each CTEM grading job takes about 13 minutes.
 
 - `SUITES=short,multilingual,longform` selects the English short-form,
-  multilingual and long-form suites (default `public`: the seven public sets and
-  VoiceCodeBench). The multilingual suite is FLEURS / MCV / MLS in de, fr, it, es,
+  multilingual and long-form suites (default `public`: the shared English splits, including both URGENT variants,
+  VoiceCodeBench and Voice Arena Entity). The multilingual suite is FLEURS / MCV / MLS in de, fr, it, es,
   pt and nl plus FLEURS and AISHELL-1 in zh (scored with CER). Each leaderboard
   has its own bucket, so submit one suite per run:
   `SUITES=multilingual RESULTS_BUCKET=hf-audio/asr_leaderboard_multilingual` and

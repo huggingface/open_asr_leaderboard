@@ -13,7 +13,7 @@ except ImportError:
     CER_LANGUAGES = ()
 import time
 from tqdm import tqdm
-from datasets import load_dataset, Audio
+from datasets import Audio
 
 wer_metric = evaluate.load("wer")
 torch.set_float32_matmul_precision("medium")
@@ -54,7 +54,6 @@ def main(args):
     prompt_suffix = "<|end|>"
 
     CONFIG_NAME = args.config_name
-    SPLIT_NAME = args.split
 
     # Extract language from config_name if not provided
     if args.language:
@@ -90,18 +89,7 @@ def main(args):
     metadata_keys = data_utils.CHUNK_METADATA_KEYS if is_chunked else []
 
     def load_eval_dataset():
-        if is_chunked:
-            return data_utils.load_chunked_data(
-                argparse.Namespace(dataset_path=args.dataset, split=SPLIT_NAME, dataset_revision=args.dataset_revision), CONFIG_NAME
-            )
-        return load_dataset(
-            args.dataset,
-            CONFIG_NAME,
-            split=SPLIT_NAME,
-            streaming=args.streaming,
-            token=True,
-            revision=args.dataset_revision,
-        )
+        return data_utils.load_multilingual_dataset(args, CONFIG_NAME, token=True)
 
     dataset = load_eval_dataset()
     dataset = dataset.cast_column("audio", Audio(sampling_rate=16000))
@@ -226,6 +214,8 @@ def main(args):
     )
     print("Results saved at path:", os.path.abspath(manifest_path))
 
+    if data_utils.is_davidai_config(CONFIG_NAME):
+        return data_utils.report_davidai_score(manifest_path, LANGUAGE)
     if is_chunked:
         # Score whole calls: chunk predictions joined against the call transcript.
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
@@ -257,7 +247,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--dataset",
         type=str,
-        required=True,
+        default="hf-audio/open-asr-leaderboard-multilingual-datasets",
         help="Dataset name. E.g. 'hf-audio/open-asr-leaderboard-multilingual-datasets'",
     )
     parser.add_argument(
