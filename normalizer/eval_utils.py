@@ -87,9 +87,18 @@ def score_cer(references: list, predictions: list, language: str):
     process, exactly as score_results scores them (see _align_pair).
 
     Returns (err_rate, total_ins, total_del, total_sub) with err_rate in [0, 1].
-    Raises ImportError if the language's normalizer dependencies are missing
+    Raises ValueError for empty or differently sized input lists. Raises
+    ImportError if the language's normalizer dependencies are missing
     (e.g. opencc / wetext for "zh").
     """
+    if len(references) != len(predictions):
+        raise ValueError(
+            "References and predictions must contain the same number of samples "
+            f"(got {len(references)} and {len(predictions)})"
+        )
+    if len(references) == 0:
+        raise ValueError("Cannot score CER on an empty corpus")
+
     manifest = [{"text": r, "pred_text": p} for r, p in zip(references, predictions)]
     r = align_manifests([manifest], language, num_workers=1)[0]
     return r["err_rate"], r["ins"], r["del"], r["sub"]
