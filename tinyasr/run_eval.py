@@ -16,7 +16,7 @@ import evaluate
 import numpy as np
 from tqdm import tqdm
 
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 from tinyasr_runtime import DEFAULT_REVISION, SAMPLING_RATE, TinyASR, default_workers, warmup
 
@@ -31,6 +31,7 @@ def main(args):
     warmup(asr, pool, args.workers)
 
     def benchmark(batch):
+        batch["audio"] = [entity_audio.decode(audio) for audio in batch["audio"]]
         audios = [np.asarray(audio["array"], dtype=np.float32) for audio in batch["audio"]]
         n = len(audios)
         batch["audio_length_s"] = [len(a) / SAMPLING_RATE for a in audios]
@@ -49,11 +50,12 @@ def main(args):
         dataset = dataset.take(args.max_eval_samples) if args.streaming \
             else dataset.select(range(min(args.max_eval_samples, len(dataset))))
     dataset = data_utils.prepare_data(dataset, sampling_rate=SAMPLING_RATE, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
     dataset = dataset.map(benchmark, batch_size=args.batch_size, batched=True, remove_columns=["audio"])
 
     # Chunked sets (Earnings-22 chunked) carry one reference per parent session: keep parent_id / chunk_index so
     # score_results can reassemble the chunks.
-    is_chunked = data_utils.is_chunked_dataset(args.dataset_path)
+    is_chunked = data_utils.is_chunked_dataset(args.dataset_path, data_utils.requested_config(args))
     metadata_keys = (
         voice_code_bench.MANIFEST_KEYS if is_vcb
         else data_utils.CHUNK_METADATA_KEYS if is_chunked else []
@@ -77,6 +79,8 @@ def main(args):
         # The WER comes from score_results with the other datasets, the CTEM from the grading job.
         print("RTFx:", rtfx)
         return
+    if data_utils.is_davidai_config(args.dataset):
+        return data_utils.report_davidai_score(manifest_path, "en")
     if is_chunked:
         print("chunked dataset: per-chunk WER is not meaningful; WER comes from score_results after chunk merge.",
               "RTFx:", rtfx)

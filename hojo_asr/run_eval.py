@@ -5,7 +5,7 @@ import torch
 from datasets import load_dataset
 from hojo_asr_fa import HOJO_ASR
 import evaluate
-from normalizer import data_utils
+from normalizer import data_utils, entity_audio
 from normalizer import voice_code_bench
 import time
 from tqdm import tqdm
@@ -25,9 +25,11 @@ def main(args):
 
     dataset = data_utils.load_data(args)
     dataset = data_utils.prepare_data(dataset, normalize_text=not is_vcb)
+    dataset = entity_audio.prepare(dataset, args.dataset_path)
 
     def benchmark(batch):
         # Load audio inputs
+        batch["audio"] = [entity_audio.decode(audio) for audio in batch["audio"]]
         audios = [audio["array"] for audio in batch["audio"]] 
         batch["audio_length_s"] = [len(audio) / batch["audio"][0]["sampling_rate"] for audio in audios]
         minibatch_size = len(audios)
@@ -146,6 +148,7 @@ if __name__ == "__main__":
         help="Model identifier. Should be loadable with hojo_asr_fa",
     )
     parser.add_argument("--revision", help="Model revision on the Hugging Face Hub (commit SHA or tag).")
+    parser.add_argument("--dataset_revision", default=None, help="Hub commit of the evaluation dataset.")
     parser.add_argument(
         "--dataset_path",
         type=str,

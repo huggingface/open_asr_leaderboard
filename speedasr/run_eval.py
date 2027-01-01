@@ -41,8 +41,7 @@ def parse_args():
     p.add_argument("--warmup-seconds", type=float, default=10.0,
                    help="Fixed synthetic audio duration, independent of the test set.")
     p.add_argument("--max_eval_samples", "--max-eval-samples", type=int, default=-1)
-    p.add_argument("--open-asr-repo", type=Path,
-                   default=Path(os.getenv("OPEN_ASR_REPO", "/opt/open_asr_leaderboard")))
+    p.add_argument("--open-asr-repo", type=Path)
     p.add_argument("--skip-score", action="store_true", help="Write raw manifests without local scoring.")
     a = p.parse_args()
     a.streaming = False
@@ -109,6 +108,10 @@ def prepared_batches(dataset, batch_size, batch_audio_seconds, np):
 
 def main(a):
     sys.path.insert(0, str(PACKAGE_ROOT))
+    davidai = a.dataset == "davidai_en"
+    if a.open_asr_repo is None:
+        default_repo = PACKAGE_ROOT if davidai else "/opt/open_asr_leaderboard"
+        a.open_asr_repo = Path(os.getenv("OPEN_ASR_REPO", default_repo))
     sys.path.insert(0, str(a.open_asr_repo.resolve()))
     try:
         commit = subprocess.check_output(
@@ -116,7 +119,9 @@ def main(a):
         ).strip()
     except (OSError, subprocess.CalledProcessError) as e:
         raise RuntimeError("--open-asr-repo must point to the pinned official Git checkout.") from e
-    if commit != OFFICIAL_COMMIT:
+    # The original pinned checkout predates David AI. Use this runner's
+    # checkout for the optional split and record its actual commit below.
+    if not davidai and commit != OFFICIAL_COMMIT:
         raise RuntimeError(f"Expected official scorer {OFFICIAL_COMMIT}, found {commit}.")
 
     import numpy as np
@@ -126,10 +131,12 @@ def main(a):
     from normalizer.eval_utils import score_manifest
     from inference import SpeedASR
 
-    is_chunked = data_utils.is_chunked_dataset(a.dataset_path)
+    if davidai:
+        a.dataset_path = data_utils.resolve_dataset_path(a.dataset_path, a.dataset)
+    is_chunked = davidai or data_utils.is_chunked_dataset(a.dataset_path)
     if is_chunked and a.max_eval_samples > 0:
-        raise ValueError("Do not truncate Earnings22 chunks: complete parent sessions are required.")
-    if is_chunked and a.dataset_revision:
+        raise ValueError("Do not truncate chunks: complete parent sessions are required.")
+    if is_chunked and not davidai and a.dataset_revision:
         raise ValueError("This pinned official chunk loader does not support --dataset-revision.")
     if a.device in {"cpu", "-1"}:
         device = "cpu"
@@ -158,9 +165,14 @@ def main(a):
         raise ValueError("This submission uses the same fixed beam size 4 on every dataset.")
     print(f"Model size: {count} parameters ({count / 1e9:.9f}B)", flush=True)
 
-    dataset_revision = api.dataset_info(a.dataset_path, revision=a.dataset_revision).sha
-    parent_revision = None
-    if is_chunked:
+    if davidai and a.dataset_path == data_utils.DAVIDAI_REPO:
+        dataset_revision = a.dataset_revision or data_utils.DAVIDAI_REVISION
+    elif davidai and Path(a.dataset_path).is_dir():
+        dataset_revision = None
+    else:
+        dataset_revision = api.dataset_info(a.dataset_path, revision=a.dataset_revision).sha
+    parent_revision = dataset_revision if davidai else None
+    if is_chunked and not davidai:
         parent_revision = api.dataset_info(
             data_utils.CHUNKED_DATASETS[a.dataset_path.lower()]["parent_dataset_path"]
         ).sha
@@ -168,7 +180,7 @@ def main(a):
     # string while passing None to load_dataset through the official helper.
     load_args = argparse.Namespace(**vars(a))
     load_args.dataset = a.dataset or None
-    if not is_chunked:
+    if davidai or not is_chunked:
         load_args.dataset_revision = dataset_revision
     from normalizer import voice_code_bench
     is_vcb = voice_code_bench.is_voice_code_bench(a.dataset_path)
@@ -226,7 +238,7 @@ def main(a):
         "model_parameters": count, "dataset_path": a.dataset_path,
         "dataset": a.dataset, "dataset_revision": dataset_revision,
         "parent_dataset_revision_observed": parent_revision,
-        "chunk_revision_note": "Official chunk loader resolves main; observed revisions recorded, not a snapshot lock." if is_chunked else None,
+        "chunk_revision_note": "Official chunk loader resolves main; observed revisions recorded, not a snapshot lock." if is_chunked and not davidai else None,
         "split": a.split, "official_commit": commit, "examples": len(refs),
         "batches": batches, "precision": "fp32", "causal": False,
         "decoding_method": "modified_beam_search", "beam_size": 4,

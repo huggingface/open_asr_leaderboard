@@ -18,7 +18,7 @@ MODEL_REVISION="${MODEL_REVISION:-60e09ead0dfc3aece23e8dfef9c9a7cdb41de1cf}"
 MODEL_FOLDER="${MODEL_ID//\//-}"
 
 # The 9 active leaderboard languages that SperoAI/odesa-1-pro supports; no French telephony sets.
-SUPPORTED_LANGUAGES="de es fr hi it nl pt vi zh"
+SUPPORTED_LANGUAGES="de es fr hi it ko nl pt vi zh"
 IMAGE="${IMAGE:-cr.hf.co/hf-audio/open-asr-leaderboard-odesa:20261222}"    # pinned container image (hf-audio/open-asr-leaderboard-odesa); override with IMAGE=...
 RESULTS_BUCKET="${RESULTS_BUCKET:-hf-audio/asr_leaderboard_multilingual}"
 FLAVOR="${FLAVOR:-h200}"
@@ -35,7 +35,9 @@ filter_only_datasets_languages >&2 || exit 1
 # resolve_dataset ENTRY: sets dataset, language, dataset_path and config from a DATASET_CONFIGS entry.
 resolve_dataset() {
     read -r dataset language <<<"$1"
-    dataset_path="${ML_DATASET_PATH:-hf-audio/open-asr-leaderboard-multilingual-datasets}" config="${dataset}_${language}"
+    local JOB_DATASET="${ML_DATASET_PATH:-$DATASET_PATH}" CONFIG_NAME
+    set_ml_config "$dataset" "$language" || exit 1
+    dataset_path="$JOB_DATASET" config="$CONFIG_NAME"
     if [[ "${dataset}" == "monsoon" ]]; then
         dataset_path="VoiceArena/Monsoon_hi_test" config=""  # standalone repo, no config
     fi

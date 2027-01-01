@@ -62,6 +62,7 @@ for MODEL_CFG in "${MODEL_CONFIGS[@]}"; do
             DATASET_CONFIG="$DATASET"
         fi
         vcb_dataset_config
+        DATASET_REVISION_ARG=$(dataset_revision_arg "$DATASET_PATH") || exit 1
         # The default limit fits short clips; VoiceCodeBench recordings run to 123 s, which would cut the text off.
         JOB_MAX_NEW_TOKENS="$MAX_NEW_TOKENS"
         [[ "$DATASET_PATH" == "$VCB_DATASET_PATH" ]] && JOB_MAX_NEW_TOKENS=2048
@@ -85,7 +86,7 @@ for MODEL_CFG in "${MODEL_CONFIGS[@]}"; do
                 PYTHONPATH=/app /opt/venvs/fa/bin/python run_eval.py \
                     --model_id=${MODEL_ID} \
                     --revision=${MODEL_REVISION} \
-                    --dataset_path=${DATASET_PATH} \
+                    --dataset_path=${DATASET_PATH} ${DATASET_REVISION_ARG} \
                     --dataset=${DATASET_CONFIG} \
                     --split=${SPLIT} \
                     --device=0 \

@@ -38,9 +38,12 @@ done
 filter_only_datasets || exit 2
 (( ${#requested[@]} == 0 || ${#requested[@]} == ${#DATASET_CONFIGS[@]} )) || die "Unknown dataset in ONLY_DATASETS"
 vcb_init
-inject=$(local_script_inject "$HERE" run_eval.py)
+inject=$(local_script_inject "$HERE" run_eval.py ../normalizer/entity_audio.py:entity_audio.py)
 [[ -n $inject ]] || die "Missing runner"
-# The image contains the evaluated normalizer at cea6c491. Only inject the reviewed runner.
+# Keep the pinned normalizer. The entity WAV decoder needs SoundFile.
+if [[ " ${DATASET_CONFIGS[*]} " == *" voicearena_entity "* ]]; then
+    inject+=" python3 -m pip install soundfile scipy &&"
+fi
 job="$inject cd \"\$(mktemp -d)\" || exit 1"
 echo "streaming | $MODEL_ID@$REVISION | batch 256 (fixed) | $IMAGE"
 for cfg in "${DATASET_CONFIGS[@]}"; do
@@ -57,8 +60,8 @@ done
 job+=$'\n'"expected=${#DATASET_CONFIGS[@]}"
 job+=$'\n''set -- results/*.jsonl
 [[ $# == "$expected" && -f "$1" ]]
-if [[ $expected == 9 ]]; then
-    [[ $(cat "$@" | wc -l) == 71184 ]]
+if [[ $expected == 10 ]]; then
+    [[ $(cat "$@" | wc -l) == 72115 ]]
     python3 -c "from normalizer.eval_utils import score_results; score_results(\"results\", families=[\"public\", \"extra\"], num_workers=1)" | tee results/summary.md
     cp results/summary.md "/results/$PREFIX/"
 fi'
