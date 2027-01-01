@@ -4,8 +4,8 @@ Requires individual access to davidai-labs/DAI-ASR-I18N. Keep outputs private.
 Run on Linux with Python 3.11, torch/torchaudio 2.8.0, silero-vad 6.2.0,
 datasets 4.4.1, librosa 0.11.0, soundfile 0.14.0 and onnxruntime 1.32.0.
 
-    python scripts/make_davidai_chunked.py --output private/cache --languages en hi
-    python scripts/make_davidai_chunked.py --output private/cache  # all 21
+    python scripts/make_davidai_chunked.py --output $HOME/private/davidai --languages en hi
+    python scripts/make_davidai_chunked.py --output $HOME/private/davidai  # all 21
 
 Load a language with load_dataset(output, "davidai_en"). Concatenate the test
 hypotheses in chunk_index order for each parent_id, then score once against

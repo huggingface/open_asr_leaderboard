@@ -577,6 +577,14 @@ def main(args):
         print("RTFx:", round(sum(all_results["audio_length_s"]) / sum(all_results["transcription_time_s"]), 2))
         return
 
+    if is_chunked and (data_utils.requested_config(args) or "").startswith("davidai_"):
+        # Match leaderboard compound-word alignment on the reassembled conversations.
+        from normalizer.eval_utils import score_manifest
+
+        score = score_manifest(data_utils.read_manifest(manifest_path), num_workers=1)
+        print("WER:", score["wer"], "%", "RTFx:", score["rtfx"])
+        return
+
     if is_chunked:
         sessions = data_utils.merge_chunked_manifest(data_utils.read_manifest(manifest_path))
         references = [session["text"] for session in sessions]

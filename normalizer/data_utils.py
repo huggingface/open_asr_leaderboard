@@ -333,6 +333,14 @@ CHUNK_METADATA_KEYS = ["parent_id", "chunk_index"]
 
 def _chunked_config(dataset_path, config_name=None):
     path = str(dataset_path).lower()
+    # Local, access-controlled output of scripts/make_davidai_chunked.py.
+    if re.fullmatch(r"davidai_[a-z]{2}", config_name or "") and os.path.isdir(dataset_path):
+        return {
+            "parent_dataset_path": dataset_path,
+            "parent_config": f"{config_name}_parents",
+            "config_name": config_name,
+            "audio_dir": None,
+        }
     if config_name:
         config = CHUNKED_DATASETS.get(f"{path}:{config_name}")
         if config is not None:
@@ -362,8 +370,10 @@ def load_chunked_data(args, config_name=None):
     revision = getattr(args, "dataset_revision", None)
     parent_revision = revision if config["parent_dataset_path"] == args.dataset_path else None
 
+    local = os.path.isdir(args.dataset_path)
     parent_dataset = load_dataset(
-        config["parent_dataset_path"], split=args.split, token=True, revision=parent_revision
+        config["parent_dataset_path"], config.get("parent_config"), split=args.split,
+        token=None if local else True, revision=parent_revision,
     )
     if "audio" in parent_dataset.column_names:
         # Only the transcripts are needed: do not decode the full calls' audio.
@@ -371,7 +381,7 @@ def load_chunked_data(args, config_name=None):
     parent_text = {sample["id"]: get_text(sample) for sample in parent_dataset}
 
     dataset = load_dataset(
-        args.dataset_path, chunks_config, split=args.split, token=True, revision=revision
+        args.dataset_path, chunks_config, split=args.split, token=None if local else True, revision=revision
     )
 
     missing = sorted(set(dataset["parent_id"]) - set(parent_text))
